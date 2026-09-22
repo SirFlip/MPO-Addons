@@ -54,7 +54,7 @@ installiert sie.
 Mehrere Wege, alle führen zum selben Dialog:
 
 - Eintrag **„⚙ MPO-Addons“** in der Kopfzeile des Login-Portals (`/login/`),
-- Eintrag **„MPO-Addons“** im MPO-Seitenmenü, direkt unter „Einstellungen“,
+- Eintrag **„MPO-Addons“** im Profilmenü von MPO (Klick auf den Namen oben rechts), direkt unter „Einstellungen“,
 - Klick auf das Abzeichen **„MPO+“** unten rechts (auf jeder Portal-Seite),
 - Tampermonkey-Menü → **MPO-Addons: Einstellungen**, oder direkt
   `https://portal.wrk.at/login/#mpo-addons-settings`.

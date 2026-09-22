@@ -32,8 +32,8 @@ Stand: Version 0.1.0 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten od
 - Werte, die das Portal selbst anbietet: 1800, 3600, 21600, 43200 Sekunden.
 - Einstellungen: `session_extend` (Checkbox, Standard an), `session_target` (Auswahl, Standard 43200 = 12 h).
 - Herkunft: Userscript „Rotes Kreuz MPO Lifetime Extender“ (jQuery), hier ohne jQuery über `MPO.api`.
-- Zustand: fertig, getestet mit fetch-Attrappe. Im echten Portal noch zu prüfen: ob der PATCH ohne CSRF-Token
-  angenommen wird (das Original-Script tat das, also vermutlich ja).
+- Zustand: fertig, getestet mit fetch-Attrappe und live am 2026-09-22 (Konsole: „Sitzung: von 21600 s auf 43200 s
+  angehoben“, PATCH ohne CSRF-Token angenommen).
 
 ### A2 Navbar-Link im Login-Portal – `modules/landing.js`
 
@@ -43,9 +43,10 @@ Stand: Version 0.1.0 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten od
 
 ### A3 Menüeintrag im MPO-Seitenmenü – `modules/mpo-menu.js`
 
-- Im Seitenmenü (`app-sidemenu-links`) steht unten eine Liste mit „Einstellungen“ (`a[routerlink="/config"]`,
-  Icon `pi pi-cog`) und „Zum Loginportal“. Direkt unter „Einstellungen“ kommt ein Eintrag „MPO-Addons“
-  (Icon `pi pi-wrench`, gleiche Klassen wie das Vorbild), Klick öffnet den Dialog.
+- Das Profilmenü (Klick auf Avatar/Namen oben rechts, `a.right-sidebar-button`, Inhalt `app-sidemenu-links`)
+  enthält „Einstellungen“ (`a[routerlink="/config"]`, Icon `pi pi-cog`), „Zum Loginportal“, Knowledge Base,
+  Service Desk, Version. Direkt unter „Einstellungen“ kommt ein Eintrag „MPO-Addons“ (Icon `pi pi-wrench`,
+  gleiche Klassen wie das Vorbild), Klick öffnet den Dialog. Live geprüft am 2026-09-22.
 - Über `MPO.observe`, weil Angular das Menü neu rendert; der Eintrag bleibt genau einmal vorhanden.
 - Zustand: fertig, getestet.
 
@@ -58,7 +59,7 @@ Stand: Version 0.1.0 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten od
   beim Neu-Rendern durch Angular bleibt er genau einmal vorhanden.
 - Einstellungen: `niu_link` (Checkbox, Standard an), `niu_base` (Auswahl `https://niu.wrk.at` extern / `http://niu` intern).
 - Herkunft: Userscript „MPO → NIU Kurslink“ 1.0.
-- Zustand: fertig, getestet.
+- Zustand: fertig, getestet, live geprüft am 2026-09-22 (Button neben der Kursnummer, PrimeNG-Stil passt).
 
 ## 3. Gemeinsamer Code
 
@@ -97,5 +98,6 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_chec
 
 ## 8. Offen
 
-- A1 im echten Portal einmal beobachten (Konsole: „Sitzung: von … auf … angehoben“), CSRF-Verhalten des PATCH.
+- Erstes Release (v0.1.0) und GitHub-Repo SirFlip/MPO-Addons anlegen; danach Installation über Tampermonkey und
+  Userscripts (iOS) prüfen. Live-Test bisher nur per eingespieltem Script in Chrome (Speicher: localStorage).
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.

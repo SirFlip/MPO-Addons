@@ -1,5 +1,6 @@
-// Modul A3: Eintrag „MPO-Addons“ im MPO-Seitenmenü, direkt unter „Einstellungen“ (routerlink="/config").
-// Angular rendert das Menü bei Bedarf neu (Sidebar auf/zu), darum observe() statt einmaligem Einfügen.
+// Modul A3: Eintrag „MPO-Addons“ im Profilmenü von MPO (Klick auf Avatar/Namen oben rechts),
+// direkt unter „Einstellungen“ (routerlink="/config"). Angular rendert das Menü bei Bedarf neu,
+// darum observe() statt einmaligem Einfügen.
 (function () {
   var ID = 'mpo-addons-menu-settings';
   if (window.top !== window.self) return;

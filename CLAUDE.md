@@ -70,7 +70,7 @@ CI: `.github/workflows/ci.yml` baut bei jedem Push, prüft, dass `dist/` zum Que
 - `MPO.settings`: Felder stehen zentral in `core/fields.js` (`{key, type, def, group, label, hint, options}`), damit
   der Dialog auf jeder Seite vollständig ist. Module lesen mit `get(key)` oder `getAll()`; `set`, `open()`/`close()`.
   Der Dialog ist ein Overlay auf jeder Portal-Seite (kein eigener Seitenersatz). Öffnen über Tampermonkey-Menü,
-  Abzeichen, Navbar-Link im Login-Portal, Menüeintrag im MPO-Seitenmenü oder Hash `#mpo-addons-settings`.
+  Abzeichen, Navbar-Link im Login-Portal, Eintrag im MPO-Profilmenü (Avatar oben rechts) oder Hash `#mpo-addons-settings`.
 
 **Ein neues Modul** = Datei in `src/modules/`, Eintrag in `manifest.entries` (Match-Pattern + Script), Einstellungen
 in `core/fields.js`, Abschnitt in `FUNKTIONEN.md`, Fixture + Fall in `test/smoke.js` und nach Möglichkeit ein
