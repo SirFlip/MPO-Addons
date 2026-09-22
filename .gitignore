@@ -1,0 +1,7 @@
+node_modules/
+test/build-test.user.js
+test/package-lock.json
+__pycache__/
+.DS_Store
+.env
+*.log

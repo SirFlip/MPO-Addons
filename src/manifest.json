@@ -1,0 +1,30 @@
+{
+  "_doc": [
+    "core:    Dateien, die immer im gemeinsamen Scope liegen (Reihenfolge = Ladereihenfolge).",
+    "libs:    Fremdbibliotheken aus src/lib/ -> Liste der Globals, die sie anlegen (werden nach dem Laden in den Scope übernommen).",
+    "entries: Regeln. match = Chrome-Match-Pattern (https://portal.wrk.at/mpo/training/*) oder fertiger Regex (beginnt mit ^).",
+    "         Ein Modul startet, sobald die URL passt - auch bei SPA-Navigation ohne Neuladen. Jedes Modul läuft pro Seite nur einmal."
+  ],
+  "core": [
+    "core/util.js",
+    "core/store.js",
+    "core/settings.js",
+    "core/fields.js"
+  ],
+  "libs": {},
+  "entries": [
+    {
+      "match": ["https://portal.wrk.at/*"],
+      "css": ["css/base.css"],
+      "scripts": ["modules/badge.js", "modules/session.js"]
+    },
+    {
+      "match": ["https://portal.wrk.at/login/*"],
+      "scripts": ["modules/landing.js"]
+    },
+    {
+      "match": ["https://portal.wrk.at/mpo/*"],
+      "scripts": ["modules/mpo-menu.js", "modules/niu-kurslink.js"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "mpo-addons-test",
+  "private": true,
+  "description": "Tests für das gebaute Userscript (jsdom)",
+  "scripts": {
+    "test": "node smoke.js && node behaviour.js"
+  },
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

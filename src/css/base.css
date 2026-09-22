@@ -1,0 +1,16 @@
+/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit "mpo-" vorne, damit nichts mit dem Portal kollidiert. */
+#mpo-addons-badge {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2147482000;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #bb0000;
+  color: #fff;
+  font: 11px/16px "Segoe UI", Roboto, Arial, sans-serif;
+  opacity: .55;
+  cursor: pointer;
+}
+#mpo-addons-badge:hover { opacity: 1; }

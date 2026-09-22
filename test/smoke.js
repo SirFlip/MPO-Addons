@@ -1,0 +1,72 @@
+// Smoke-Test: lädt das gebaute Userscript in jsdom für mehrere Portal-URLs und prüft,
+// dass die richtigen Module starten, die Bibliotheken ankommen und nichts wirft.
+process.on('unhandledRejection', () => { /* Netzwerk-Rejections in jsdom */ });
+const { JSDOM, VirtualConsole } = require('jsdom');
+const fs = require('fs');
+const code = fs.readFileSync(__dirname + '/build-test.user.js', 'utf8');
+const pages = require('./fixtures/pages.js');
+
+const ALL = ['modules/badge.js', 'modules/session.js'];
+const cases = [
+  { url: 'https://portal.wrk.at/login/', html: pages.landing(),
+    expectScripts: ALL.concat(['modules/landing.js']),
+    check: (w) => [!!w.document.querySelector('#mpo-addons-badge'), /MPO\+ \d+\.\d+\.\d+/.test(w.document.querySelector('#mpo-addons-badge').textContent),
+      !!w.document.querySelector('#navbarSupportedContent ul.navbar-nav li.nav-item a#mpo-addons-nav-settings')] },
+  { url: 'https://portal.wrk.at/mpo/', html: pages.mpoStart([{ nr: '26390000', titel: 'Testkurs', von: '20.10.2026', bis: '20.10.2026', ort: 'ABZ;110', status: 'Angemeldet' }]),
+    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']),
+    check: (w) => { const cfg = w.document.querySelector('a[routerlink="/config"]').closest('li');
+      return [!!w.document.querySelector('#mpo-addons-badge'), !w.document.querySelector('#mpo-addons-niu-course-link'),
+        !!cfg.nextElementSibling && !!cfg.nextElementSibling.querySelector('#mpo-addons-menu-settings'),
+        cfg.nextElementSibling.querySelector('a').className === cfg.querySelector('a').className]; } },
+  { url: 'https://portal.wrk.at/mpo/training/coursedetails?id=26390000', html: pages.mpo(pages.courseDetailsHtml('26390000')),
+    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']),
+    check: (w) => { const a = w.document.querySelector('#mpo-addons-niu-course-link');
+      return [!!a, a && a.href === 'https://niu.wrk.at/Kripo/Kufer/CourseDetail.aspx?CourseID=26390000', a && a.target === '_blank',
+        a && a.parentNode === w.document.querySelector('.field strong').closest('label').nextElementSibling]; } },
+  { url: 'https://portal.wrk.at/mpo/training/courses', html: pages.mpo('<app-courses></app-courses>'),
+    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']) },
+  { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',
+    expectScripts: ALL },
+  // Login bei Keycloak: @match greift dort nicht, und auch der Dispatcher darf nichts starten
+  { url: 'https://id.wrk.at/realms/wrk/protocol/openid-connect/auth?client_id=loginportal-production', html: '<form id="kc-form-login"></form>',
+    expectScripts: [],
+    check: (w) => [!w.document.querySelector('#mpo-addons-badge')] },
+];
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  let ok = true;
+  for (const c of cases) {
+    const errors = [];
+    const vc = new VirtualConsole();
+    vc.on('jsdomError', (e) => errors.push(String(e && e.message || e)));
+    vc.on('error', (...a) => errors.push(a.map(String).join(' ')));
+    const dom = new JSDOM('<!doctype html><html><head></head><body>' + c.html + '</body></html>',
+      { url: c.url, runScripts: 'outside-only', virtualConsole: vc, pretendToBeVisual: true });
+    const w = dom.window;
+    const store = {};
+    w.GM = { getValue: async (k) => store[k], setValue: async (k, v) => { store[k] = v; } };
+    w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => ({ maxInactiveInterval: 43200 }) });
+    let scope = null;
+    w.__MPO_ADDONS_TEST__ = (ev) => { scope = ev; };
+    try { w.eval(code); } catch (e) { errors.push('eval: ' + e.message); }
+    await wait(80);
+
+    const started = scope ? Object.keys(scope('__started')).sort() : [];
+    const expected = c.expectScripts.slice().sort();
+    const globals = (c.expectGlobals || []).filter((g) => scope && scope('typeof ' + g) === 'undefined');
+    const checks = c.check ? (await c.check(w)) : [];
+    const failed = [];
+    if (JSON.stringify(started) !== JSON.stringify(expected)) failed.push('Module: ' + JSON.stringify(started) + ' erwartet ' + JSON.stringify(expected));
+    if (globals.length) failed.push('Globals fehlen: ' + globals.join(', '));
+    checks.forEach((v, i) => { if (!v) failed.push('check[' + i + ']'); });
+    const realErrors = errors.filter((e) => !/Not implemented|Could not load/.test(e));
+    if (realErrors.length) failed.push('Fehler: ' + realErrors.join(' | '));
+
+    console.log((failed.length ? 'FAIL ' : 'ok   ') + c.url + (failed.length ? '\n     ' + failed.join('\n     ') : ''));
+    if (failed.length) ok = false;
+    w.close();
+  }
+  process.exit(ok ? 0 : 1);
+})();
