@@ -100,6 +100,6 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_chec
 
 ## 8. Offen
 
-- Erstes Release (v0.1.0) und GitHub-Repo SirFlip/MPO-Addons anlegen; danach Installation über Tampermonkey und
-  Userscripts (iOS) prüfen. Live-Test bisher nur per eingespieltem Script in Chrome (Speicher: localStorage).
+- Installation und Update über Tampermonkey am 2026-09-22 geprüft (0.1.0 installiert, Update auf 0.1.1 gezogen,
+  K1 nach dem Fix in Ordnung). Noch offen: Installation über Userscripts (iOS/Mac).
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.
