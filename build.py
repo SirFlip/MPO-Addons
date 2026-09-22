@@ -224,10 +224,11 @@ def main():
 
     out_path = ROOT / "test" / "build-test.user.js" if test_build else DIST / (NAME + ".user.js")
     out_path.parent.mkdir(exist_ok=True)
-    out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    # newline="\n": auch auf Windows LF schreiben, damit dist/ auf allen Plattformen identisch ist (CI-Prüfung)
+    out_path.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     if not test_build:
         meta_path = DIST / (NAME + ".meta.js")
-        meta_path.write_text(header, encoding="utf-8")
+        meta_path.write_text(header, encoding="utf-8", newline="\n")
         print("OK  %s  (nur Metadaten, fuer @updateURL)" % meta_path.relative_to(ROOT))
     print("OK  %s  (%.0f KB, Version %s)" % (out_path.relative_to(ROOT), out_path.stat().st_size / 1e3, VERSION))
     print("    %d Bibliotheken, %d Module, %d CSS, %d Ressourcen, %d Regeln"
