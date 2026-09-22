@@ -21,8 +21,11 @@ const cases = [
   { url: 'https://portal.wrk.at/mpo/training/coursedetails?id=26390000', html: pages.mpo(pages.courseDetailsHtml('26390000')),
     expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']),
     check: (w) => { const a = w.document.querySelector('#mpo-addons-niu-course-link');
+      const css = w.document.head.textContent;
       return [!!a, a && a.href === 'https://niu.wrk.at/Kripo/Kufer/CourseDetail.aspx?CourseID=26390000', a && a.target === '_blank',
-        a && a.parentNode === w.document.querySelector('.field strong').closest('label').nextElementSibling]; } },
+        a && a.parentNode === w.document.querySelector('.field strong').closest('label').nextElementSibling,
+        // Portal-Regel "a:visited { color: blau }" darf den Button nicht umfärben (0.1.1)
+        /#mpo-addons-niu-course-link:visited[^{]*\{[^}]*color:[^}]*!important/.test(css)]; } },
   { url: 'https://portal.wrk.at/mpo/training/courses', html: pages.mpo('<app-courses></app-courses>'),
     expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']) },
   { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',

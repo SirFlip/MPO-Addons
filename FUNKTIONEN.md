@@ -1,6 +1,6 @@
 # MPO-Addons – Funktionsinventar
 
-Stand: Version 0.1.0 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten oder Login-Portal),
+Stand: Version 0.1.1 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten oder Login-Portal),
 **K** = Kurse (MPO Ausbildung), weitere Buchstaben nach Bedarf (**D** Dienste, **R** RPT …).
 
 ## 1. Überblick nach Seite
@@ -59,6 +59,8 @@ Stand: Version 0.1.0 (2026-09-22). IDs: **A** = allgemein (alle Portal-Seiten od
   beim Neu-Rendern durch Angular bleibt er genau einmal vorhanden.
 - Einstellungen: `niu_link` (Checkbox, Standard an), `niu_base` (Auswahl `https://niu.wrk.at` extern / `http://niu` intern).
 - Herkunft: Userscript „MPO → NIU Kurslink“ 1.0.
+- Farbe in `css/base.css` per ID erzwungen: MPO hat `a, a:hover, a:visited, a:active { color: blau }`, das nach dem
+  ersten Klick die Button-Klasse schlug (blau auf blau, gemeldet in 0.1.0, behoben in 0.1.1).
 - Zustand: fertig, getestet, live geprüft am 2026-09-22 (Button neben der Kursnummer, PrimeNG-Stil passt).
 
 ## 3. Gemeinsamer Code

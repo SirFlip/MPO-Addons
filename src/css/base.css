@@ -14,3 +14,21 @@
   cursor: pointer;
 }
 #mpo-addons-badge:hover { opacity: 1; }
+
+/* K1: Button "Im NIU öffnen" ist ein Link. MPO hat eine globale Regel
+   "a, a:hover, a:visited, a:active { color: blau }", die nach dem ersten Klick (:visited)
+   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */
+#mpo-addons-niu-course-link,
+#mpo-addons-niu-course-link:link,
+#mpo-addons-niu-course-link:visited,
+#mpo-addons-niu-course-link:hover,
+#mpo-addons-niu-course-link:focus,
+#mpo-addons-niu-course-link:active {
+  color: var(--p-button-primary-color, #fff) !important;
+  text-decoration: none !important;
+  margin-left: .75rem;
+  vertical-align: middle;
+}
+#mpo-addons-niu-course-link:hover {
+  background: var(--p-button-primary-hover-background, #2563eb) !important;
+}
