@@ -39,8 +39,29 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: .5rem .75rem;
   margin: .25rem 0 .75rem;
+}
+/* "Meine Kurse": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.
+   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */
+@media (min-width: 992px) {
+  [data-mpo-addons-ks-tabs] { position: relative; }
+  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: var(--mpo-addons-ks-tabs-h, 46px);
+    margin: 0;
+    flex-wrap: nowrap;
+    max-width: 60%; /* links bleiben die Tabs frei */
+  }
+  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .mpo-addons-ks-bar input.mpo-addons-ks-input {
   flex: 0 1 24rem;

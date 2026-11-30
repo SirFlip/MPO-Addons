@@ -58,8 +58,8 @@ module.exports = {
     var tabHtml = tabs ? '<p-tabs><p-tablist>' + tabs.map(function (t, i) {
       return '<p-tab class="p-tab" data-p-active="' + (i === active) + '">' + t + '</p-tab>';
     }).join('') + '</p-tablist></p-tabs>' : '';
-    return '<app-courses><p-card><div class="p-card-content"><div>' + tabHtml +
-      '<app-courseview _nghost-ng-c1=""><div class="col-span-12" _ngcontent-ng-c1="">' +
+    return '<app-courses><p-card><div class="p-card-content">' + tabHtml + // Tab-Zeile direkt im Kartenrahmen, wie im Portal
+      '<div><app-courseview _nghost-ng-c1=""><div class="col-span-12" _ngcontent-ng-c1="">' +
       '<p-table class="p-datatable-mycourses p-component p-datatable" _ngcontent-ng-c1=""><div class="p-datatable-table-container">' +
       '<table class="p-datatable-table"><thead class="p-datatable-thead"><tr _ngcontent-ng-c1="">' +
       heads.map(function (h) { return '<th _ngcontent-ng-c1="">' + h + '</th>'; }).join('') +

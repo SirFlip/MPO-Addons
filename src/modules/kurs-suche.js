@@ -243,10 +243,20 @@
       title: 'MPO-Addons: filtert die geladenen Kurse beim Tippen nach Titel, Untertitel, Beschreibung und Nummer. Mehrere Wörter müssen alle vorkommen, Esc leert das Feld.'
     });
     var count = MPO.el('span', { class: 'mpo-addons-ks-count', 'aria-live': 'polite' });
-    table.parentNode.insertBefore(MPO.el('div', { class: 'mpo-addons-ks-bar' }, [input, count]), table);
+    var bar = MPO.el('div', { class: 'mpo-addons-ks-bar' }, [count, input]); // rechtsbündig, Feld ganz rechts
+    table.parentNode.insertBefore(bar, table);
 
     var v = view = { kind: kind, cv: cv, table: table, input: input, count: count, body: null, domMode: false, stop: [],
       scope: cv.closest('.p-card-content') || cv.parentNode || document };
+
+    // „Meine Kurse“: Die Tab-Zeile (p-tabs) steht direkt über der Komponente. Auf breiten Schirmen rückt das Feld
+    // per CSS ans rechte Ende dieser Zeile (base.css), dafür braucht es deren Höhe und eine Markierung am Rahmen.
+    var tabRow = null;
+    Array.prototype.forEach.call(v.scope.children || [], function (c) { if (c.tagName === 'P-TABS') tabRow = c; });
+    if (tabRow) {
+      v.scope.setAttribute('data-mpo-addons-ks-tabs', '');
+      if (tabRow.offsetHeight) bar.style.setProperty('--mpo-addons-ks-tabs-h', tabRow.offsetHeight + 'px');
+    }
     input.value = query[kind] || '';
     input.addEventListener('input', schedule);
     input.addEventListener('keydown', function (ev) {

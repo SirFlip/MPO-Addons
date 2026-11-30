@@ -66,7 +66,10 @@ Stand: Version 0.1.1 (2026-09-22), dazu K2 und K3 vom 2026-11-30 (noch nicht ver
 
 ### K2 Live-Suche in der Kursliste – `modules/kurs-suche.js`
 
-- Suchfeld direkt über der Tabelle auf „Kurse suchen“ und „Meine Kurse“ (beide: `app-courseview` > `p-table`).
+- Suchfeld rechtsbündig über der Tabelle auf „Kurse suchen“ und „Meine Kurse“ (beide: `app-courseview` > `p-table`),
+  der Zähler steht links daneben. Auf „Meine Kurse“ sitzt es ab 992 px Breite am rechten Ende der Tab-Zeile: Das
+  Feld bleibt im DOM vor der Tabelle, der Kartenrahmen (`.p-card-content`, Elternelement von `p-tabs`) bekommt das
+  Attribut `data-mpo-addons-ks-tabs`, und CSS setzt das Feld absolut in die Höhe der Tab-Zeile. Schmaler: eigene Zeile.
   Filtert beim Tippen nach Titel, Untertitel, Beschreibung und Kursnummer. Mehrere Wörter müssen alle vorkommen;
   Groß/Klein, Umlaute und Akzente spielen keine Rolle. Esc leert das Feld. Daneben der Zähler „12 von 271 Kursen“.
 - Warum nicht einfach Zeilen ausblenden: Das Portal lädt alle Treffer auf einmal, im DOM stehen aber nur die Zeilen

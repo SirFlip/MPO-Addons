@@ -230,6 +230,8 @@ function sessionFetch(current) {
   w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList()), cf); windows.push(w);
   await wait(50);
   t('kurs-suche: Suchfeld direkt über der Tabelle', !!ksInput() && w.document.querySelector('app-courseview p-table').previousElementSibling.className === 'mpo-addons-ks-bar');
+  t('kurs-suche: Feld steht rechts vom Zähler, ohne Tabs keine Markierung für die Tab-Zeile', ksInput().previousElementSibling.className === 'mpo-addons-ks-count' &&
+    !w.document.querySelector('[data-mpo-addons-ks-tabs]'));
   // das Portal lädt die Liste (Angular ruft fetch der Seite) und rendert die erste Seite
   await w.fetch(API + 'withinRange', { method: 'POST', body: '{}' });
   pages.courseRows(w.document, holder.list);
@@ -288,6 +290,8 @@ function sessionFetch(current) {
   // „Meine Kurse“: Status aus assignmentState, Tabs schränken die Liste ein
   w = load('https://portal.wrk.at/mpo/training/mycourses', pages.mpo(pages.courseList(['Alle', 'Absolvierte Kurse', 'Wunschmeldungen'], 1)), courseFetch({ list: pages.courses(true) })); windows.push(w);
   await wait(50);
+  t('kurs-suche: Meine Kurse, Rahmen mit der Tab-Zeile ist markiert (Feld rückt per CSS in diese Zeile)',
+    w.document.querySelector('p-tabs').parentNode.hasAttribute('data-mpo-addons-ks-tabs') && /\[data-mpo-addons-ks-tabs\] \.mpo-addons-ks-bar\s*\{[^}]*position:\s*absolute/.test(w.document.head.textContent));
   await w.fetch(API + 'forLoggedInUser', { method: 'POST', body: '{}' });
   await type('san');
   t('kurs-suche: Meine Kurse, Tab „Absolvierte Kurse“', ksCount() === '1 von 2 Kursen' && ksTitles()[0] === 'SAN - Fortbildung - § 50 - Testthema Übung' && cellText(ksRows()[0], 6) === 'Angemeldet');
