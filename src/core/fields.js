@@ -29,5 +29,20 @@
     options: [
       { value: 'https://niu.wrk.at', text: 'https://niu.wrk.at (extern)' },
       { value: 'http://niu', text: 'http://niu (intern)' }
+    ] },
+
+  // K2 Live-Suche – modules/kurs-suche.js
+  { key: 'courses_search', type: 'checkbox', def: true, group: 'Kurse',
+    label: 'Suchfeld über der Kursliste („Kurse suchen“, „Meine Kurse“)',
+    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Seiten der Liste hinweg.' },
+
+  // K3 Zeilen pro Seite – modules/kurs-zeilen.js
+  { key: 'courses_rows', type: 'select', def: '20', group: 'Kurse',
+    label: 'Zeilen pro Seite in der Kursliste',
+    options: [
+      { value: '0', text: 'Portal-Standard (10)' },
+      { value: '20', text: '20' },
+      { value: '50', text: '50' },
+      { value: '100', text: '100' }
     ] }
 ].forEach(MPO.settings.define);

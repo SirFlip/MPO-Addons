@@ -24,7 +24,7 @@
     },
     {
       "match": ["https://portal.wrk.at/mpo/*"],
-      "scripts": ["modules/mpo-menu.js", "modules/niu-kurslink.js"]
+      "scripts": ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"]
     }
   ]
 }

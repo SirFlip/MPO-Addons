@@ -32,3 +32,36 @@
 #mpo-addons-niu-course-link:hover {
   background: var(--p-button-primary-hover-background, #2563eb) !important;
 }
+
+/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des
+   Portals und der Seitenumbruch ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */
+.mpo-addons-ks-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  margin: .25rem 0 .75rem;
+}
+.mpo-addons-ks-bar input.mpo-addons-ks-input {
+  flex: 0 1 24rem;
+  width: 24rem;
+  max-width: 100%;
+}
+.mpo-addons-ks-count {
+  font-size: .875rem;
+  color: var(--p-text-muted-color, #64748b);
+}
+tbody.mpo-addons-ks-body { display: none; }
+app-courseview[data-mpo-addons-ks="on"] tbody.mpo-addons-ks-body { display: table-row-group; }
+app-courseview[data-mpo-addons-ks="on"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),
+app-courseview[data-mpo-addons-ks="on"] p-paginator,
+.mpo-addons-ks-hide { display: none !important; }
+.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }
+tr.mpo-addons-ks-empty > td {
+  padding: 1rem;
+  text-align: center;
+  color: var(--p-text-muted-color, #64748b);
+}
+
+/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */
+html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }

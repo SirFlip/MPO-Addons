@@ -399,12 +399,27 @@ MPO.settings = (function () {
     options: [
       { value: 'https://niu.wrk.at', text: 'https://niu.wrk.at (extern)' },
       { value: 'http://niu', text: 'http://niu (intern)' }
+    ] },
+
+  // K2 Live-Suche – modules/kurs-suche.js
+  { key: 'courses_search', type: 'checkbox', def: true, group: 'Kurse',
+    label: 'Suchfeld über der Kursliste („Kurse suchen“, „Meine Kurse“)',
+    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Seiten der Liste hinweg.' },
+
+  // K3 Zeilen pro Seite – modules/kurs-zeilen.js
+  { key: 'courses_rows', type: 'select', def: '20', group: 'Kurse',
+    label: 'Zeilen pro Seite in der Kursliste',
+    options: [
+      { value: '0', text: 'Portal-Standard (10)' },
+      { value: '20', text: '20' },
+      { value: '50', text: '50' },
+      { value: '100', text: '100' }
     ] }
 ].forEach(MPO.settings.define);
 
 
 var __CSS = {
-  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n"
+  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und der Seitenumbruch ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n"
 };
 
 var __LIBS = {};
@@ -573,10 +588,409 @@ __SCRIPTS["modules/niu-kurslink.js"] = function () {
 
 };
 
+// ===== modules/kurs-suche.js =====
+__SCRIPTS["modules/kurs-suche.js"] = function () {
+// Modul K2: Live-Suche in der Kursliste auf „Kurse suchen“ (/mpo/training/courses) und
+// „Meine Kurse“ (/mpo/training/mycourses). Beide Seiten zeigen dieselbe Komponente
+// (app-courseview > p-table), je Kurs eine Kopfzelle td.rowHeader (Titel, Untertitel) und eine Datenzeile.
+//
+// Das Portal lädt alle Treffer auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Seite, und an die
+// Angular-Tabelle kommt ein Userscript nicht heran. Darum liest das Modul die Antwort der Portal-Suche mit
+// (fetch der Seite, nur lesend, kein eigener Request) und zeigt, solange im Suchfeld Text steht, die passenden
+// Kurse aus allen Seiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und der Seitenumbruch
+// sind in dieser Zeit ausgeblendet, damit auch Auswahl-Checkboxen, Sortierung und Spaltenfilter des Portals
+// ohne Wirkung. Ohne mitgelesene Daten (Sandbox ohne Zugriff auf die Seite) filtert es ersatzweise die gerade
+// sichtbaren Zeilen. Einstellung courses_search in core/fields.js. Live ausgemessen am 2026-11-30.
+(function () {
+  var KINDS = [
+    { kind: 'courses', path: /^\/mpo\/training\/courses\/?$/i, api: /\/courses\/withinRange(?:[?#]|$)/ },
+    { kind: 'mycourses', path: /^\/mpo\/training\/mycourses\/?$/i, api: /\/courses\/forLoggedInUser(?:[?#]|$)/ }
+  ];
+  var MAX_ROWS = 200;              // mehr eigene Zeilen rendern wir nicht, die Eingabe grenzt dann weiter ein
+  var ATTR = 'data-mpo-addons-ks'; // an app-courseview: "on" blendet Portal-Zeilen und Seitenumbruch aus (base.css)
+  var HIDE = 'mpo-addons-ks-hide';
+
+  var data = {};     // kind -> zuletzt geladene Kursliste des Portals
+  var loading = {};  // kind -> Anzahl laufender Portal-Suchen
+  var query = {};    // kind -> letzte Eingabe; bleibt über die SPA-Navigation erhalten (Kursdetails und zurück)
+  var view = null;   // das Suchfeld der gerade angezeigten Tabelle
+  var enabled = true;
+  var timer = null;
+
+  function kindBy(prop, text) {
+    for (var i = 0; i < KINDS.length; i++) if (KINDS[i][prop].test(text)) return KINDS[i].kind;
+    return null;
+  }
+
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(apply, 80);
+  }
+
+  // ---- Antwort der Portal-Suche mitlesen ---------------------------------------
+  // Angular ruft fetch erst beim Request auf, der Wrapper greift also auch, wenn er nach dem Start der App kommt.
+  var pw = (typeof unsafeWindow !== 'undefined' && unsafeWindow) || window;
+  var origFetch = pw.fetch, tap = null;
+
+  function tapped(input) {
+    var p = origFetch.apply(pw, arguments);
+    try {
+      var k = enabled ? kindBy('api', typeof input === 'string' ? input : String((input && input.url) || '')) : null;
+      if (k) {
+        loading[k] = (loading[k] || 0) + 1;
+        schedule();
+        p.then(function (r) { return r && r.ok ? r.clone().json() : null; }).then(function (list) {
+          loading[k]--;
+          if (Array.isArray(list)) data[k] = list;
+          schedule();
+        }, function () { loading[k]--; schedule(); });
+      }
+    } catch (err) { MPO.warn('Kurssuche: Antwort konnte nicht mitgelesen werden', err); }
+    return p;
+  }
+
+  if (typeof origFetch === 'function') {
+    try {
+      tap = typeof exportFunction === 'function' ? exportFunction(tapped, pw) : tapped; // Firefox: Funktion an die Seite übergeben
+      pw.fetch = tap;
+    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Seite gefiltert', err); }
+  }
+
+  // ---- Vergleich ---------------------------------------------------------------
+  // Kleinbuchstaben, Umlaute und Akzente auf den Grundbuchstaben, Leerraum zusammengezogen.
+  function fold(s) {
+    s = String(s === null || s === undefined ? '' : s).toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/ß/g, 'ss').replace(/\s+/g, ' ').trim();
+  }
+  function hasAll(hay, terms) {
+    for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) < 0) return false;
+    return true;
+  }
+  // Titel ist shortName. name zeigt das Portal nur bei Anrechnungskursen als Untertitel; bei allen anderen Kursen
+  // steht dort eine längere Beschreibung, die in der Liste nicht vorkommt. Gesucht wird in beidem.
+  function hasSubtitle(c) { return c.isAccreditedCourse === true && !!c.name && c.name !== c.shortName; }
+  function hasDescription(c) { return c.isAccreditedCourse !== true && !!c.name && c.name !== c.shortName; }
+  function hayOf(c) { // alles Durchsuchbare
+    if (c._mpoHay === undefined) c._mpoHay = fold([c.shortName, c.name, c.id].join(' '));
+    return c._mpoHay;
+  }
+  function shownOf(c) { // was die Zeile ohnehin zeigt: Titel, Untertitel, Nr
+    if (c._mpoShown === undefined) c._mpoShown = fold([c.shortName, hasSubtitle(c) ? c.name : '', c.id].join(' '));
+    return c._mpoShown;
+  }
+  function byBegin(a, b) {
+    var x = String(a.begin) + ' ' + String(a.beginTime), y = String(b.begin) + ' ' + String(b.beginTime);
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+
+  // „Meine Kurse“ hat Tabs, die dieselbe Liste einschränken.
+  function tabFilter(v) {
+    var all = function () { return true; };
+    if (v.kind !== 'mycourses') return all;
+    var active = v.scope.querySelector('p-tabs p-tab[data-p-active="true"]');
+    var name = active ? fold(active.textContent) : '';
+    if (name.indexOf('absolviert') === 0) return function (c) { return c.isCompletedRegistration === true; };
+    if (name.indexOf('wunschmeldung') === 0) return function (c) { return c.isRequestedRegistration === true; };
+    return all;
+  }
+
+  // ---- Eigene Zeilen im Aufbau des Portals ---------------------------------------
+  // Angular hängt an jedes Element der Komponente ein Attribut _ngcontent-…, an dem ihr CSS hängt; wir übernehmen es.
+  function stamper(table) {
+    var names = [], src = table.querySelector('thead tr');
+    if (src) for (var i = 0; i < src.attributes.length; i++) if (/^_ngcontent/.test(src.attributes[i].name)) names.push(src.attributes[i].name);
+    return function (tag, attrs, children) {
+      var e = MPO.el(tag, attrs, children);
+      names.forEach(function (n) { e.setAttribute(n, ''); });
+      return e;
+    };
+  }
+
+  // In die Kursdetails ohne Neuladen: URL setzen und popstate auslösen, darauf hört der Angular-Router.
+  function go(href) {
+    try { history.pushState(null, '', href); window.dispatchEvent(new PopStateEvent('popstate')); }
+    catch (err) { location.href = href; }
+  }
+  function link(E, id, text) {
+    var href = '/mpo/training/coursedetails?id=' + encodeURIComponent(id);
+    return E('a', { href: href, style: 'cursor: pointer;', onclick: function (ev) {
+      if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; // neuer Tab usw. wie gewohnt
+      ev.preventDefault();
+      go(href);
+    } }, [String(text)]);
+  }
+  function when(E, iso, time) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || '');
+    return [(m ? m[3] + '.' + m[2] + '.' + m[1] : '') + ' ', E('span', null, [/^\d\d:\d\d$/.test(time || '') ? time : ''])];
+  }
+  function cell(E, title, children) {
+    return E('td', null, [E('span', { class: 'p-column-title', text: title }), E('span', { class: 'responsiveContent' }, children)]);
+  }
+  // Die Beschreibung kommt nur dazu, wenn der Treffer sonst nicht zu sehen wäre.
+  function headCell(E, c, span, terms) {
+    var kids = [E('strong', null, [E('span', { class: 'responsiveContent', title: 'Kursdetails anzeigen' }, [link(E, c.id, c.shortName || c.name || c.id)])])];
+    if (hasSubtitle(c)) kids.push(E('span', null, [E('br'), String(c.name)]));
+    else if (hasDescription(c) && !hasAll(shownOf(c), terms)) kids.push(E('span', { class: 'mpo-addons-ks-desc' }, [E('br'), String(c.name)]));
+    return E('td', { class: 'rowHeader', colspan: span }, kids);
+  }
+  function row(E, c, cols) {
+    var quals = [];
+    (c.courseQualification || []).forEach(function (q, i) {
+      if (i) quals.push(E('br'));
+      quals.push((i ? ' ' : '') + q.name + (q.hours ? ' (' + q.hours + 'h)' : ''));
+    });
+    var cells = [
+      E('td'), // Auswahl-Checkbox des Portals gibt es für eigene Zeilen nicht
+      cell(E, 'Nr', [link(E, c.id, c.id)]),
+      cell(E, 'Von', when(E, c.begin, c.beginTime)),
+      cell(E, 'Bis', when(E, c.end, c.endTime)),
+      cell(E, 'Ort', [(c.location || []).join(', ')]),
+      cell(E, 'Kategorie', [(c.categories || []).map(function (x) { return x && x.name; }).filter(Boolean).join(', ')]),
+      cell(E, 'Status', [String(c.assignmentState || (c.state && c.state.value) || '')]),
+      cell(E, 'Qualifikation', quals.length ? [E('span', null, quals)] : []),
+      cell(E, 'Bereiche', [String(c.department || '')]),
+      cell(E, 'Stunden', [c.hours ? c.hours + ' h' : ''])
+    ];
+    while (cells.length < cols) cells.push(E('td'));
+    return E('tr', null, cells);
+  }
+
+  function render(v, hits, terms) {
+    var inner = v.table.querySelector('table');
+    if (!inner) return false;
+    if (!v.body || v.body.parentNode !== inner) {
+      v.body = MPO.el('tbody', { class: 'p-datatable-tbody mpo-addons-ks-body' });
+      inner.appendChild(v.body);
+    }
+    var E = stamper(v.table);
+    var firstRow = v.table.querySelector('thead tr');
+    var cols = (firstRow && firstRow.children.length) || 11;
+    var orig = v.table.querySelector('td.rowHeader[colspan]');
+    var span = (orig && orig.getAttribute('colspan')) || '8';
+    var frag = document.createDocumentFragment();
+    hits.forEach(function (c) { frag.appendChild(headCell(E, c, span, terms)); frag.appendChild(row(E, c, cols)); });
+    if (!hits.length) frag.appendChild(E('tr', { class: 'mpo-addons-ks-empty' }, [E('td', { colspan: String(cols), text: 'Kein Kurs passt zur Eingabe.' })]));
+    v.body.textContent = '';
+    v.body.appendChild(frag);
+    return true;
+  }
+
+  // ---- Ersatz ohne mitgelesene Daten: sichtbare Zeilen des Portals filtern -------
+  function filterDom(v, terms) {
+    var heads = v.table.querySelectorAll('tbody.p-datatable-tbody:not(.mpo-addons-ks-body) > td.rowHeader');
+    var shown = 0;
+    Array.prototype.forEach.call(heads, function (h) {
+      var tr = h.nextElementSibling && h.nextElementSibling.tagName === 'TR' ? h.nextElementSibling : null;
+      var nr = tr && tr.children[1] ? tr.children[1].querySelector('.responsiveContent') : null;
+      var hit = hasAll(fold(h.textContent + ' ' + (nr ? nr.textContent : '')), terms);
+      h.classList.toggle(HIDE, !hit);
+      if (tr) tr.classList.toggle(HIDE, !hit);
+      if (hit) shown++;
+    });
+    return shown + ' von ' + heads.length + ' Kursen auf dieser Seite (übrige Seiten werden nicht durchsucht)';
+  }
+
+  // ---- Zustand anwenden ----------------------------------------------------------
+  function apply() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    var v = view;
+    if (!v || !document.documentElement.contains(v.table)) return;
+    query[v.kind] = v.input.value;
+    var terms = fold(v.input.value).split(' ').filter(Boolean);
+    var list = data[v.kind];
+    var busy = loading[v.kind] > 0;
+
+    Array.prototype.forEach.call(v.table.querySelectorAll('.' + HIDE), function (e) { e.classList.remove(HIDE); });
+    v.domMode = false;
+
+    if (terms.length && list) {
+      var scope = list.filter(tabFilter(v));
+      var hits = scope.filter(function (c) { return hasAll(hayOf(c), terms); }).sort(byBegin);
+      if (render(v, hits.slice(0, MAX_ROWS), terms)) {
+        v.cv.setAttribute(ATTR, 'on');
+        v.count.textContent = hits.length + ' von ' + scope.length + ' Kursen' +
+          (hits.length > MAX_ROWS ? ', die ersten ' + MAX_ROWS + ' angezeigt' : '') + (busy ? ' · Suche läuft …' : '');
+        return;
+      }
+    }
+
+    v.cv.removeAttribute(ATTR);
+    if (v.body) v.body.textContent = '';
+    if (!terms.length) v.count.textContent = '';
+    else if (busy) v.count.textContent = 'Kurse werden geladen …';
+    else { v.domMode = true; v.count.textContent = filterDom(v, terms); }
+  }
+
+  function attach(table) {
+    var kind = kindBy('path', location.pathname);
+    var cv = table.closest('app-courseview');
+    if (!kind || !cv || !table.parentNode) return;
+    Array.prototype.forEach.call(table.parentNode.querySelectorAll('.mpo-addons-ks-bar'), function (b) { b.parentNode.removeChild(b); });
+    if (view) view.stop.forEach(function (mo) { mo.disconnect(); });
+
+    var input = MPO.el('input', {
+      type: 'search', class: 'p-inputtext p-component mpo-addons-ks-input', autocomplete: 'off',
+      placeholder: 'Liste filtern: Titel, Untertitel, Nr.', 'aria-label': 'Kursliste filtern',
+      title: 'MPO-Addons: filtert die geladenen Kurse beim Tippen nach Titel, Untertitel, Beschreibung und Nummer. Mehrere Wörter müssen alle vorkommen, Esc leert das Feld.'
+    });
+    var count = MPO.el('span', { class: 'mpo-addons-ks-count', 'aria-live': 'polite' });
+    table.parentNode.insertBefore(MPO.el('div', { class: 'mpo-addons-ks-bar' }, [input, count]), table);
+
+    var v = view = { kind: kind, cv: cv, table: table, input: input, count: count, body: null, domMode: false, stop: [],
+      scope: cv.closest('.p-card-content') || cv.parentNode || document };
+    input.value = query[kind] || '';
+    input.addEventListener('input', schedule);
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && input.value) { input.value = ''; apply(); }
+    });
+
+    // Tab-Wechsel auf „Meine Kurse“
+    var tabs = new MutationObserver(schedule);
+    tabs.observe(v.scope === document ? document.documentElement : v.scope, { attributes: true, subtree: true, attributeFilter: ['data-p-active'] });
+    // Im Ersatzmodus rendert Angular beim Blättern neue Zeilen: Filter nachziehen
+    var rows = new MutationObserver(function () { if (v.domMode) schedule(); });
+    rows.observe(table, { childList: true, subtree: true });
+    v.stop.push(tabs, rows);
+
+    apply();
+  }
+
+  MPO.settings.get('courses_search').then(function (on) {
+    if (!on) {
+      enabled = false;
+      try { if (tap && pw.fetch === tap) pw.fetch = origFetch; } catch (err) { /* Wrapper bleibt wirkungslos stehen */ }
+      return;
+    }
+    MPO.observe('app-courseview p-table', attach);
+  });
+})();
+
+};
+
+// ===== modules/kurs-zeilen.js =====
+__SCRIPTS["modules/kurs-zeilen.js"] = function () {
+// Modul K3: Zeilen pro Seite in der Kursliste („Kurse suchen“, „Meine Kurse“).
+// Das Portal beginnt immer mit 10 Zeilen und bietet 10, 20, 50, 100 an. Das Modul wählt beim Erscheinen der
+// Tabelle den eingestellten Wert in der Auswahl des Seitenumbruchs (p-paginator p-select), so wie man es von
+// Hand täte: aufklappen, Eintrag anklicken. Je Tabelle einmal; wer danach selbst umstellt, behält seinen Wert.
+// Einstellung courses_rows in core/fields.js ("0" = Portal-Standard, nichts tun).
+//
+// Am Live-System (PrimeNG mit p-motion, 2026-11-30) ausgemessen, darum die Reihenfolge unten:
+// - Bei leerer Tabelle ist die Auswahl deaktiviert (Klasse p-disabled) und nimmt keinen Klick an.
+// - Beim Aufklappen setzt PrimeNG den Fokus in die Auswahl, der Browser scrollt dabei zu ihr hin. Liegt der Fokus
+//   schon dort (vorher selbst gesetzt, mit preventScroll), bleibt die Seite stehen.
+// - Die Einträge hängen nicht verlässlich unterhalb von p-select; die Liste ist über aria-controls zu finden.
+// - Nach dem Umstellen scrollt das Portal zum Tabellenanfang; beim Laden der Seite soll sie aber oben bleiben.
+// - Ein Klick auf einen Eintrag während der Einblend-Animation (300 ms) stellt zwar um, lässt die Auswahl aber
+//   im Zustand „aufgeklappt“ zurück. Darum erst nach der Animation klicken.
+(function () {
+  var PATH_RE = /^\/mpo\/training\/(courses|mycourses)\/?$/i;
+  var BUSY = 'mpo-addons-rows-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
+  var ANIMATION_MS = 400;
+
+  function label(sel) {
+    var l = sel.querySelector('.p-select-label');
+    return l ? l.textContent.trim() : '';
+  }
+  function options(sel, lab) {
+    var id = lab.getAttribute('aria-controls');
+    var list = id ? document.getElementById(id) : null;
+    var found = list ? list.querySelectorAll('[role="option"]') : [];
+    return found.length ? found : sel.querySelectorAll('[role="option"]');
+  }
+
+  // Merkt die Scroll-Positionen über der Auswahl. hold() setzt sie bei jedem Scrollen zurück, bis release() kommt.
+  function scrollKeeper(from) {
+    var kept = [];
+    for (var e = from.parentElement; e; e = e.parentElement) kept.push({ e: e, top: e.scrollTop, left: e.scrollLeft });
+    function restore() {
+      kept.forEach(function (k) {
+        if (k.e.scrollTop !== k.top) k.e.scrollTop = k.top;
+        if (k.e.scrollLeft !== k.left) k.e.scrollLeft = k.left;
+      });
+    }
+    return {
+      hold: function () { window.addEventListener('scroll', restore, true); },
+      release: function () { restore(); window.removeEventListener('scroll', restore, true); }
+    };
+  }
+
+  // cb läuft, sobald die Auswahl bedienbar ist, auch wenn das erst nach einer späteren Suche ist.
+  function whenUsable(sel, cb) {
+    function usable() { return !!label(sel) && !sel.classList.contains('p-disabled'); }
+    if (usable()) { cb(); return; }
+    var mo = new MutationObserver(function () {
+      if (!usable()) return;
+      mo.disconnect();
+      cb();
+    });
+    mo.observe(sel, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true });
+  }
+
+  // Nicht dazwischenfunken, solange jemand tippt (der Fokus würde kurz wandern) oder die Live-Suche (K2)
+  // den Seitenumbruch ausgeblendet hat.
+  function inTheWay(sel) {
+    var a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;
+    return !!sel.closest('app-courseview[data-mpo-addons-ks="on"]');
+  }
+
+  function setRows(sel, rows) {
+    var lab = sel.querySelector('.p-select-label');
+    if (!lab || label(sel) === rows || !document.documentElement.contains(sel)) return;
+    if (inTheWay(sel)) { setTimeout(function () { setRows(sel, rows); }, 500); return; }
+
+    var root = document.documentElement;
+    var focused = document.activeElement;
+    var scroll = scrollKeeper(sel);
+    var tries = 0;
+    function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
+    function finish(ok) {
+      setTimeout(function () { // Ausblend-Animation abwarten, dann Fokus zurückgeben
+        scroll.release();
+        root.classList.remove(BUSY);
+        if (document.activeElement === lab) {
+          if (focused && focused !== document.body && focused.focus && root.contains(focused)) focused.focus({ preventScroll: true });
+          else lab.blur();
+        }
+      }, ANIMATION_MS);
+      if (!ok) MPO.warn('Zeilen pro Seite: Eintrag ' + rows + ' nicht gefunden, Portal-Standard bleibt');
+    }
+    function pick() {
+      var hit = null;
+      Array.prototype.forEach.call(options(sel, lab), function (o) { if (o.textContent.trim() === rows) hit = o; });
+      scroll.hold(); // nach dem Umstellen holt das Portal den Tabellenanfang ins Bild: Seite soll stehen bleiben
+      if (hit) hit.click();
+      else if (expanded()) sel.click(); // der Wert fehlt: wieder zuklappen
+      finish(!!hit);
+    }
+    function waitOpen() {
+      if (options(sel, lab).length) { setTimeout(pick, ANIMATION_MS); return; }
+      if (++tries > 60) { pick(); return; }
+      setTimeout(waitOpen, 25);
+    }
+    root.classList.add(BUSY);
+    lab.focus({ preventScroll: true });
+    if (!expanded()) sel.click();
+    waitOpen();
+  }
+
+  MPO.settings.get('courses_rows').then(function (rows) {
+    rows = String(rows || '0');
+    if (!/^[1-9]\d*$/.test(rows)) return;
+    MPO.observe('app-courseview p-paginator p-select', function (sel) {
+      if (PATH_RE.test(location.pathname)) whenUsable(sel, function () { setRows(sel, rows); });
+    });
+  });
+})();
+
+};
+
 var __ENTRIES = [
   { re: [new RegExp("^https://portal\\.wrk\\.at/.*$", 'i')], libs: [], css: ["css/base.css"], scripts: ["modules/badge.js", "modules/session.js"] },
   { re: [new RegExp("^https://portal\\.wrk\\.at/login/.*$", 'i')], libs: [], css: [], scripts: ["modules/landing.js"] },
-  { re: [new RegExp("^https://portal\\.wrk\\.at/mpo/.*$", 'i')], libs: [], css: [], scripts: ["modules/mpo-menu.js", "modules/niu-kurslink.js"] }
+  { re: [new RegExp("^https://portal\\.wrk\\.at/mpo/.*$", 'i')], libs: [], css: [], scripts: ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"] }
 ];
 // Dispatcher: startet je nach URL die passenden Module (CSS, Bibliotheken, Scripts).
 // Wird von build.py ans Ende des Bundles gesetzt, __ENTRIES steht direkt davor.

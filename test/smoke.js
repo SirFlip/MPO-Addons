@@ -7,27 +7,34 @@ const code = fs.readFileSync(__dirname + '/build-test.user.js', 'utf8');
 const pages = require('./fixtures/pages.js');
 
 const ALL = ['modules/badge.js', 'modules/session.js'];
+const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js']);
 const cases = [
   { url: 'https://portal.wrk.at/login/', html: pages.landing(),
     expectScripts: ALL.concat(['modules/landing.js']),
     check: (w) => [!!w.document.querySelector('#mpo-addons-badge'), /MPO\+ \d+\.\d+\.\d+/.test(w.document.querySelector('#mpo-addons-badge').textContent),
       !!w.document.querySelector('#navbarSupportedContent ul.navbar-nav li.nav-item a#mpo-addons-nav-settings')] },
   { url: 'https://portal.wrk.at/mpo/', html: pages.mpoStart([{ nr: '26390000', titel: 'Testkurs', von: '20.10.2026', bis: '20.10.2026', ort: 'ABZ;110', status: 'Angemeldet' }]),
-    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']),
+    expectScripts: MPO_ALL,
     check: (w) => { const cfg = w.document.querySelector('a[routerlink="/config"]').closest('li');
       return [!!w.document.querySelector('#mpo-addons-badge'), !w.document.querySelector('#mpo-addons-niu-course-link'),
         !!cfg.nextElementSibling && !!cfg.nextElementSibling.querySelector('#mpo-addons-menu-settings'),
         cfg.nextElementSibling.querySelector('a').className === cfg.querySelector('a').className]; } },
   { url: 'https://portal.wrk.at/mpo/training/coursedetails?id=26390000', html: pages.mpo(pages.courseDetailsHtml('26390000')),
-    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']),
+    expectScripts: MPO_ALL,
     check: (w) => { const a = w.document.querySelector('#mpo-addons-niu-course-link');
       const css = w.document.head.textContent;
       return [!!a, a && a.href === 'https://niu.wrk.at/Kripo/Kufer/CourseDetail.aspx?CourseID=26390000', a && a.target === '_blank',
         a && a.parentNode === w.document.querySelector('.field strong').closest('label').nextElementSibling,
         // Portal-Regel "a:visited { color: blau }" darf den Button nicht umfärben (0.1.1)
         /#mpo-addons-niu-course-link:visited[^{]*\{[^}]*color:[^}]*!important/.test(css)]; } },
-  { url: 'https://portal.wrk.at/mpo/training/courses', html: pages.mpo('<app-courses></app-courses>'),
-    expectScripts: ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js']) },
+  { url: 'https://portal.wrk.at/mpo/training/courses', html: pages.mpo(pages.courseList()),
+    expectScripts: MPO_ALL,
+    check: (w) => [w.document.querySelectorAll('app-courseview .mpo-addons-ks-bar input.mpo-addons-ks-input').length === 1,
+      !w.document.querySelector('app-courseview').hasAttribute('data-mpo-addons-ks'),
+      /app-courseview\[data-mpo-addons-ks="on"\] p-paginator/.test(w.document.head.textContent)] },
+  { url: 'https://portal.wrk.at/mpo/training/mycourses', html: pages.mpo(pages.courseList(['Alle', 'Absolvierte Kurse', 'Wunschmeldungen'], 0)),
+    expectScripts: MPO_ALL,
+    check: (w) => [w.document.querySelectorAll('.mpo-addons-ks-input').length === 1] },
   { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',
     expectScripts: ALL },
   // Login bei Keycloak: @match greift dort nicht, und auch der Dispatcher darf nichts starten

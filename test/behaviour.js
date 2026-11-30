@@ -206,6 +206,174 @@ function sessionFetch(current) {
   w = load('https://portal.wrk.at/mpo/training/coursedetails?id=26390003', pages.mpo(pages.courseDetailsHtml('26390003'))); windows.push(w);
   await wait(50);
   t('niu-link: abgeschaltet', !w.document.querySelector('#mpo-addons-niu-course-link'));
+  delete store['niu_link']; delete store['niu_base'];
+
+  // ---- Modul K2: Live-Suche in der Kursliste -----------------------------------
+  const API = 'https://portal.wrk.at/mpo/api/servicegateway/courses/';
+  // fetch der Seite: Kurslisten-Endpunkte liefern holder.list (mit clone(), wie eine echte Response), alles andere die Session
+  const courseFetch = (holder) => async (url) => /\/courses\/(withinRange|forLoggedInUser)$/.test(String(url))
+    ? { ok: true, status: 200, headers: { get: () => 'application/json' }, clone: () => ({ json: async () => JSON.parse(JSON.stringify(holder.list)) }) }
+    : okJson({ maxInactiveInterval: 43200 });
+  const ksInput = () => w.document.querySelector('.mpo-addons-ks-input');
+  const ksCount = () => w.document.querySelector('.mpo-addons-ks-count').textContent;
+  const ksOn = () => w.document.querySelector('app-courseview').getAttribute('data-mpo-addons-ks') === 'on';
+  const ksBody = () => w.document.querySelector('tbody.mpo-addons-ks-body');
+  const ksHeads = () => [...ksBody().children].filter((e) => e.tagName === 'TD');
+  const ksRows = () => [...ksBody().children].filter((e) => e.tagName === 'TR');
+  const ksTitles = () => ksHeads().map((h) => h.querySelector('a').textContent);
+  const cellText = (tr, i) => tr.children[i].querySelector('.responsiveContent').textContent.replace(/\s+/g, ' ').trim();
+  const type = async (text) => { ksInput().value = text; ksInput().dispatchEvent(new w.Event('input', { bubbles: true })); await wait(150); };
+
+  store['courses_rows'] = '"0"'; // K3 kommt weiter unten
+  const holder = { list: pages.courses() };
+  let cf = courseFetch(holder);
+  w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList()), cf); windows.push(w);
+  await wait(50);
+  t('kurs-suche: Suchfeld direkt über der Tabelle', !!ksInput() && w.document.querySelector('app-courseview p-table').previousElementSibling.className === 'mpo-addons-ks-bar');
+  // das Portal lädt die Liste (Angular ruft fetch der Seite) und rendert die erste Seite
+  await w.fetch(API + 'withinRange', { method: 'POST', body: '{}' });
+  pages.courseRows(w.document, holder.list);
+  await wait(150);
+  t('kurs-suche: ohne Eingabe bleibt die Tabelle des Portals', !ksOn() && ksCount() === '');
+
+  await type('bls');
+  t('kurs-suche: Treffer aus der ganzen Liste, nach Beginn sortiert', ksOn() && ksTitles().join('|') === 'SAN - Fortbildung - § 50 - BLS-Training|SEF - Ausbildung - Fahrsicherheitstraining');
+  t('kurs-suche: Zähler', ksCount() === '2 von 4 Kursen');
+  t('kurs-suche: Beschreibung nur, wenn der Treffer sonst nicht zu sehen wäre', ksBody().querySelectorAll('.mpo-addons-ks-desc').length === 1 &&
+    /BLS nicht enthalten/.test(ksHeads()[1].querySelector('.mpo-addons-ks-desc').textContent));
+  let row = ksRows()[0];
+  t('kurs-suche: Zeile im Aufbau des Portals', row.children.length === 11 && row.hasAttribute('_ngcontent-ng-c1') && ksHeads()[0].getAttribute('colspan') === '8' &&
+    ksHeads()[0].className === 'rowHeader' && ksHeads()[0].hasAttribute('_ngcontent-ng-c1'));
+  t('kurs-suche: Zellen aus den Kursdaten', cellText(row, 1) === '26390001' && cellText(row, 2) === '02.12.2026 18:30' && cellText(row, 3) === '02.12.2026 20:00' &&
+    cellText(row, 4) === 'SanArena, ABZ' && cellText(row, 5) === 'SAN' && cellText(row, 6) === 'Offen (3/20)' &&
+    cellText(row, 7) === '§50 Wahlthema (2h) §47 Fachliche Fortbildung' && cellText(row, 8) === 'EA-SAN' && cellText(row, 9) === '2 h');
+  t('kurs-suche: Links in die Kursdetails', [...ksHeads()[0].querySelectorAll('a'), ...row.querySelectorAll('a')].every((x) => x.getAttribute('href') === '/mpo/training/coursedetails?id=26390001'));
+
+  await type('gerätekunde');
+  t('kurs-suche: Untertitel des Anrechnungskurses durchsucht und angezeigt', ksTitles().join('|') === 'SAN-Fortbildung/Übung' &&
+    /Gerätekunde/.test(ksHeads()[0].textContent) && !ksBody().querySelector('.mpo-addons-ks-desc'));
+  row = ksRows()[0];
+  t('kurs-suche: ohne Uhrzeit, Ort und Stunden bleiben die Zellen leer', cellText(row, 2) === '03.12.2026' && cellText(row, 4) === '' && cellText(row, 9) === '' && cellText(row, 5) === 'SAN, Anrechnungskurs');
+  await type('  UBUNG   testthema ');
+  t('kurs-suche: mehrere Wörter, Groß/Klein und Umlaute egal', ksTitles().join('|') === 'SAN - Fortbildung - § 50 - Testthema Übung');
+  await type('26390004');
+  t('kurs-suche: Kursnummer', ksTitles().join('|') === 'SEF - Ausbildung - Fahrsicherheitstraining' && !ksBody().querySelector('.mpo-addons-ks-desc'));
+  await type('gibtesnicht');
+  t('kurs-suche: kein Treffer', ksHeads().length === 0 && !!ksBody().querySelector('tr.mpo-addons-ks-empty') && ksCount() === '0 von 4 Kursen');
+  ksInput().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait(30);
+  t('kurs-suche: Esc leert das Feld, Tabelle des Portals ist zurück', ksInput().value === '' && !ksOn() && ksBody().children.length === 0);
+
+  // neue Suche im Portal ersetzt die Daten
+  await type('fortbildung');
+  holder.list = pages.courses().slice(0, 1);
+  await w.fetch(API + 'withinRange', { method: 'POST', body: '{}' });
+  await wait(150);
+  t('kurs-suche: neue Portal-Suche aktualisiert die Treffer', ksCount() === '1 von 1 Kursen' && ksTitles().length === 1);
+  holder.list = pages.courses();
+  await w.fetch(API + 'withinRange', { method: 'POST', body: '{}' });
+  await type('bls');
+
+  // Klick auf einen Treffer: SPA-Navigation (URL + popstate), danach zurück: Eingabe ist noch da
+  let pops = 0; w.addEventListener('popstate', () => pops++);
+  ksHeads()[0].querySelector('a').click();
+  t('kurs-suche: Klick navigiert ohne Neuladen in die Kursdetails', w.location.pathname + w.location.search === '/mpo/training/coursedetails?id=26390001' && pops === 1);
+  w.document.querySelector('.layout-main').innerHTML = pages.courseDetailsHtml('26390001');
+  await wait(300);
+  w.history.pushState(null, '', '/mpo/training/courses');
+  w.document.querySelector('.layout-main').innerHTML = pages.courseList();
+  await wait(300);
+  t('kurs-suche: nach der Rückkehr steht die Eingabe wieder im neuen Suchfeld', w.document.querySelectorAll('.mpo-addons-ks-bar').length === 1 && ksInput().value === 'bls' && ksOn() && ksTitles().length === 2);
+
+  // „Meine Kurse“: Status aus assignmentState, Tabs schränken die Liste ein
+  w = load('https://portal.wrk.at/mpo/training/mycourses', pages.mpo(pages.courseList(['Alle', 'Absolvierte Kurse', 'Wunschmeldungen'], 1)), courseFetch({ list: pages.courses(true) })); windows.push(w);
+  await wait(50);
+  await w.fetch(API + 'forLoggedInUser', { method: 'POST', body: '{}' });
+  await type('san');
+  t('kurs-suche: Meine Kurse, Tab „Absolvierte Kurse“', ksCount() === '1 von 2 Kursen' && ksTitles()[0] === 'SAN - Fortbildung - § 50 - Testthema Übung' && cellText(ksRows()[0], 6) === 'Angemeldet');
+  [...w.document.querySelectorAll('p-tab')].forEach((tab, i) => tab.setAttribute('data-p-active', String(i === 2)));
+  await wait(200);
+  t('kurs-suche: Tab-Wechsel zu „Wunschmeldungen“ zieht nach', ksCount() === '1 von 1 Kursen' && ksTitles()[0] === 'SAN-Fortbildung/Übung' && cellText(ksRows()[0], 6) === 'Storniert');
+  [...w.document.querySelectorAll('p-tab')].forEach((tab, i) => tab.setAttribute('data-p-active', String(i === 0)));
+  await wait(200);
+  t('kurs-suche: Tab „Alle“', ksCount() === '3 von 4 Kursen');
+
+  // Ersatz ohne mitgelesene Daten: nur die sichtbaren Zeilen des Portals filtern
+  w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList())); windows.push(w);
+  await wait(50);
+  let tb = pages.courseRows(w.document, pages.courses());
+  await type('bls');
+  const hidden = () => [...tb.children].map((e) => (e.classList.contains('mpo-addons-ks-hide') ? 'x' : 'o')).join('');
+  t('kurs-suche: ohne Daten werden die sichtbaren Zeilen gefiltert', !ksOn() && hidden() === 'xxooxxxx' && /^1 von 4 Kursen auf dieser Seite/.test(ksCount()));
+  pages.courseRows(w.document, pages.courses().slice(2)); // Angular blättert
+  await wait(200);
+  t('kurs-suche: ohne Daten, nach dem Blättern nachgezogen', hidden() === 'xxxx' && /^0 von 2 Kursen/.test(ksCount()));
+  await type('');
+  t('kurs-suche: ohne Daten, Feld leer zeigt wieder alles', hidden() === 'oooo' && ksCount() === '');
+
+  // abgeschaltet: kein Suchfeld, fetch der Seite ist wieder das Original
+  store['courses_search'] = 'false';
+  cf = courseFetch(holder);
+  w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList()), cf); windows.push(w);
+  await wait(50);
+  t('kurs-suche: abgeschaltet', !ksInput() && w.fetch === cf);
+  delete store['courses_search'];
+
+  // ---- Modul K3: Zeilen pro Seite ------------------------------------------------
+  // Attrappe für die PrimeNG-Auswahl: Klick klappt auf (Liste hängt am body, per aria-controls zu finden),
+  // Klick auf einen Eintrag setzt den Wert und klappt zu.
+  function fakeSelect(win) {
+    const sel = win.document.querySelector('p-paginator p-select');
+    const lab = sel.querySelector('.p-select-label');
+    const state = { opens: 0, picks: [] };
+    sel.addEventListener('click', () => {
+      if (sel.classList.contains('p-disabled')) return;
+      const open = win.document.getElementById('pn_id_1_list');
+      if (open) { open.remove(); lab.setAttribute('aria-expanded', 'false'); return; }
+      state.opens++;
+      const ul = win.document.createElement('ul'); ul.id = 'pn_id_1_list';
+      ['10', '20', '50', '100'].forEach((n) => {
+        const li = win.document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = n;
+        li.addEventListener('click', () => { state.picks.push(n); lab.textContent = n; lab.setAttribute('aria-expanded', 'false'); ul.remove(); });
+        ul.appendChild(li);
+      });
+      win.document.body.appendChild(ul);
+      lab.setAttribute('aria-expanded', 'true');
+    });
+    state.sel = sel; state.label = () => lab.textContent;
+    return state;
+  }
+  const busy = () => w.document.documentElement.classList.contains('mpo-addons-rows-busy');
+
+  delete store['courses_rows']; // Standard: 20
+  w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList())); windows.push(w);
+  let fs2 = fakeSelect(w);
+  await wait(200);
+  t('kurs-zeilen: wartet, solange die Auswahl deaktiviert ist', fs2.opens === 0 && fs2.label() === '10');
+  ksInput().focus(); // jemand tippt gerade im Suchfeld
+  fs2.sel.classList.remove('p-disabled'); // Tabelle hat Daten
+  await wait(700);
+  t('kurs-zeilen: wartet, solange jemand tippt', fs2.opens === 0 && fs2.label() === '10');
+  ksInput().blur();
+  await wait(700);
+  t('kurs-zeilen: klappt auf und hält die Auswahl währenddessen unsichtbar', fs2.opens === 1 && busy());
+  await wait(1000);
+  t('kurs-zeilen: Standard 20 gewählt', fs2.label() === '20' && fs2.picks.join() === '20' && !busy() && !w.document.getElementById('pn_id_1_list'));
+  fs2.sel.querySelector('.p-select-label').textContent = '10'; // von Hand zurückgestellt
+  await wait(700);
+  t('kurs-zeilen: je Tabelle nur einmal', fs2.opens === 1 && fs2.label() === '10');
+
+  store['courses_rows'] = '"100"';
+  w = load('https://portal.wrk.at/mpo/training/mycourses', pages.mpo(pages.courseList().replace(' p-disabled', ''))); windows.push(w);
+  fs2 = fakeSelect(w);
+  await wait(1200);
+  t('kurs-zeilen: eingestellter Wert 100 auf „Meine Kurse“', fs2.label() === '100' && fs2.opens === 1);
+  store['courses_rows'] = '"0"';
+  w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList().replace(' p-disabled', ''))); windows.push(w);
+  fs2 = fakeSelect(w);
+  await wait(700);
+  t('kurs-zeilen: Portal-Standard lässt die Auswahl in Ruhe', fs2.opens === 0 && fs2.label() === '10');
+  delete store['courses_rows'];
 
   windows.forEach((x) => x.close());
   process.exit(ok ? 0 : 1);

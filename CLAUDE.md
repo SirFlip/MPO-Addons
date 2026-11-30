@@ -76,7 +76,8 @@ CI: `.github/workflows/ci.yml` baut bei jedem Push, prüft, dass `dist/` zum Que
 in `core/fields.js`, Abschnitt in `FUNKTIONEN.md`, Fixture + Fall in `test/smoke.js` und nach Möglichkeit ein
 Verhaltenstest. Muster: `modules/niu-kurslink.js` (SPA-Seite mit `route` + `observe`), `modules/session.js`
 (API-Aufruf mit Drosselung), `modules/mpo-menu.js` (in Angular-Menü einhängen), `modules/landing.js`
-(serverseitige Seite, einmaliges Einfügen).
+(serverseitige Seite, einmaliges Einfügen), `modules/kurs-suche.js` (Antwort einer Portal-Abfrage mitlesen statt
+selbst abfragen: `fetch` der Seite über `unsafeWindow` umhüllen), `modules/kurs-zeilen.js` (PrimeNG-Auswahl per Klick bedienen).
 
 Modul-Code ist ES5-kompatibel gehalten (var, function), weil der Test-Build per `eval` in jsdom läuft und Userscripts
 auf iOS ohne Transpiler laufen. Neuere Syntax ist möglich, wenn alle Ziel-Manager sie können; bisher bewusst nicht genutzt.
