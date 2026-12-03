@@ -51,7 +51,9 @@ schneller war, braucht es einen Rückweg (K2: Ersatzmodus, D2: „Daten neu lade
 ## Ein neues Modul
 
 Datei in `src/modules/`, Regel in `manifest.entries` (Match-Pattern + Script), Einstellungen in `core/fields.js`,
-Abschnitt in `FUNKTIONEN.md`, Fixture + Fall in `test/smoke.js` und nach Möglichkeit ein Verhaltenstest.
+Abschnitt in `FUNKTIONEN.md`, Fixture + Fall in `test/smoke.js` und nach Möglichkeit ein Verhaltenstest:
+`test/behaviour/<id>-<modul>.js`, eingetragen in `PARTS` in `test/behaviour.js`. Jeder Testteil beginnt mit leerem
+Speicher und bekommt `load`, `store`, `wait`, `okJson`, `pages`, `t` aus `test/harness.js`.
 
 Muster:
 

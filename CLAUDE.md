@@ -30,8 +30,9 @@ python3 build.py --test && cd test && npm run lint && node smoke.js && node beha
 
 - `npm run lint`: ESLint über `src/` (ES5-Syntax, kein HTML aus Zeichenketten), Regeln in `test/eslint.config.js`.
 - `smoke.js`: lädt den Test-Build in jsdom für mehrere Portal-URLs, prüft welche Module starten und dass nichts wirft.
-- `behaviour.js`: Kern (Storage, Einstellungen, `route`, `observe`, `waitFor`, `api`) und die Module mit fetch-Attrappen.
-  Beide enden rot statt zu hängen, wenn eine Prüfung wirft; die Meldung nennt die letzte Prüfung davor.
+- `behaviour.js`: Kern und Module mit fetch-Attrappen, je Funktion eine Datei in `test/behaviour/`, gemeinsamer
+  Rahmen in `test/harness.js`. Einzelne Teile: `node behaviour.js d2 k2` (Wörter aus den Dateinamen).
+  Beide Tests enden rot statt zu hängen, wenn eine Prüfung wirft; die Meldung nennt die letzte Prüfung davor.
 - Fixtures in `test/fixtures/pages.js`: anonymisierte Gerüste der Portal-Seiten.
 
 Release: `VERSION` in `build.py` hochzählen, bauen, testen, committen, Tag `vX.Y.Z`, dann

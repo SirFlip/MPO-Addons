@@ -291,7 +291,8 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_chec
 ## 7. Tests
 
 `test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, MA-Dienste, Meine Dienste,
-Keycloak-Login) und `test/behaviour.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2 mit fetch-Attrappen; für K3
+Keycloak-Login) und `test/behaviour.js`, das die Testteile in `test/behaviour/` laufen lässt, je Funktion eine Datei
+mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2 mit fetch-Attrappen; für K3
 eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienste, Eltern-Einheiten und Besetzungen
 beantwortet, Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
