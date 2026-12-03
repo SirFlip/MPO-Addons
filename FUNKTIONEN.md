@@ -178,8 +178,8 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
 - Fehler: Eine gescheiterte Abfrage (HTTP-Fehler oder keine Liste) wird sofort einmal wiederholt. Scheitert auch das,
   rechnet die Übersicht ohne die Zeilen dieser Einheit, und über der Tabelle steht auffällig „n Dienste konnten nicht
   geladen werden.“ mit „Erneut versuchen“ (gezählt werden Zeilen der Portal-Tabelle, also Dienste im Sinne des
-  Glossars). „Erneut versuchen“ und „Berechnen“ fragen genau diese Einheiten noch einmal ab; gelingt es, verschwindet
-  der Hinweis. Fehlen zugleich nie abgefragte Besetzungen, steht der Hinweis über dem zu „Nachladen“ (das auch die
+  Glossars). „Erneut versuchen“ und „Berechnen“ fragen diese Einheiten noch einmal ab, dazu alle für die gefilterten
+  Dienste noch nie abgefragten (bewusst so entschieden, 2026-12-03); gelingt es, verschwindet der Hinweis. Fehlen zugleich nie abgefragte Besetzungen, steht der Hinweis über dem zu „Nachladen“ (das auch die
   gescheiterten noch einmal abfragt). Scheitern alle Abfragen für die gefilterten Dienste (etwa bei abgelaufener Sitzung), steht nur eine
   Fehlermeldung mit „Erneut versuchen“ da, keine leere Übersicht und keine weiteren Hinweise.
 - Nicht einsehbare Dienste: Zeilen, die das Portal auf der Seite nicht aufklappen lässt, fragt das Modul nicht ab. Die
@@ -193,7 +193,8 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
     Groß- und Kleinschreibung egal). Die zweite Regel steht nicht in der Spec. Fehlt die Antwort zu den Eventtagen, gelten Zeilen mit Eventtag als gesperrt.
   Ihre Zahl steht leise unter der Übersicht: „n Dienste ohne einsehbare Besetzung nicht berücksichtigt.“ (Zeilen
   gezählt). Dienste ohne Personalposition zählen dort nicht und nirgends. Sind alle Zeilen gesperrt, steht nur dieser
-  Hinweis da. Er kann zugleich mit dem zu gescheiterten Diensten erscheinen.
+  Hinweis da. Er kann zugleich mit dem zu gescheiterten Diensten erscheinen. Beide Hinweise zählen Zeilen der
+  Portal-Tabelle (Personalpositionen) und schreiben „Dienste“; das ist bewusst so entschieden (2026-12-03).
 - Rechte (`GET /rpt/api/me`, `divisionRoles[]` mit `name` und `permissions[]`): Meine Dienste fragt sie bei jedem
   Aufbau der Ansicht selbst ab (live gesehen), das RPT nur beim Start der App, also meist bevor das Script mitliest.
   Liegen sie beim Klick auf „Berechnen“ nicht vor, fragt das Modul sie einmal je Seitenladen selbst ab (nur lesend;
@@ -279,7 +280,7 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   Ansicht, Änderungen im eigenen Bereich zählen nicht).
 - Selbstprüfung: Die Blätterleiste des Portals zählt Dienste („… von X Einträgen, (Y insgesamt)“). X muss die Zahl
   der gefilterten Dienste des Moduls sein, Y die Zahl der Dienste, die die Seite führt. Sonst steht statt der
-  Übersicht „Die Zahl der Dienste passt nicht zur Liste des Portals …“ mit beiden Zahlen, und „Berechnen“ fragt
+  Übersicht „Die Zahl der Dienste passt nicht zur Liste des Portals (Bereich n von m, Portal x von y) …“, und „Berechnen“ fragt
   nichts ab. Ist die Blätterleiste da, ihr Text aber anders, steht ebenfalls ein Hinweis statt der Übersicht. Die
   schmale Ansicht von Meine Dienste hat keine Blätterleiste, dort entfällt die Prüfung.
 - Die Übersicht steht nur da, wenn für alle Zeilen der gefilterten Dienste die Besetzung vorliegt. Fehlt etwas (etwa
@@ -415,9 +416,8 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   Nur aus dem Code des Portals und den Tests: ein nicht sichtbarer Eventtag und eine Zeile ohne passende Rolle in
   Meine Dienste, Wiederholung und Hinweise bei gescheiterten Abfragen, die Filter in der schmalen Ansicht von Meine
   Dienste.
-- D2, live ungeprüft: der Wechsel der Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), die echte
-  dunkle Darstellung des Portals, ein wirklich schmales Fenster bzw. Handy (dort rollt die Tabelle, vor allem mit
-  Balken, vermutlich waagrecht im Bereich), der Lauf als installiertes Userscript (Zugriff auf `XMLHttpRequest` der
+- D2, live ungeprüft: die echte dunkle Darstellung des Portals, ein wirklich schmales Fenster bzw. Handy (dort rollt
+  die Tabelle, vor allem mit Balken, vermutlich waagrecht im Bereich), der Lauf als installiertes Userscript (Zugriff auf `XMLHttpRequest` der
   Seite über `unsafeWindow`) und Firefox (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt
   nur der Hinweis im Bereich.
 - D2: hängt am Titel „Statistik…“ des Portal-Bereichs, am Symbol `.pi-refresh` für „Daten neu laden“ und an den

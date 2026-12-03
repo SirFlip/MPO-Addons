@@ -13,8 +13,10 @@ Gelesen im Review. Maschinell geprüft wird, was unter „Geprüft“ steht; all
 - **Präfix.** Eigene IDs, Klassen, `data-`Attribute und gespeicherte Schlüssel beginnen mit `mpo-addons-` bzw.
   `mpo-`. Klassen des Portals (PrimeNG `p-…`, Tailwind) dürfen dazukommen, wenn ein Element aussehen soll wie sein
   Vorbild; Selektoren des Scripts hängen dann an der eigenen Klasse.
-- **Glossar.** `GLOSSARY.md` gilt für Doku, Kommentare, Testnamen und auch für Bezeichner: Ein Wort unter _Avoid_
-  ist auch als Variablenname ein Befund (englische Entsprechung wählen, die keinem _Avoid_-Wort entspricht).
+- **Glossar.** `GLOSSARY.md` gilt streng für alles, was Menschen lesen: sichtbare Texte im Portal, Doku,
+  `FUNKTIONEN.md`, Issues, Kommentare und Testnamen. Ein Wort unter _Avoid_ ist dort ein Befund. Namen im Code
+  (Variablen, Funktionen, Klassen, gespeicherte Schlüssel) dürfen englische Fachwörter tragen, am besten nah an den
+  Feldnamen des Portals (`shift` neben `shiftAssignment`); bestehende Namen werden nicht rückwirkend umbenannt.
 - **Nur lesen.** Ein Modul schreibt nicht ins Portal, außer seine Funktion in `FUNKTIONEN.md` sagt es ausdrücklich.
   Einen Knopf des Portals drücken zählt als Bedienung, braucht aber einen Satz zur Nebenwirkung in `FUNKTIONEN.md`.
 - **Abfragen.** Was das Portal selbst abruft, wird mitgelesen (`MPO.readAlong`), nicht doppelt abgefragt. Eigene

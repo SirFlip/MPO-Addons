@@ -138,7 +138,7 @@ module.exports = async function (h) {
   t('kollegen: je Einheit eine Abfrage, Zeilen ohne Eltern-Einheit und Dienste ohne Personalposition übersprungen',
     be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4,u-5');
   t('kollegen: nie mehr als vier Abfragen gleichzeitig', be.maxActive === 4);
-  t('kollegen: die Dienste fragt das Script nicht selbst ab', be.shiftCalls === 1);
+  t('kollegen: die Dienste fragt das Modul nicht selbst ab', be.shiftCalls === 1);
   t('kollegen: nach dem Laden kein Fortschritt mehr, „Berechnen“ wieder bedienbar', koProgress() === '' && !koRun().disabled && koRun().textContent === 'Berechnen');
   t('kollegen: nichts dauerhaft gespeichert', Object.keys(store).sort().join() === storedBefore && w.localStorage.length === 0);
 
@@ -389,7 +389,7 @@ module.exports = async function (h) {
   t('fehler: gescheiterte und fehlende Einheiten zugleich: Fehlerhinweis und „Nachladen“', !!koFailed() && /^1 Dienst konnte/.test(koFailed().textContent) &&
     /fehlen Besetzungen \(1 Einheit\)/.test(koText()) && koRows().length === 0);
 
-  // ---- Nicht einsehbare Dienste: was das Portal auf der Seite nicht aufklappen lässt, fragt das Script nicht ab ----
+  // ---- Nicht einsehbare Dienste: was das Portal auf der Seite nicht aufklappen lässt, fragt das Modul nicht ab ----
   const role = (name, permissions) => ({ divisionId: 'dv-' + name, name, permissions });
   const locked = () => koLocked() && koLocked().textContent;
   // Meine Dienste: Zeile ohne Eltern-Einheit und Eventtag, den das Portal als nicht sichtbar führt
@@ -620,7 +620,7 @@ module.exports = async function (h) {
   t('filter: Blätterleiste nicht lesbar: Hinweis statt Übersicht', koRows().length === 0 && /Blätterleiste/.test(koText()));
   pages.pager(w.document, 7, 7);
   await wait(40);
-  // ein Filter, dessen Auswahl das Script nicht gesehen hat: lieber kein Ergebnis als ein falsches
+  // ein Filter, dessen Auswahl das Modul nicht gesehen hat: lieber kein Ergebnis als ein falsches
   showPicked(pages.filterBox(w.document, 'Startort'), ['Testwache', 'Testwache B']);
   await wait(40);
   t('filter: unbekannte Auswahl in einem Filter: Hinweis statt Übersicht', koRows().length === 0 && /Filter/.test(koText()) && be.staffingCalls.length === 5);

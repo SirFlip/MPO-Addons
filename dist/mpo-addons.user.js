@@ -1299,7 +1299,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   // ---- Filter des Portals ------------------------------------------------------------
   // Die Filter wirken im Browser. Das Portal behält von jedem Dienst die Personalpositionen, die zu allen Filtern auf
   // Personalpositionen passen; ist einer davon gesetzt, fällt ein Dienst ohne passende Personalposition weg (auch einer
-  // ohne Personalposition). Dienst-Nr. und Bereitschaft prüfen den Dienst selbst. Das Script tut dasselbe mit den
+  // ohne Personalposition). Dienst-Nr. und Bereitschaft prüfen den Dienst selbst. Das Modul tut dasselbe mit den
   // mitgelesenen Diensten und kommt so über alle Listenseiten.
   // Je Filter: Beschriftungen des Feldes (breite und schmale Ansicht), ob er den Dienst (duty) oder die
   // Personalposition prüft, der Wert dort, und bei Ja/Nein-Feldern die Beschriftungen in der Auswahlliste.
@@ -1330,7 +1330,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     return pick;
   }
   // Die gewählten Werte stehen nur in der offenen Auswahlliste (li[role=option], aria-selected); das Feld selbst
-  // zeigt ab zwei Werten nur ihre Anzahl. Das Script merkt sich darum, was es in offenen Listen sieht.
+  // zeigt ab zwei Werten nur ihre Anzahl. Das Modul merkt sich darum, was es in offenen Listen sieht.
   function notePicks(listView) {
     picks = picks.filter(function (p) { return document.contains(p.box); });
     [].forEach.call(listView.querySelectorAll('p-multiselect'), function (box) {
@@ -1354,7 +1354,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     return '';
   }
   // Die gesetzten Filter als [{ filter, values }] (Werte als Zeichenketten), oder null, wenn sich eine Auswahl nicht
-  // sicher lesen lässt. Ein leeres Feld löscht nebenbei, was sich das Script dazu gemerkt hat: Das Portal leert Felder
+  // sicher lesen lässt. Ein leeres Feld löscht nebenbei, was sich das Modul dazu gemerkt hat: Das Portal leert Felder
   // ohne offene Liste („Filter leeren“), danach gilt das Gemerkte nicht mehr.
   function readFilters(listView) {
     var set = [], panel = listView && filterPanel(listView);
@@ -1594,7 +1594,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
 
   // Nur die ersten sechs Plätze bekommen eine Farbe, damit Tabelle und Ring dieselbe Legende haben; der Rest
   // steckt in „Weitere“. Die Farbe hängt als Klasse an der Zeile (setzt --mpo-addons-ko-color), damit Quadrat und
-  // Balken sie von dort nehmen, ohne die Farbwerte im Script zu kennen; das Kreisstück trägt dieselbe Klasse selbst.
+  // Balken sie von dort nehmen, ohne die Farbwerte im Modul zu kennen; das Kreisstück trägt dieselbe Klasse selbst.
   function table(people) {
     var el = MPO.el;
     function cell(kind, value, numeric) {
@@ -1818,7 +1818,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     else if (!state.readable) content = [note('Die gewählten Filter lassen sich nicht sicher lesen. Bitte die Filter im Portal leeren und neu wählen.')];
     else if (state.portal === false) content = [note('Die Blätterleiste des Portals lässt sich nicht lesen. Ohne Abgleich mit ihr hier keine Übersicht.')];
     else if (!state.fits) {
-      content = [note('Die Zahl der Dienste passt nicht zur Liste des Portals (Script ' + state.count + ' von ' + state.all.length +
+      content = [note('Die Zahl der Dienste passt nicht zur Liste des Portals (Bereich ' + state.count + ' von ' + state.all.length +
         ', Portal ' + state.portal.shown + ' von ' + state.portal.all + '). Darum hier keine Übersicht.')];
     } else if (gaps.length) {
       result = true;
