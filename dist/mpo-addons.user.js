@@ -240,8 +240,8 @@ MPO.store = (function () {
 
 
 // ===== core/settings.js =====
-// Einstellungen: Module melden ihre Felder mit MPO.settings.define(...) an, die
-// Einstellungsseite wird daraus als Overlay auf jeder Portal-Seite gerendert.
+// Einstellungen: Die Felder stehen zentral in core/fields.js (MPO.settings.define), der
+// Einstellungsdialog wird daraus als Overlay auf jeder Portal-Seite gerendert.
 // Öffnen: Tampermonkey-Menü, Abzeichen unten rechts oder <Portal>/login/#mpo-addons-settings.
 MPO.settings = (function () {
   var fields = [];
@@ -419,7 +419,7 @@ MPO.settings = (function () {
 
 
 var __CSS = {
-  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und der Seitenumbruch ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n"
+  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n"
 };
 
 var __LIBS = {};
@@ -484,7 +484,7 @@ __SCRIPTS["modules/session.js"] = function () {
 // ===== modules/landing.js =====
 __SCRIPTS["modules/landing.js"] = function () {
 // Modul A2: Einstellungs-Link im Login-Portal (https://portal.wrk.at/login/).
-// Die Landing Page ist serverseitig gerendert (Bootstrap 4), daher ein normaler Navbar-Eintrag.
+// Das Login-Portal ist serverseitig gerendert (Bootstrap 4), daher ein normaler Navbar-Eintrag.
 (function () {
   var ID = 'mpo-addons-nav-settings';
   if (document.getElementById(ID) || window.top !== window.self) return;
@@ -594,10 +594,10 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
 // „Meine Kurse“ (/mpo/training/mycourses). Beide Seiten zeigen dieselbe Komponente
 // (app-courseview > p-table), je Kurs eine Kopfzelle td.rowHeader (Titel, Untertitel) und eine Datenzeile.
 //
-// Das Portal lädt alle Treffer auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Seite, und an die
+// Das Portal lädt alle Kurse auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Listenseite, und an die
 // Angular-Tabelle kommt ein Userscript nicht heran. Darum liest das Modul die Antwort der Portal-Suche mit
 // (fetch der Seite, nur lesend, kein eigener Request) und zeigt, solange im Suchfeld Text steht, die passenden
-// Kurse aus allen Seiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und der Seitenumbruch
+// Kurse aus allen Listenseiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und die Blätterleiste
 // sind in dieser Zeit ausgeblendet, damit auch Auswahl-Checkboxen, Sortierung und Spaltenfilter des Portals
 // ohne Wirkung. Ohne mitgelesene Daten (Sandbox ohne Zugriff auf die Seite) filtert es ersatzweise die gerade
 // sichtbaren Zeilen. Einstellung courses_search in core/fields.js. Live ausgemessen am 2026-11-30.
@@ -607,7 +607,7 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
     { kind: 'mycourses', path: /^\/mpo\/training\/mycourses\/?$/i, api: /\/courses\/forLoggedInUser(?:[?#]|$)/ }
   ];
   var MAX_ROWS = 200;              // mehr eigene Zeilen rendern wir nicht, die Eingabe grenzt dann weiter ein
-  var ATTR = 'data-mpo-addons-ks'; // an app-courseview: "on" blendet Portal-Zeilen und Seitenumbruch aus (base.css)
+  var ATTR = 'data-mpo-addons-ks'; // an app-courseview: "on" blendet Portal-Zeilen und Blätterleiste aus (base.css)
   var HIDE = 'mpo-addons-ks-hide';
 
   var data = {};     // kind -> zuletzt geladene Kursliste des Portals
@@ -776,7 +776,7 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
     return true;
   }
 
-  // ---- Ersatz ohne mitgelesene Daten: sichtbare Zeilen des Portals filtern -------
+  // ---- Ersatzmodus (Mitlesen nicht möglich): sichtbare Zeilen des Portals filtern -
   function filterDom(v, terms) {
     var heads = v.table.querySelectorAll('tbody.p-datatable-tbody:not(.mpo-addons-ks-body) > td.rowHeader');
     var shown = 0;
@@ -882,7 +882,7 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
 __SCRIPTS["modules/kurs-zeilen.js"] = function () {
 // Modul K3: Zeilen pro Seite in der Kursliste („Kurse suchen“, „Meine Kurse“).
 // Das Portal beginnt immer mit 10 Zeilen und bietet 10, 20, 50, 100 an. Das Modul wählt beim Erscheinen der
-// Tabelle den eingestellten Wert in der Auswahl des Seitenumbruchs (p-paginator p-select), so wie man es von
+// Tabelle den eingestellten Wert in der Auswahl der Blätterleiste (p-paginator p-select), so wie man es von
 // Hand täte: aufklappen, Eintrag anklicken. Je Tabelle einmal; wer danach selbst umstellt, behält seinen Wert.
 // Einstellung courses_rows in core/fields.js ("0" = Portal-Standard, nichts tun).
 //
@@ -939,7 +939,7 @@ __SCRIPTS["modules/kurs-zeilen.js"] = function () {
   }
 
   // Nicht dazwischenfunken, solange jemand tippt (der Fokus würde kurz wandern) oder die Live-Suche (K2)
-  // den Seitenumbruch ausgeblendet hat.
+  // die Blätterleiste ausgeblendet hat.
   function inTheWay(sel) {
     var a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;

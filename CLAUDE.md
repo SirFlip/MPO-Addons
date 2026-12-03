@@ -105,5 +105,6 @@ Siehe `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` und `docs/adr/` im Repo-Wurzelverzeichnis, entstehen erst bei Bedarf.
+Single-context: `GLOSSARY.md` im Repo-Wurzelverzeichnis legt die Begriffe fest (in Doku, Kommentaren und Issues
+verwenden, die unter _Avoid_ genannten Wörter meiden); `docs/adr/` entsteht erst bei Bedarf.
 Siehe `docs/agents/domain.md`.

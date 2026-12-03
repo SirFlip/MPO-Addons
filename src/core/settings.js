@@ -1,5 +1,5 @@
-// Einstellungen: Module melden ihre Felder mit MPO.settings.define(...) an, die
-// Einstellungsseite wird daraus als Overlay auf jeder Portal-Seite gerendert.
+// Einstellungen: Die Felder stehen zentral in core/fields.js (MPO.settings.define), der
+// Einstellungsdialog wird daraus als Overlay auf jeder Portal-Seite gerendert.
 // Öffnen: Tampermonkey-Menü, Abzeichen unten rechts oder <Portal>/login/#mpo-addons-settings.
 MPO.settings = (function () {
   var fields = [];

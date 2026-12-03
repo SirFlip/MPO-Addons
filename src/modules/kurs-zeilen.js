@@ -1,6 +1,6 @@
 // Modul K3: Zeilen pro Seite in der Kursliste („Kurse suchen“, „Meine Kurse“).
 // Das Portal beginnt immer mit 10 Zeilen und bietet 10, 20, 50, 100 an. Das Modul wählt beim Erscheinen der
-// Tabelle den eingestellten Wert in der Auswahl des Seitenumbruchs (p-paginator p-select), so wie man es von
+// Tabelle den eingestellten Wert in der Auswahl der Blätterleiste (p-paginator p-select), so wie man es von
 // Hand täte: aufklappen, Eintrag anklicken. Je Tabelle einmal; wer danach selbst umstellt, behält seinen Wert.
 // Einstellung courses_rows in core/fields.js ("0" = Portal-Standard, nichts tun).
 //
@@ -57,7 +57,7 @@
   }
 
   // Nicht dazwischenfunken, solange jemand tippt (der Fokus würde kurz wandern) oder die Live-Suche (K2)
-  // den Seitenumbruch ausgeblendet hat.
+  // die Blätterleiste ausgeblendet hat.
   function inTheWay(sel) {
     var a = document.activeElement;
     if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return true;

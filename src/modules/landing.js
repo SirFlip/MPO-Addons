@@ -1,5 +1,5 @@
 // Modul A2: Einstellungs-Link im Login-Portal (https://portal.wrk.at/login/).
-// Die Landing Page ist serverseitig gerendert (Bootstrap 4), daher ein normaler Navbar-Eintrag.
+// Das Login-Portal ist serverseitig gerendert (Bootstrap 4), daher ein normaler Navbar-Eintrag.
 (function () {
   var ID = 'mpo-addons-nav-settings';
   if (document.getElementById(ID) || window.top !== window.self) return;

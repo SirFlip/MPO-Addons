@@ -9,7 +9,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
 |---|---|---|
 | alle Portal-Seiten | `https://portal.wrk.at/*` | A0 Abzeichen + Einstellungen, A1 Sitzung |
 | Login-Portal | `/login/` | A2 Navbar-Link zu den Einstellungen |
-| MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Seitenmenü |
+| MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Profilmenü |
 | MPO Kursdetails | `/mpo/training/coursedetails?id=…` | K1 Button „Im NIU öffnen“ |
 | MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite |
 
@@ -42,7 +42,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
   (Fallback: Link auf `MPO.settingsUrl`).
 - Zustand: fertig, getestet.
 
-### A3 Menüeintrag im MPO-Seitenmenü – `modules/mpo-menu.js`
+### A3 Menüeintrag im Profilmenü von MPO – `modules/mpo-menu.js`
 
 - Das Profilmenü (Klick auf Avatar/Namen oben rechts, `a.right-sidebar-button`, Inhalt `app-sidemenu-links`)
   enthält „Einstellungen“ (`a[routerlink="/config"]`, Icon `pi pi-cog`), „Zum Loginportal“, Knowledge Base,
@@ -72,13 +72,13 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
   Attribut `data-mpo-addons-ks-tabs`, und CSS setzt das Feld absolut in die Höhe der Tab-Zeile. Schmaler: eigene Zeile.
   Filtert beim Tippen nach Titel, Untertitel, Beschreibung und Kursnummer. Mehrere Wörter müssen alle vorkommen;
   Groß/Klein, Umlaute und Akzente spielen keine Rolle. Esc leert das Feld. Daneben der Zähler „12 von 271 Kursen“.
-- Warum nicht einfach Zeilen ausblenden: Das Portal lädt alle Treffer auf einmal, im DOM stehen aber nur die Zeilen
-  der aktuellen Seite (10, höchstens 100), und an die Angular-Tabelle kommt ein Userscript nicht heran
+- Warum nicht einfach Zeilen ausblenden: Das Portal lädt alle Kurse auf einmal, im DOM stehen aber nur die Zeilen
+  der aktuellen Listenseite (10, höchstens 100), und an die Angular-Tabelle kommt ein Userscript nicht heran
   (Produktions-Build, kein `ng`). Darum liest das Modul die Antwort der Portal-Suche mit: `fetch` der Seite
   (`unsafeWindow.fetch`, in Firefox per `exportFunction`) wird umhüllt, die Antworten von `courses/withinRange`
   und `courses/forLoggedInUser` werden als Kopie (`clone()`) gelesen. Kein eigener Request, nichts wird verändert.
 - Solange Text im Feld steht, trägt `app-courseview` das Attribut `data-mpo-addons-ks="on"`: der `tbody` des Portals
-  und der Seitenumbruch sind per CSS ausgeblendet, stattdessen steht ein eigener `tbody.mpo-addons-ks-body` in
+  und die Blätterleiste sind per CSS ausgeblendet, stattdessen steht ein eigener `tbody.mpo-addons-ks-body` in
   derselben Tabelle, im Aufbau des Portals (je Kurs `td.rowHeader` direkt im `tbody` + `tr`, Klassen
   `responsiveContent`/`p-column-title`, das `_ngcontent-…`-Attribut der Komponente wird übernommen).
   Treffer nach Beginn sortiert, höchstens 200 gerendert. In dieser Zeit ohne Wirkung: Auswahl-Checkboxen,
@@ -94,7 +94,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
 - Klick auf Titel oder Nr führt ohne Neuladen in die Kursdetails (`history.pushState` + `popstate`, darauf hört der
   Angular-Router); mit Strg/Mittelklick wie gewohnt im neuen Tab. Die Eingabe bleibt je Seite erhalten, solange
   das Portal nicht neu geladen wird: nach „Zurück“ steht der Filter wieder da.
-- Ersatz ohne mitgelesene Daten (Userscript-Manager ohne Zugriff auf `fetch` der Seite): gefiltert werden nur die
+- Ersatzmodus, wenn Mitlesen nicht möglich ist (Userscript-Manager ohne Zugriff auf `fetch` der Seite): gefiltert werden nur die
   sichtbaren Zeilen des Portals, der Zähler sagt das dazu („… auf dieser Seite“).
 - Einstellung: `courses_search` (Checkbox, Standard an). Aus: kein Suchfeld, `fetch` der Seite wird zurückgesetzt.
 - Zustand: fertig, getestet (smoke, behaviour), live geprüft am 2026-11-30 in Chrome mit dem Build als Seitenscript
@@ -103,7 +103,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
 ### K3 Zeilen pro Seite in der Kursliste – `modules/kurs-zeilen.js`
 
 - Das Portal beginnt immer mit 10 Zeilen (Auswahl 10, 20, 50, 100). Das Modul wählt beim Erscheinen der Tabelle den
-  eingestellten Wert in der Auswahl des Seitenumbruchs (`p-paginator p-select`), per Klick wie von Hand.
+  eingestellten Wert in der Auswahl der Blätterleiste (`p-paginator p-select`), per Klick wie von Hand.
   Je Tabelle einmal: wer danach selbst umstellt, behält seinen Wert, bis das Portal die Seite neu aufbaut.
 - Am Live-System ausgemessen (PrimeNG mit `p-motion`), darum so gebaut:
   bei leerer Tabelle ist die Auswahl deaktiviert (`p-disabled`), das Modul wartet darauf, dass sie bedienbar wird;
@@ -112,7 +112,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
   bleibt die Auswahl im Zustand „aufgeklappt“ hängen; danach scrollt das Portal zum Tabellenanfang, die
   Scroll-Position wird solange festgehalten. Währenddessen ist die aufgeklappte Liste unsichtbar
   (`html.mpo-addons-rows-busy`). Dauer etwa 0,8 s nach dem Laden der Liste.
-- Wartet, solange jemand in einem Eingabefeld tippt oder die Live-Suche (K2) den Seitenumbruch ausgeblendet hat.
+- Wartet, solange jemand in einem Eingabefeld tippt oder die Live-Suche (K2) die Blätterleiste ausgeblendet hat.
 - Einstellung: `courses_rows` (Auswahl: Portal-Standard, 20, 50, 100; Standard 20).
 - Zustand: fertig, getestet (behaviour mit Attrappe der Auswahl), live geprüft am 2026-11-30 (10 → 20 ohne Sprung).
 
@@ -135,7 +135,7 @@ Nur mitgelesen, wenn das Portal selbst sie aufruft (kein eigener Request):
 
 | Endpunkt | Methode | Modul | Zweck |
 |---|---|---|---|
-| `/mpo/api/servicegateway/courses/withinRange` | POST | K2 | Trefferliste von „Kurse suchen“ (Array, alle Treffer auf einmal) |
+| `/mpo/api/servicegateway/courses/withinRange` | POST | K2 | Antwort der Portal-Suche auf „Kurse suchen“ (Array, alle geladenen Kurse auf einmal) |
 | `/mpo/api/servicegateway/courses/forLoggedInUser` | POST | K2 | Liste von „Meine Kurse“, zusätzlich `assignmentState`, `isCompletedRegistration`, `isRequestedRegistration` |
 
 Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `menu`, `info`, `rights`, `user`,

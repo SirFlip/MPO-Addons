@@ -2,10 +2,10 @@
 // „Meine Kurse“ (/mpo/training/mycourses). Beide Seiten zeigen dieselbe Komponente
 // (app-courseview > p-table), je Kurs eine Kopfzelle td.rowHeader (Titel, Untertitel) und eine Datenzeile.
 //
-// Das Portal lädt alle Treffer auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Seite, und an die
+// Das Portal lädt alle Kurse auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Listenseite, und an die
 // Angular-Tabelle kommt ein Userscript nicht heran. Darum liest das Modul die Antwort der Portal-Suche mit
 // (fetch der Seite, nur lesend, kein eigener Request) und zeigt, solange im Suchfeld Text steht, die passenden
-// Kurse aus allen Seiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und der Seitenumbruch
+// Kurse aus allen Listenseiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und die Blätterleiste
 // sind in dieser Zeit ausgeblendet, damit auch Auswahl-Checkboxen, Sortierung und Spaltenfilter des Portals
 // ohne Wirkung. Ohne mitgelesene Daten (Sandbox ohne Zugriff auf die Seite) filtert es ersatzweise die gerade
 // sichtbaren Zeilen. Einstellung courses_search in core/fields.js. Live ausgemessen am 2026-11-30.
@@ -15,7 +15,7 @@
     { kind: 'mycourses', path: /^\/mpo\/training\/mycourses\/?$/i, api: /\/courses\/forLoggedInUser(?:[?#]|$)/ }
   ];
   var MAX_ROWS = 200;              // mehr eigene Zeilen rendern wir nicht, die Eingabe grenzt dann weiter ein
-  var ATTR = 'data-mpo-addons-ks'; // an app-courseview: "on" blendet Portal-Zeilen und Seitenumbruch aus (base.css)
+  var ATTR = 'data-mpo-addons-ks'; // an app-courseview: "on" blendet Portal-Zeilen und Blätterleiste aus (base.css)
   var HIDE = 'mpo-addons-ks-hide';
 
   var data = {};     // kind -> zuletzt geladene Kursliste des Portals
@@ -184,7 +184,7 @@
     return true;
   }
 
-  // ---- Ersatz ohne mitgelesene Daten: sichtbare Zeilen des Portals filtern -------
+  // ---- Ersatzmodus (Mitlesen nicht möglich): sichtbare Zeilen des Portals filtern -
   function filterDom(v, terms) {
     var heads = v.table.querySelectorAll('tbody.p-datatable-tbody:not(.mpo-addons-ks-body) > td.rowHeader');
     var shown = 0;

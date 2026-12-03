@@ -302,7 +302,7 @@ function sessionFetch(current) {
   await wait(200);
   t('kurs-suche: Tab „Alle“', ksCount() === '3 von 4 Kursen');
 
-  // Ersatz ohne mitgelesene Daten: nur die sichtbaren Zeilen des Portals filtern
+  // Ersatzmodus: nur die sichtbaren Zeilen des Portals filtern
   w = load('https://portal.wrk.at/mpo/training/courses', pages.mpo(pages.courseList())); windows.push(w);
   await wait(50);
   let tb = pages.courseRows(w.document, pages.courses());

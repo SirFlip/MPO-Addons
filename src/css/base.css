@@ -34,7 +34,7 @@
 }
 
 /* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des
-   Portals und der Seitenumbruch ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */
+   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */
 .mpo-addons-ks-bar {
   display: flex;
   flex-wrap: wrap;

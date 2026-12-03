@@ -1,6 +1,6 @@
 # MPO-Addons
 
-Userscript mit Erweiterungen für das MPO-Portal des Wiener Roten Kreuzes
+Userscript mit Erweiterungen für das Portal des Wiener Roten Kreuzes
 (`https://portal.wrk.at`: Login-Portal, Mitarbeiter*innenportal MPO, Ressourcenplanungstool RPT).
 Läuft mit Tampermonkey, Violentmonkey und der App „Userscripts“ (iPhone, iPad, Mac).
 
@@ -69,6 +69,9 @@ unter `portal.wrk.at`. Nach dem Speichern offene Seiten neu laden.
   Nur anheben, nie kürzen; höchstens alle 5 Minuten eine Prüfung.
 - **Kurse (MPO):** In den Kursdetails ein Button **„Im NIU öffnen“** neben der Kursnummer,
   der denselben Kurs im NIU aufruft (extern `https://niu.wrk.at` oder intern `http://niu`, einstellbar).
+  Über der Kursliste auf „Kurse suchen“ und „Meine Kurse“ eine **Live-Suche**, die beim Tippen alle
+  geladenen Kurse nach Titel, Untertitel, Beschreibung und Kursnummer eingrenzt, über alle Listenseiten hinweg.
+  Die **Zeilen pro Seite** der Kursliste sind einstellbar (Standard 20 statt der 10 des Portals).
 - **Allgemein:** Abzeichen „MPO+“ unten rechts, abschaltbar.
 
 Details, IDs und Datenquellen aller Funktionen: [FUNKTIONEN.md](FUNKTIONEN.md).

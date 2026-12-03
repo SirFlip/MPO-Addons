@@ -19,7 +19,7 @@ function field(label, value) {
 module.exports = {
   mpo: mpo,
 
-  // Landing Page https://portal.wrk.at/login/ (Bootstrap 4, serverseitig gerendert)
+  // Login-Portal https://portal.wrk.at/login/ (Bootstrap 4, serverseitig gerendert)
   landing: function () {
     return '<nav class="navbar navbar-expand-lg navbar-light"><a class="navbar-brand" href="/login/">Loginportal</a>' +
       '<div id="navbarSupportedContent" class="collapse navbar-collapse"><ul class="navbar-nav mr-auto"><li class="nav-item"><a class="nav-link" href="/login/">Übersicht</a></li>' +
