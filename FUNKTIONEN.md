@@ -128,13 +128,17 @@ Stand: Version 0.5.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
   und öffnet den Kurs im neuen Tab im NIU; der Hinweis beim Darüberfahren lautet „Kurs <Nummer> im NIU öffnen“.
 - Gilt für die Zeilen des Portals und für die Treffer der Live-Suche (K2), beide mit dem Aufbau
   `td > span.responsiveContent > a` und `.p-column-title` „Nr“. Die Titelzeile (`td.rowHeader`) bleibt ohne Symbol.
-- Nur rein numerische Kursnummern: Anrechnungskurse (Nummer beginnt mit „A“) gibt es im NIU nicht und bekommen kein Symbol.
+- Nur rein numerische Kursnummern: Anrechnungskurse (Kursnummer beginnt mit „A“) gibt es im NIU nicht und bekommen kein Symbol.
 - Ein Klick auf das Symbol wird nicht an die Zeile weitergereicht. Tauscht Angular beim Blättern nur den Text der
   Kursnummer, zieht das Symbol sein Ziel nach; ersetzt es nur den Link, wandert das Symbol mit. Nach neuem Rendern ist
   es je Kurs genau einmal da.
 - Farbe und Größe in `css/base.css` per `!important`, aus demselben Grund wie bei K1.
 - Einstellung: `niu_list_link` (Checkbox, Standard an). `niu_base` gilt wie bei K1.
-- Zustand: fertig, getestet (smoke, behaviour). Live-Test steht aus.
+- Zustand: fertig, getestet (smoke, behaviour), live geprüft am 2026-12-03 in Chrome mit dem Build als Seitenscript:
+  Kurse suchen (Listenseiten 1 bis 3, Live-Suche mit 196 Symbolen bei 200 Treffern, 4 Anrechnungskurse ohne) und
+  Meine Kurse (alle drei Tabs) je Kursnummer genau ein Symbol mit passendem Ziel; Klickfolge pointerdown bis click auf
+  dem Symbol ändert weder URL noch Auswahl. Größe 1,25 rem, damit die Zeile 40 px hoch bleibt (mit 1,5 rem: 43 px).
+- Offen: schmale Ansicht des Portals (gestapelte Zellen) ungeprüft, das Fenster ließ sich nicht verkleinern.
 
 ### D1 Statistik: Personalpositionen ohne Dienste ausblenden – `modules/dienste-statistik.js`
 

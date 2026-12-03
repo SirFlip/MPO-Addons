@@ -4,6 +4,8 @@
 // K1: Auf /mpo/training/coursedetails?id=<Kursnummer> steht neben dem Feld „Nummer“ ein Button „Im NIU öffnen“.
 // K4: In der Kursliste („Kurse suchen“, „Meine Kurse“) steht hinter jeder Kursnummer ein kleines Symbol mit demselben
 //     Ziel, in den Zeilen des Portals wie in denen der Live-Suche (K2, gleicher Aufbau td > span.responsiveContent > a).
+//     Live gesehen am 2026-12-03: dieser Aufbau mit .p-column-title „Nr“ in beiden Listen; beim Blättern und beim
+//     Tab-Wechsel bleibt je Kursnummer genau ein Symbol mit passendem Ziel; Anrechnungskurse haben Kursnummern mit „A“.
 (function () {
   var BTN_ID = 'mpo-addons-niu-course-link';
   var LIST_CLASS = 'mpo-addons-niu-list-link';
