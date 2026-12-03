@@ -347,6 +347,7 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   Tabellenkopf oben am Fenster; bei wenigen Zeilen endet die Karte am selben Platz wie ohne D3. Meine Dienste schmal
   als Näherung (`innerWidth` 800 und `html` 800 px breit, per Menü neu aufgebaut): Kartenliste und Seite wachsen,
   bei wenigen Karten bleibt alles wie ohne D3. Navigation weg von der Seite nimmt das Attribut weg.
+  Der Nutzer hat am 2026-12-03 MA-Dienste und Meine Dienste selbst in Chrome angesehen (Build eingefügt): in Ordnung.
 
 ## 3. Gemeinsamer Code
 
