@@ -16,6 +16,37 @@
     return performance.getEntriesByType('resource').filter(function (e) { return pattern.test(e.name); });
   }
 
+  var BASE = (document.currentScript && document.currentScript.src.replace(/\/test\/live\/helpers\.js.*$/, '')) || 'http://127.0.0.1:8765';
+  function normName(s) {
+    return String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+  }
+  function lastRequest(pattern) {
+    var list = resources(pattern);
+    return list.length ? list[list.length - 1].name : '';
+  }
+  // Der Filterbereich und seine Felder werden bei jedem Aufruf neu gesucht: MA-Dienste baut den Bereich beim
+  // Neuladen der Dienste neu auf, festgehaltene Elemente zeigen dann auf den alten.
+  function filterPanel() {
+    return all('p-panel').filter(function (p) { return /^Filter/.test(text(p.querySelector('.p-panel-header'))); })[0] || null;
+  }
+  function filterBox(label) {
+    var panel = filterPanel();
+    var l = panel && all('label', panel).filter(function (x) { return text(x) === label; })[0];
+    return l ? l.parentNode.querySelector('p-multiselect') : null;
+  }
+  // „X/Y“ aus der Blätterleiste, sonst „-“
+  function pager() {
+    var m = /von ([\d.]+) Eintr\S*,? \(([\d.]+) insgesamt\)/.exec(text(document.querySelector('p-paginator .p-paginator-current')));
+    return m ? m[1] + '/' + m[2] : '-';
+  }
+  // Hinweis oder Zeilenzahl des Bereichs „Kolleg*innen“, kurz
+  function koShort() {
+    var ko = document.querySelector('#mpo-addons-ko');
+    if (!ko) return 'kein Bereich';
+    var hint = text(ko.querySelector('.mpo-addons-ko-note'));
+    return hint ? 'Hinweis „' + hint.slice(0, 40) + '“' : all('.mpo-addons-ko-table tbody tr', ko).length + ' Zeilen';
+  }
+
   var live = {
     mask: mask,
     wait: wait,
@@ -98,6 +129,129 @@
           return slice.call(tr.children).map(function (td, i) { return i < 2 ? mask(text(td)) : text(td); }).join(' | ');
         }).join(' ; ') : '')
       ].join(', ');
+    },
+
+    // ---- Code und große Antworten aus dem Tab holen (test/live/serve.py legt sie in test/live/portal-src/ ab) ----
+    save: function (name, content) {
+      return fetch(BASE + '/save/' + name, { method: 'POST', body: content }).then(function (r) {
+        return r.ok ? 'gespeichert ' + name + ' (' + content.length + ' Zeichen)' : 'nicht gespeichert: HTTP ' + r.status;
+      });
+    },
+    // Alle von der Seite geladenen JS-Dateien, deren Text zum Muster passt (etwa /normUnitsOfEvent/), ablegen
+    bundles: function (pattern) {
+      var urls = resources(/\.js(\?|$)/).map(function (e) { return e.name; }).filter(function (u) { return u.indexOf(location.origin) === 0; });
+      return Promise.all(urls.map(function (u) {
+        return fetch(u).then(function (r) { return r.text(); }).then(function (t) {
+          return pattern.test(t) ? live.save(u.replace(/^.*\//, '').replace(/\?.*$/, ''), t).then(function () { return u.replace(/^.*\//, ''); }) : null;
+        });
+      })).then(function (names) {
+        var hit = names.filter(Boolean);
+        return 'JS-Dateien ' + urls.length + ', passend ' + hit.length + ': ' + hit.join(' ');
+      });
+    },
+
+    // Gerüst eines Elements vor dem Bau eines Fixtures: Tags, eigene Klassen (ohne ng-…), Texte maskiert mit Länge;
+    // „_“ markiert Leerzeichen am Rand (das Portal hat Werte mit Leerzeichen am Ende). Volle Ausgabe in live.last.
+    shape: function (target, depth) {
+      var root = typeof target === 'string' ? document.querySelector(target) : target;
+      function walk(e, d) {
+        var cls = typeof e.className === 'string' ? e.className.split(/\s+/).filter(function (c) { return c && !/^ng-|^pc\d/.test(c); }).slice(0, 4) : [];
+        var kids = slice.call(e.children).filter(function (c) { return !/^(svg|path)$/i.test(c.tagName); });
+        var own = slice.call(e.childNodes).filter(function (n) { return n.nodeType === 3 && n.data.trim(); }).map(function (n) {
+          return '“' + (/^\s/.test(n.data) ? '_' : '') + mask(n.data.trim()) + (/\s$/.test(n.data) ? '_' : '') + '”' + n.data.trim().length;
+        }).join('');
+        return e.tagName.toLowerCase() + (cls.length ? '.' + cls.join('.') : '') + own +
+          (kids.length ? (d >= (depth || 6) ? '[…]' : '[' + kids.map(function (c) { return walk(c, d + 1); }).join(',') + ']') : '');
+      }
+      live.last = root ? walk(root, 0) : 'nicht gefunden';
+      return live.last.length > 900 ? live.last.slice(0, 900) + ' …(' + live.last.length + ', Rest in __mpoLive.last)' : live.last;
+    },
+
+    // ---- MA-Dienste: die angemeldete Person wählen ------------------------------------
+    // Tippt den Nachnamen aus /rpt/api/me ins Auswahlfeld und klickt die Treffer mit Vor- und Nachnamen der Reihe
+    // nach, bis die Abfrage shift/employee/{id} die eigene employeeId trägt (es gibt Namensgleiche).
+    pickSelf: function () {
+      var me, tries = 0;
+      function type() {
+        var input = document.querySelector('p-autocomplete input');
+        input.focus();
+        input.select();
+        document.execCommand('insertText', false, me.name.split('.')[1]);
+        return wait(3000);
+      }
+      function candidates() {
+        var parts = me.name.split('.').map(normName);
+        return all('li[role=option]').filter(function (o) {
+          var t = normName(o.textContent);
+          return t.indexOf(parts[0]) >= 0 && t.indexOf(parts[1]) >= 0;
+        });
+      }
+      function attempt() {
+        return type().then(function () {
+          var found = candidates();
+          if (tries >= found.length) return 'eigene Person nicht gefunden (Treffer ' + found.length + ')';
+          found[tries].click();
+          tries++;
+          return wait(3000).then(function () {
+            if (lastRequest(/api\/shift\/employee\//).indexOf(me.employeeId) >= 0) return 'eigene Person gewählt (Treffer ' + tries + ' von ' + found.length + ')';
+            return attempt();
+          });
+        });
+      }
+      return fetch('/rpt/api/me').then(function (r) { return r.json(); }).then(function (m) {
+        me = m;
+        live.me = m;
+        return attempt();
+      });
+    },
+
+    // ---- Filter des Portals bedienen ---------------------------------------------
+    // Klappt den Filterbereich auf, öffnet die Auswahlliste des Feldes und klickt die Optionen mit diesen Nummern
+    // (Klick schaltet um). Liefert Zahl der Optionen, Blätterleiste und Zustand des Bereichs „Kolleg*innen“.
+    // Offene Listen schließen sich per Script nicht verlässlich; das stört weder Portal noch Modul.
+    filter: function (label, indices) {
+      var panel = filterPanel();
+      if (!panel) return Promise.resolve('kein Filterbereich');
+      var container = panel.querySelector('.p-panel-content-container');
+      if (container && getComputedStyle(container).display === 'none') panel.querySelector('.p-panel-header').click();
+      var box = filterBox(label);
+      if (!box) return Promise.resolve('kein Feld ' + label);
+      var opened = box.querySelectorAll('li[role=option]').length ? Promise.resolve() :
+        (box.querySelector('.p-multiselect-label-container').click(), wait(400));
+      return opened.then(function () {
+        var options = all('li[role=option]', box);
+        (indices || []).forEach(function (i) { if (options[i]) options[i].click(); });
+        return wait(500).then(function () {
+          return label + ' (' + options.length + ' Optionen) | Liste ' + pager() + ' | ' + koShort();
+        });
+      });
+    },
+    // Jeden Wert jedes genannten Filters einzeln wählen und wieder abwählen. Dauert länger als das Browser-Werkzeug
+    // wartet: starten mit __mpoLive.sweep([...]).then(function (x) { window.__x = x; }) und __x später lesen.
+    // Abweichungen zählt, wo der Bereich einen Hinweis statt einer Übersicht zeigt (außer „niemand“).
+    sweep: function (labels) {
+      var out = [], steps = 0, odd = 0;
+      return labels.reduce(function (chain, label) {
+        return chain.then(function () { return live.filter(label, []); }).then(function (first) {
+          var n = +(/\((\d+) Optionen\)/.exec(first) || [0, 0])[1], part = [];
+          var inner = Promise.resolve();
+          for (var i = 0; i < n; i++) {
+            (function (k) {
+              inner = inner.then(function () { return live.filter(label, [k]); }).then(function (r) {
+                steps++;
+                var state = r.split(' | ').slice(1).join(' ');
+                if (/Hinweis/.test(state) && !/niemand/.test(state)) odd++;
+                part.push(k + ':' + state.replace('Liste ', '').replace(/ Zeilen/, 'z'));
+                return live.filter(label, [k]);
+              });
+            })(i);
+          }
+          return inner.then(function () { out.push(label + ': ' + part.join(',')); });
+        });
+      }, Promise.resolve()).then(function () {
+        live.last = 'Schritte ' + steps + ', mit Hinweis ' + odd + ' || ' + out.join(' || ');
+        return live.last;
+      });
     },
 
     // Für Bildschirmfotos: Namen und Tabelleninhalte unkenntlich machen (bis zum Neuladen oder blur(false))

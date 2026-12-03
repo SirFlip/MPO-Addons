@@ -7,11 +7,14 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
 
 ## Vorbereiten
 
-1. Bauen (`python3 build.py`) und das Repo-Wurzelverzeichnis ausliefern, im Hintergrund:
-   `python -m http.server 8765 --bind 127.0.0.1`
+1. Bauen (`python3 build.py`) und den Live-Test-Server starten, im Hintergrund: `python test/live/serve.py`
+   (liefert das Repo-Wurzelverzeichnis auf `http://127.0.0.1:8765` aus und nimmt Dateien aus dem Tab an, siehe
+   „Code des Portals lesen“).
 2. Braucht die Seite eine Auswahl einer Person (MA-Dienste im RPT: Mitarbeiter*in), wählt der Agent die angemeldete
-   Person selbst: Der Nutzer hat sich als Testperson freigegeben (Name aus `GET /rpt/api/me`). Andere Personen ruft
-   der Agent von sich aus nicht auf; braucht ein Test jemand anderen, trifft der Nutzer die Auswahl im Tab.
+   Person selbst mit `await __mpoLive.pickSelf()`: Der Nutzer hat sich als Testperson freigegeben. Andere Personen
+   ruft der Agent von sich aus nicht auf; braucht ein Test jemand anderen, trifft der Nutzer die Auswahl im Tab.
+   Erscheint dabei kurz eine namensgleiche Person, ist das kein Problem, solange nichts davon in Dauerhaftes gelangt
+   (Repo, Issues, Notizen, Memory).
 3. Im Portal-Tab die Helfer laden und die Kopie entschärfen (setzt `mpo-addons:session_extend` und
    `mpo-addons:core_badge` im `localStorage` auf `false`). Die eingefügte Kopie hat keinen GM-Speicher und nimmt
    `localStorage`; ohne die zwei Schlüssel prüft und ändert sie die Sitzung (A1) ein zweites Mal neben dem
@@ -51,6 +54,15 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   | `__mpoLive.ko()` | Zustand des Bereichs „Kolleg*innen“, Namen und DNr. maskiert |
   | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit |
   | `__mpoLive.blur()` | macht Namen und Tabellen für ein Bildschirmfoto unkenntlich |
+  | `__mpoLive.shape(sel, tiefe)` | Gerüst eines Elements: Tags, eigene Klassen, Texte maskiert mit Länge, `_` für Leerzeichen am Rand |
+  | `__mpoLive.pickSelf()` | wählt in MA-Dienste die angemeldete Person, geprüft an der `employeeId` der Abfrage |
+  | `__mpoLive.filter(feld, [i])` | Filter des Portals bedienen: Liste öffnen, Optionen `i` umschalten; liefert Blätterleiste und Zustand von „Kolleg*innen“ |
+  | `__mpoLive.sweep([felder])` | jeden Wert jedes Feldes einzeln wählen und wieder abwählen, Hinweise zählen (lange Laufzeit, siehe Stolpersteine) |
+  | `__mpoLive.bundles(/muster/)`, `save(name, text)` | JS-Dateien des Portals bzw. großen Text nach `test/live/portal-src/` |
+
+- Vor dem Bau eines Fixtures die Vorlage mit `shape()` am echten DOM ansehen und Beschriftungen, Optionstexte und
+  Leerzeichen übernehmen, statt sie aus der Spec abzuleiten (in #4 hießen die Optionen von „Pflicht/Optional“ „P“
+  und „O“, und ein Event-Name endete auf ein Leerzeichen; beides fiel erst live auf).
 
 - Fragt ein Modul selbst Daten ab, vor dem Auslösen prüfen, dass der Zeitraum keine Zeile enthält, die das Portal
   sperrt und die das Modul (noch) nicht auslässt: `rows(me)` darf dann kein `X` neben `u` zeigen.
@@ -60,6 +72,20 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   Seite überschreiben und danach per Menüklick weg- und zurücknavigieren (die Ansicht wird nur beim Aufbau gewählt).
   Das ist eine Näherung und wird als solche vermerkt.
 
+## Code des Portals lesen
+
+Wie das Portal filtert, zählt oder sperrt, steht in seinem JS-Code; der Nutzer hat das Lesen freigegeben. Der Code
+gehört nicht uns: Er bleibt in `test/live/portal-src/` (in `.gitignore`) und kommt nie ins Repo, auch nicht in
+Auszügen in Fixtures, Kommentaren oder Issues; dort steht nur, was er tut.
+
+1. Im Tab: `await __mpoLive.bundles(/normUnitsOfEvent/)` (Muster: ein Feldname oder Text der Seite). MPO steckt in
+   `main-….js`, das RPT in einem `chunk-….js`.
+2. Lokal suchen, etwa mit `grep -ob` nach dem Selektor der Komponente (`selectors:[[`) oder einem Text der Seite, und
+   den Abschnitt drumherum lesen. Methoden wie `fetch()`, `onFilter…()`, die Vorlage (`p-multiselect`,
+   `currentPageReportTemplate`) und die `consts`-Liste (Attribute wie `field`, `matchMode`, `optionValue`) sagen,
+   was die Seite tut.
+3. Was daraus folgt, live nachzählen.
+
 ## Stolpersteine
 
 - **Ausgaben des Browser-Werkzeugs.** Zeichenketten mit `=`, `?`/`&` oder langen Zufallsfolgen werden geschwärzt
@@ -67,14 +93,18 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   Ergebnisse in `window.__x` ablegen und stückweise lesen. Die Abfrage läuft trotzdem: nicht blind wiederholen.
 - **Variablennamen in der Konsole.** `top`, `closed`, `name`, `status` sind Eigenschaften von `window`; als
   Variablen im Seitenkontext liefern sie Unsinn.
-- **Auswahl der Mitarbeiter*in in MA-Dienste.** Eine per Script gesetzte Eingabe findet nichts. Ins Feld klicken,
-  den Nachnamen echt tippen, im selben Durchgang die Lage des Eintrags lesen und klicken. Klick-Koordinaten:
-  Seitenpixel mal Breite des Bildschirmfoto-Rahmens durch `innerWidth`, für x und y derselbe Faktor. Danach prüfen,
-  dass die Abfrage `shift/employee/{id}` die `employeeId` aus `/rpt/api/me` trägt.
+- **Auswahl der Mitarbeiter*in in MA-Dienste.** `pickSelf()` nutzen. Eine per `value` gesetzte Eingabe findet
+  nichts, `document.execCommand('insertText', …)` ins fokussierte Feld schon.
+- **Festgehaltene Elemente veralten.** MA-Dienste baut beim Neuladen der Dienste den Filterbereich neu auf. Ein in
+  `window` gemerktes Element zeigt danach auf den alten Bereich und sieht aus wie ein Fehler des Moduls. Elemente bei
+  jedem Aufruf neu suchen (die Helfer tun das).
+- **Lange Läufe.** Das Browser-Werkzeug bricht nach 45 s ab, der Lauf in der Seite geht weiter. Lange Läufe mit
+  `.then(function (x) { window.__x = x; })` starten und `__x` später lesen.
 - **Datumsfelder.** Klick ins Feld, Strg+A, Datum tippen, Tab. Erst „von“, dann „bis“, wenn der Zeitraum nach
   vorne wandert. Mit Dreifachklick und Enter bleibt im RPT das zweite Feld stehen.
 - **Vorgaben des Portals.** Beide Seiten beginnen mit dem Zeitraum ab heute; vergangene Dienste brauchen einen
-  eigenen Zeitraum. Nach „Daten neu laden“ sind die Filter leer.
+  eigenen Zeitraum. MA-Dienste leert die Filter bei jedem Neuladen der Dienste (Zeitraum, Person, „Daten neu laden“),
+  Meine Dienste behält sie beim Zeitraumwechsel.
 
 ## Aufräumen
 
