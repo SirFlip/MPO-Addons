@@ -710,7 +710,8 @@ module.exports = async function (h) {
   t('abbrechen: danach wieder „Berechnen“, kein Fortschritt', koRun().textContent === 'Berechnen' && koProgress() === '');
   await wait(250);
   t('abbrechen: nach dem Abbruch startet keine weitere Abfrage', be.staffingCalls.length === 4);
-  t('abbrechen: was fehlt, sagt der Hinweis mit „Nachladen“', koRows().length === 0 && /fehlen Besetzungen \(1 Einheit\)/.test(koText()) && !koRun().disabled);
+  t('abbrechen: was fehlt, sagt der Hinweis mit „Nachladen“', koRows().length === 0 && /fehlen Besetzungen \(1 Einheit\)/.test(koText()) && !koRun().disabled &&
+    ko().querySelector('.mpo-addons-ko-views').hidden);
   click(koRun());
   await wait(150);
   t('abbrechen: der nächste Anlauf fragt das schon Geholte nicht erneut ab', be.staffingCalls.length === 5 && be.staffingCalls.slice(0, 4).indexOf(be.staffingCalls[4]) < 0 &&
@@ -851,6 +852,9 @@ module.exports = async function (h) {
   w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
   await portalLoads();
   t('umschalter: bei zugeklapptem Bereich nicht zu sehen', !!koViews() && koViews().hidden);
+  click(ko().querySelector('.p-panel-header'));
+  t('umschalter: aufgeklappt ohne Übersicht nicht zu sehen', koOpen() && koViews().hidden);
+  click(ko().querySelector('.p-panel-header'));
   click(koRun());
   await wait(150);
   t('umschalter: aufgeklappt in der Titelleiste, „Kreis“ gewählt', !koViews().hidden && !!koViews().closest('.p-panel-header') &&

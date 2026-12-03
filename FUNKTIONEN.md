@@ -227,10 +227,12 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
   Grün, Türkis und Grau etwas dunkler, weil sie vorher gegen helles Grau unter 3:1 lagen.
 - Kreis (Voreinstellung): Rechts neben der Tabelle ein Ring, vom Script als SVG gezeichnet (keine Bibliothek). Ein
   Stück je Zeile der eingeklappten Tabelle, also die ersten sechs in ihren Farben und, wenn es „Weitere“ gibt, ein
-  graues Stück mit deren Summe; im Uhrzeigersinn ab zwölf Uhr, in der Reihenfolge der Tabelle. Die Größe folgt der
+  graues Stück mit deren Summe; so hoch wie die Tabelle daneben (höchstens so hoch wie der sichtbare Inhalt, mindestens
+  11rem, nach dem Einfügen gemessen, auch bei Größenänderung des Fensters); im Uhrzeigersinn ab zwölf Uhr, in der Reihenfolge der Tabelle. Die Größe folgt der
   Sortierung (gemeinsame Dienste bzw. Stunden), Umsortieren zeichnet den Ring neu. Zwischen den Stücken liegt eine
   schmale Lücke (gezeichnet, nicht als Strich in Hintergrundfarbe). In der Mitte steht die Zahl der Kolleg*innen.
-  Keine Prozentwerte: Am Stück steht als Hinweis (`title`) „Name: n Dienste, h Stunden“ (bei Grau „Weitere (n): …“).
+  Keine Prozentwerte (Entscheidung des Nutzers 2026-12-03: beim Überfahren zeigt die Mitte die Werte des Stücks):
+  Am Stück steht als Hinweis (`title`) „Name: n Dienste, h Stunden“ (bei Grau „Weitere (n): …“).
   Eine einzige Kolleg*in ergibt einen vollen Ring.
 - Abstimmung: Überfährt die Maus eine Zeile (oder hat ein Knopf darin den Fokus), tritt das Stück desselben Platzes
   ein wenig nach außen, die anderen werden blass, und in der Mitte stehen Dienste und Stunden dieses Stücks; die
@@ -240,8 +242,9 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
 - Balken: Der Ring entfällt, die Tabelle nimmt die ganze Breite und bekommt rechts eine Balkenspalte. Jeder Balken
   hat die Farbe seiner Zeile und ist am größten Wert der aktuellen Sortierung bemessen (der erste Platz 100 %). Die
   Zeile „Weitere“ hat keinen Balken, ausgeklappt hat jede Person ihren eigenen (grau).
-- Umschalter „Kreis“/„Balken“ in der Titelleiste, nur bei aufgeklapptem Bereich zu sehen (`aria-pressed` zeigt die
-  Wahl). Ein Klick darauf klappt den Bereich nicht um. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
+- Umschalter „Kreis“/„Balken“ in der Titelleiste, nur zu sehen, wenn der Bereich aufgeklappt ist und eine Übersicht
+  dasteht (nicht bei Hinweisen statt der Übersicht; Entscheidung des Nutzers 2026-12-03). `aria-pressed` zeigt die
+  Wahl. Ein Klick darauf klappt den Bereich nicht um. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
   (`duties_colleagues_chart`, `pie` oder `bars`; kein Eintrag im Einstellungsdialog; unbekannte Werte gelten als
   Kreis).
 - Schmale Fenster: Reicht die Breite nicht für Tabelle (mindestens 24rem) und Ring nebeneinander, rutscht der Ring

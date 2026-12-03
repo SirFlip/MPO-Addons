@@ -1583,6 +1583,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     body.addEventListener('mouseover', follow);
     body.addEventListener('focusin', follow);
     body.addEventListener('mouseleave', function () { highlight(null); });
+    window.addEventListener('resize', sizeRing);
     // Fokus verlässt den Inhalt (Tastatur): sonst bliebe die Hervorhebung stehen
     body.addEventListener('focusout', function (ev) { if (!body.contains(ev.relatedTarget)) highlight(null); });
     var content = el('div', { class: 'mpo-addons-ko-content', id: ID + '-content', role: 'region' }, [body]);
@@ -1747,6 +1748,16 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     lines[0].textContent = centers[on ? place : ''][0];
     lines[1].textContent = centers[on ? place : ''][1];
   }
+  // Der Ring ist so hoch wie die Tabelle daneben, aber höchstens so hoch wie der sichtbare Inhalt (33vh, ausgeklappt
+  // wird die Tabelle lang) und so breit wie Platz ist; mindestens RING_MIN. Gemessen nach dem Einfügen.
+  var RING_MIN = 176;
+  function sizeRing() {
+    var ringView = ui && ui.body.querySelector('.mpo-addons-ko-chart'), list = ui && ui.body.querySelector('.mpo-addons-ko-table');
+    if (!ringView || !list || !list.offsetHeight) return;
+    var pad = getComputedStyle(ui.body), room = ui.body.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+    var size = Math.max(RING_MIN, Math.min(list.offsetHeight, room, ringView.parentNode.clientWidth));
+    ringView.style.width = ringView.style.height = size + 'px';
+  }
   // Tabelle mit Ring daneben (bricht bei schmalem Fenster darunter um) oder, bei „Balken“, die Tabelle allein
   function overviewView(people) {
     var list = table(people);
@@ -1788,7 +1799,6 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     ui.run.title = running ? 'MPO-Addons: startet keine weiteren Abfragen; schon Geholtes bleibt' : RUN_TITLE;
     ui.run.disabled = !running && !free;
     ui.progress.textContent = running ? (batch - queue.length - active) + ' von ' + batch : '';
-    ui.views.hidden = !open;
     [].forEach.call(ui.views.querySelectorAll('button'), function (b) {
       var on = b.getAttribute('data-mpo-addons-view') === chart;
       b.setAttribute('aria-pressed', String(on));
@@ -1800,6 +1810,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
         disabled: !free, onclick: function () { calculate(); } });
     }
     var content = [], result = false; // result: der Bereich zeigt ein Ergebnis, dazu gehören die Hinweise unten
+    var shown = false;                // eine Übersicht steht da: nur dann gibt es etwas umzuschalten
     if (!asked || running) content = [];
     else if (asking) content = [note('Die Rechte werden geladen …')];
     else if (waiting || loading) content = [note('Die Dienste werden geladen …')];
@@ -1825,7 +1836,8 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
       result = true;
       var kept = rows.filter(function (r) { return !failed[r.unit]; });
       var people = ranked(overview(kept), sortKey);
-      if (people.length) content = [overviewView(people)];
+      shown = people.length > 0;
+      if (shown) content = [overviewView(people)];
       else if (kept.length || !state.locked) content = [note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.')];
     }
     // Gescheiterte Abfragen neben der Übersicht oder dem Hinweis „fehlen Besetzungen“, und zwar oben: Der Inhalt
@@ -1842,6 +1854,9 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     }
     ui.body.textContent = '';
     content.forEach(function (c) { ui.body.appendChild(c); });
+    // Umschalter „Kreis/Balken“ nur, wenn es etwas umzuschalten gibt (nicht bei Hinweisen statt Übersicht)
+    ui.views.hidden = !open || !shown;
+    sizeRing();
     highlight(hovered);
   }
 
