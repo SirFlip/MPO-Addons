@@ -111,8 +111,44 @@ function dutyTable(title, stats) {
     heads.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody class="p-datatable-tbody"></tbody></table></div></p-table>';
 }
 
+// ---- Tagesauswahl der Event-Seite (RPT /rpt/planning/event/detail/{id}, MPO /mpo/rpt/mpoevent/{id}) ------------
+// Gerüst live abgenommen (2026-12-03): zurück, Auswahlfeld, vor als Geschwister. Das RPT teilt den Text des
+// Auswahlfelds in zwei span („Tag 64“, „ - Do 03.12.2026“), MPO nicht. Die Liste rendert erst beim Aufklappen
+// (in den Tests per Attrappe).
+function dayPicker(label, rpt) {
+  var btn = function (icon) {
+    return '<p-button><button class="p-ripple p-button p-button-icon-only p-button-text p-component" type="button">' +
+      '<span class="icon p-button-icon pi pi-chevron-' + icon + '"></span></button></p-button>';
+  };
+  var text = rpt ? '<div><span>' + label.replace(/ - .*/, '') + '</span><span>' + label.replace(/^[^-]*?(?= - )/, '') + '</span></div>'
+    : '<span class="items-end m-0">' + label + '</span>';
+  return btn('left') + '<p-select class="p-component p-inputwrapper p-select p-inputwrapper-filled">' +
+    '<span class="p-select-label" role="combobox" aria-expanded="false">' + text + '</span>' +
+    '<div class="p-select-dropdown" role="button" aria-expanded="false"></div><p-overlay></p-overlay></p-select>' + btn('right');
+}
+
 module.exports = {
   mpo: mpo,
+
+  // Event-Seite mit Tagesauswahl oben rechts; label wie „Tag 3 - Do 03.12.2026“. Das RPT hat dazu (Tab „Übersicht“)
+  // eine zweite Tagesauswahl im Feld „Tage“, die keinen Knopf bekommt.
+  rptEvent: function (label) {
+    return module.exports.rpt('<app-event-detail><div class="justify-end"><div class="col-span-12 flex items-center justify-end">' +
+      dayPicker(label, true) + '</div></div><div class="flex w-full"><span>Tage</span><div class="ml-6">' + dayPicker(label, true) + '</div></div>' +
+      '<p-select class="inPlanner p-component p-inputwrapper p-select"><span class="p-select-label">Fixiert</span></p-select></app-event-detail>');
+  },
+  mpoEvent: function (label) {
+    return mpo('<app-mpo-event><div class="flex items-center justify-end px-4">' + dayPicker(label, false) + '</div></app-mpo-event>');
+  },
+  // Antwort von GET /rpt/api/event/{id}: Subtage ab firstStart (lokale Zeit, ISO ohne Zone), je hours Stunden
+  eventResponse: function (id, firstStart, count, hours) {
+    var days = [];
+    for (var i = 0; i < count; i++) {
+      var s = new Date(new Date(firstStart).getTime() + i * hours * 3600000), e = new Date(s.getTime() + hours * 3600000);
+      days.push({ id: 'day-' + (i + 1), name: null, position: i + 1, startTime: s.toISOString(), endTime: e.toISOString(), cancelled: false });
+    }
+    return { id: id, name: 'Testevent', days: days };
+  },
 
   // Rahmen des RPT (Angular-SPA unter /rpt/)
   rpt: function (content) {

@@ -121,7 +121,7 @@ module.exports = async function (h) {
   await wait(150);
   t('kurs-suche: abgeschaltet', !ksInput() && !w.document.querySelector('.mpo-addons-ks-bar') && w.fetch !== cf);
   // Kern: fetch und XMLHttpRequest der Seite sind nur umhüllt, solange ein Modul mitliest
-  store['duties_colleagues'] = 'false';
+  store['duties_colleagues'] = 'false'; store['events_today'] = 'false';
   cf = courseFetch(holder);
   const xhrProto = (win) => [win.XMLHttpRequest.prototype.open, win.XMLHttpRequest.prototype.send];
   let nativeXhr = null;
@@ -129,5 +129,5 @@ module.exports = async function (h) {
   t('mitlesen: solange ein Modul mitliest, sind fetch und XMLHttpRequest der Seite umhüllt', w.fetch !== cf && xhrProto(w).every((f, i) => f !== nativeXhr[i]));
   await wait(50);
   t('mitlesen: liest niemand mehr mit, sind fetch und XMLHttpRequest der Seite wieder die Originale', w.fetch === cf && xhrProto(w).every((f, i) => f === nativeXhr[i]));
-  delete store['courses_search']; delete store['duties_colleagues'];
+  delete store['courses_search']; delete store['duties_colleagues']; delete store['events_today'];
 };

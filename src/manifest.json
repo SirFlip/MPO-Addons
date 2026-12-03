@@ -29,7 +29,7 @@
     },
     {
       "match": ["https://portal.wrk.at/mpo/*", "https://portal.wrk.at/rpt/*"],
-      "scripts": ["modules/dienste-kollegen.js"]
+      "scripts": ["modules/dienste-kollegen.js", "modules/events-heute.js"]
     },
     {
       "match": ["https://portal.wrk.at/rpt/workingtime/employeeshifts*", "https://portal.wrk.at/mpo/rpt/mpoemployeeshifts*"],

@@ -272,3 +272,11 @@ html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) .p-d
   flex: none !important;
   overflow: visible !important;
 }
+
+/* E1: Knopf „Heute“ in der Tagesauswahl der Event-Seite. Klassen des Portals (p-button p-button-text) geben das
+   Aussehen der Pfeilknöpfe daneben; gesperrt nur blasser. Der Rahmen trägt den Tooltip. Während das Script den
+   Subtag wählt oder die Liste liest, bleibt die aufgeklappte Auswahl unsichtbar. */
+.mpo-addons-today { display: inline-flex; align-items: center; }
+.mpo-addons-today .mpo-addons-today-button { white-space: nowrap; }
+.mpo-addons-today .mpo-addons-today-button:disabled { pointer-events: none; }
+html.mpo-addons-today-busy .p-select-overlay { visibility: hidden !important; }

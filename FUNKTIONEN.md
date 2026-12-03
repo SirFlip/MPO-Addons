@@ -1,7 +1,7 @@
 # MPO-Addons – Funktionsinventar
 
 Stand: Version 0.4.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten oder Login-Portal),
-**K** = Kurse (MPO Ausbildung), weitere Buchstaben nach Bedarf (**D** Dienste, **R** RPT …).
+**K** = Kurse (MPO Ausbildung), weitere Buchstaben nach Bedarf (**D** Dienste, **E** Events, **R** RPT …).
 
 ## 1. Überblick nach Seite
 
@@ -9,11 +9,12 @@ Stand: Version 0.4.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 |---|---|---|
 | alle Portal-Seiten | `https://portal.wrk.at/*` | A0 Abzeichen + Einstellungen, A1 Sitzung |
 | Login-Portal | `/login/` | A2 Navbar-Link zu den Einstellungen |
-| MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Profilmenü; D2 liest hier schon mit (kein Bereich) |
-| RPT, alle Seiten | `/rpt/*` | D2 liest hier schon mit (kein Bereich) |
+| MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Profilmenü; D2 und E1 lesen hier schon mit (keine Oberfläche) |
+| RPT, alle Seiten | `/rpt/*` | D2 und E1 lesen hier schon mit (keine Oberfläche) |
 | MPO Kursdetails | `/mpo/training/coursedetails?id=…` | K1 Button „Im NIU öffnen“ |
 | MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite |
 | RPT MA-Dienste, MPO Meine Dienste | `/rpt/workingtime/employeeshifts`, `/mpo/rpt/mpoemployeeshifts` | D1 Statistik: Personalpositionen ohne Dienste ausblenden, D2 Bereich „Kolleg*innen“, D3 ganze Seite scrollt |
+| Event-Seite in RPT und MPO | `/rpt/planning/event/detail/{id}`, `/mpo/rpt/mpoevent/{id}` | E1 Knopf „Heute“ in der Tagesauswahl |
 
 ## 2. Funktionen im Detail
 
@@ -349,6 +350,51 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   bei wenigen Karten bleibt alles wie ohne D3. Navigation weg von der Seite nimmt das Attribut weg.
   Der Nutzer hat am 2026-12-03 MA-Dienste und Meine Dienste selbst in Chrome angesehen (Build eingefügt): in Ordnung.
 
+### E1 Knopf „Heute“ in der Tagesauswahl – `modules/events-heute.js`
+
+- Auf der Event-Seite steht links vor dem Zurück-Knopf der Tagesauswahl oben rechts ein Knopf „Heute“ (PrimeNG
+  `p-button p-button-text` wie die Pfeilknöpfe, gleiche Höhe und Farbe). Ein Klick springt auf den heutigen Subtag:
+  den Subtag, in dessen Zeitspanne der jetzige Augenblick fällt (Beginn einschließlich, Ende ausschließlich).
+- Zustände, Tooltip am Rahmen um den Knopf (der gesperrte Knopf selbst nimmt keine Maus an):
+
+  | Lage | Knopf | Tooltip |
+  |---|---|---|
+  | heutiger Subtag vorhanden, ein anderer ausgewählt | aktiv | „Zum heutigen Subtag springen“ |
+  | heutiger Subtag ausgewählt | gesperrt | „Heute ist bereits ausgewählt“ |
+  | heute gehört nicht zum Event | gesperrt | „Heute gehört nicht zu diesem Event“ |
+  | Subtage noch unbekannt | gesperrt | „Subtage werden geladen“ |
+
+  Neu bestimmt bei jedem Wechsel des Subtags (Text des Auswahlfelds ändert sich) und einmal pro Minute, ohne Abfrage.
+- Ausgewählter Subtag: aus dem Text des Auswahlfelds („Tag 64 - Do 03.12.2026“, `Tag N` = `position`). Die Adresse
+  taugt dafür nicht: In MPO bleibt `day` nach einer Auswahl über die Liste stehen (Verhalten des Portals).
+- Datenquelle: mitgelesen aus der Abfrage, mit der das Portal das Event lädt: RPT `GET /rpt/api/event/{id}`
+  (`XMLHttpRequest`), MPO `GET /rpt/api/event/{id}?personnelCapacityOnly=true` (`fetch`). Beide liefern `days` mit
+  `id`, `position`, `startTime`, `endTime` (ISO mit Zone). Das Modul läuft darum auf allen Seiten von MPO und RPT.
+  Rückweg, wenn die Antwort fehlt (Seite direkt geladen, Portal schneller): 2 s nach dem Erscheinen der Tagesauswahl
+  klappt das Modul das Auswahlfeld einmal unsichtbar auf und liest die Subtage aus den Einträgen; dann gilt das
+  Kalenderdatum als Näherung (Subtag von 00:00 bis 24:00). Keine eigene Abfrage. Subtage nur im Arbeitsspeicher.
+- Sprung: Das Modul bedient das Auswahlfeld des Portals wie von Hand (aufklappen, nach der Einblend-Animation den
+  Eintrag `Tag N` anklicken). Nebenwirkung: Das Portal lädt den Subtag neu, wie bei eigener Auswahl. Während das
+  Modul klickt, bleibt die Liste unsichtbar (Klasse `mpo-addons-today-busy` am `html`), bis das Portal sie entfernt
+  hat (höchstens 5 s); danach geht der Fokus zurück. Nach dem Eintrag wird nicht mehr ins Feld geklickt, weil MPO
+  dann noch kurz `aria-expanded="true"` meldet und ein Klick die Liste wieder öffnen würde.
+- Nur die Tagesauswahl oben rechts (Behälter `justify-end`): Der Tab „Übersicht“ im RPT hat im Feld „Tage“ eine
+  zweite Tagesauswahl, die keinen Knopf bekommt.
+- Einstellung: `events_today` (Checkbox, Standard an), Gruppe „Events“. Spec: Issue #8.
+- Zustand: fertig, getestet (smoke, behaviour). Live geprüft am 2026-12-03 in Chrome (Build als Seitenscript,
+  Quartals-Event mit 92 Subtagen, je 00:00 bis 24:00):
+  - RPT direkt geladen: Rückweg über die Liste, Zustand von „unbekannt“ auf „ausgewählt“; nach „vor“ aktiv, Klick
+    springt zurück auf den heutigen Subtag (`dayId` zieht mit), Liste dabei nie sichtbar.
+  - RPT per Navigation in der App erreicht: Subtage mitgelesen (`XMLHttpRequest`), Liste nicht aufgeklappt.
+  - RPT alle acht Tabs der Event-Seite: genau ein Knopf oben rechts.
+  - MPO direkt geladen und per Navigation in der App: Rückweg bzw. Mitlesen über `fetch`, Sprung von Tag 65 auf
+    Tag 64, Liste danach zu und nie sichtbar.
+  - Gesperrter Knopf: Unter der Maus liegt der Rahmen mit dem Tooltip (Treffertest), Deckkraft 0,6 wie gesperrte
+    PrimeNG-Knöpfe, Höhe und Farbe wie die Pfeilknöpfe (RPT und MPO).
+  Nicht live gesehen: Zustand „gehört nicht zum Event“ (kein passendes Event zur Hand; im Verhaltenstest geprüft),
+  Subtage, die nicht um Mitternacht beginnen (im Verhaltenstest), das Aussehen als Bild und in dunkler Darstellung
+  (Tab zeichnete nicht).
+
 ## 3. Gemeinsamer Code
 
 Siehe `docs/architecture.md`, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `readAlong`,
@@ -385,6 +431,7 @@ Nur mitgelesen, wenn das Portal selbst sie aufruft (kein eigener Request):
 | `/rpt/api/normunitofevent/ids` | POST | D2 | Eltern-Einheiten zu den geladenen Diensten (im RPT mit `/` am Ende) |
 | `/rpt/api/eventday/ids/invisible` | POST | D2 | nicht sichtbare Eventtage zu den geladenen Diensten (nur Meine Dienste) |
 | `/rpt/api/me` | GET | D2 | Rechte der angemeldeten Person (Meine Dienste bei jedem Aufbau der Ansicht, RPT beim Start der App) |
+| `/rpt/api/event/{id}` (MPO mit `?personnelCapacityOnly=true`) | GET | E1 | Event mit seinen Subtagen (`days`: `position`, `startTime`, `endTime`) |
 
 Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `menu`, `info`, `rights`, `user`,
 `employee/profileImage`, `employeeMessage`, `employeeMessage/infoMessages`, `courses/courseTypes/searchable`,
@@ -404,6 +451,7 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `duties_stats_hide_empty` | Checkbox | an | D1 |
 | `duties_colleagues` | Checkbox | an | D2 |
 | `duties_page_scroll` | Checkbox | an | D3 |
+| `events_today` | Checkbox | an | E1 |
 
 Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1),
 `duties_colleagues_sort` (Sortierung der Tabelle in D2, `duties` oder `hours`) und `duties_colleagues_chart`
@@ -412,8 +460,8 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_l
 ## 7. Tests
 
 `test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, MA-Dienste, Meine Dienste,
-Keycloak-Login) und `test/behaviour.js`, das die Testteile in `test/behaviour/` laufen lässt, je Funktion eine Datei
-mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2, D3 mit fetch-Attrappen; für K3
+Event-Seite in RPT und MPO, Keycloak-Login) und `test/behaviour.js`, das die Testteile in `test/behaviour/` laufen lässt, je Funktion eine Datei
+mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2, D3, E1 mit fetch-Attrappen; für K3
 eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienste, Eltern-Einheiten, Rechte, nicht
 sichtbare Eventtage und Besetzungen beantwortet (Fehler auch nur für die ersten Versuche), Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
@@ -421,7 +469,10 @@ Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Die
 `pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap`, `pages.duties`
 (erfundene Dienste, Eltern-Einheiten und Besetzungen für D2, je Filter ein abweichender Dienst; mit `crowd` bis zu
 fünf weitere Kolleg*innen für „Weitere“, die Sortierung, Kreis und Balken), `pages.pager`
-(Blätterleiste) und `pages.filterBox` (ein Filterfeld; die Bedienung einer Auswahlliste spielt der D2-Test nach). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
+(Blätterleiste) und `pages.filterBox` (ein Filterfeld; die Bedienung einer Auswahlliste spielt der D2-Test nach); für
+E1 `pages.rptEvent`, `pages.mpoEvent` (Tagesauswahl, im RPT zusätzlich die im Feld „Tage“) und `pages.eventResponse`
+(erfundene Subtage); der E1-Test hält die Uhr fest, löst die Minutenprüfung von Hand aus und spielt das Auswahlfeld
+nach (auch die Verzögerung von MPO). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
 zu hängen, wenn eine Prüfung wirft oder der Ablauf stehen bleibt. `npm run lint` (ESLint, `test/eslint.config.js`)
 prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am Portal: `test/live/helpers.js`
 (`__mpoLive`, nur Struktur als Ausgabe), Ablauf in `docs/agents/live-test.md`.
@@ -464,3 +515,9 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
 - D2: Die Regel, welche Dienste Meine Dienste weglässt, hängt an der Uhrzeit der Antwort. Ein Dienst, der zwischen
   Laden und Rechnen endet, zählt bei Portal und Modul gleich (beide entscheiden beim Laden).
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.
+- E1: nur als Seitenscript in Chrome geprüft. Offen: Aussehen als Bild und in dunkler Darstellung (der Tab zeichnete
+  beim Live-Test nicht), Lauf als installiertes Userscript, ein Event, zu dem heute nicht gehört, und eines mit
+  Subtagen, die nicht um Mitternacht beginnen. Hängt an PrimeNG (`p-select-label`, `aria-controls`,
+  `[role=option]`, `.p-select-overlay`, `pi-chevron-left/right`) und am Text „Tag N“ im Auswahlfeld.
+- E1: Soll die zweite Tagesauswahl im Feld „Tage“ (Tab „Übersicht“ im RPT) auch einen Knopf bekommen? Derzeit nicht
+  (Spec nennt nur oben rechts).

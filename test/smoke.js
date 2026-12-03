@@ -7,7 +7,7 @@ const code = fs.readFileSync(__dirname + '/build-test.user.js', 'utf8');
 const pages = require('./fixtures/pages.js');
 
 const ALL = ['modules/badge.js', 'modules/session.js'];
-const COLLEAGUES = ['modules/dienste-kollegen.js']; // startet überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
+const COLLEAGUES = ['modules/dienste-kollegen.js', 'modules/events-heute.js']; // starten überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
 const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js'], COLLEAGUES);
 const DUTIES = ['modules/dienste-statistik.js', 'modules/dienste-scroll.js'];
 const POSITIONS = [{ name: 'Testposition A', hours: 24, count: 2 }, { name: 'Testposition B', hours: 0, count: 0 }, { name: 'Testposition C', hours: 12.5, count: 1 }];
@@ -19,6 +19,10 @@ const dutyCheck = (w) => { const t = pages.positionRows(w.document);
 const colleagueCheck = (w) => { const all = w.document.querySelectorAll('#mpo-addons-ko, .mpo-addons-ko'), ko = all[0];
   return [all.length === 1, !!ko && ko.parentNode.previousElementSibling === pages.statsWrap(w.document),
     !!ko && ko.querySelector('.mpo-addons-ko-content').hidden, !!ko && ko.querySelector('.p-panel-header button.mpo-addons-ko-run').textContent === 'Berechnen']; };
+const todayCheck = (w) => { const all = w.document.querySelectorAll('.mpo-addons-today'), b = all[0];
+  return [all.length === 1, !!b && !!b.nextElementSibling.querySelector('.pi-chevron-left'), !!b && b.querySelector('button').disabled,
+    !!b && b.querySelector('button').textContent === 'Heute', !!b && b.title === 'Subtage werden geladen'];
+};
 const cases = [
   { url: 'https://portal.wrk.at/login/', html: pages.landing(),
     expectScripts: ALL.concat(['modules/landing.js']),
@@ -60,6 +64,14 @@ const cases = [
   { url: 'https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', html: pages.mpoDuties(POSITIONS),
     expectScripts: MPO_ALL.concat(DUTIES),
     check: colleagueCheck },
+  // E1: genau ein Knopf „Heute“ direkt vor dem Zurück-Knopf der Tagesauswahl, gesperrt, solange die Subtage fehlen;
+  // das zweite Auswahlfeld („Fixiert“) bekommt keinen
+  { url: 'https://portal.wrk.at/rpt/planning/event/detail/00000000-0000-4000-8000-000000000001?dayId=x&tab=planner', html: pages.rptEvent('Tag 3 - Do 03.12.2026'),
+    expectScripts: ALL.concat(COLLEAGUES),
+    check: todayCheck },
+  { url: 'https://portal.wrk.at/mpo/rpt/mpoevent/00000000-0000-4000-8000-000000000001?day=x', html: pages.mpoEvent('Tag 3 - Do 03.12.2026'),
+    expectScripts: MPO_ALL,
+    check: todayCheck },
   // Login bei Keycloak: @match greift dort nicht, und auch der Dispatcher darf nichts starten
   { url: 'https://id.wrk.at/realms/wrk/protocol/openid-connect/auth?client_id=loginportal-production', html: '<form id="kc-form-login"></form>',
     expectScripts: [],

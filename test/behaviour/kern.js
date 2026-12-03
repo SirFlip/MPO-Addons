@@ -31,7 +31,7 @@ module.exports = async function (h) {
   const overlay = w.document.querySelector('#mpo-addons-settings');
   t('settings: Overlay per Navbar-Link geöffnet', !!overlay);
   t('settings: alle Felder gerendert', overlay.querySelectorAll('[data-key]').length === w.MPO.settings.fields().length);
-  t('settings: Gruppen als Überschriften', [...overlay.querySelectorAll('h4')].map((h) => h.textContent).join(',') === 'Allgemein,Sitzung,Kurse,Dienste,Test');
+  t('settings: Gruppen als Überschriften', [...overlay.querySelectorAll('h4')].map((h) => h.textContent).join(',') === 'Allgemein,Sitzung,Kurse,Dienste,Events,Test');
   t('settings: Werte vorbelegt', overlay.querySelector('[data-key=core_badge]').checked === true && overlay.querySelector('[data-key=session_target]').value === '43200' && overlay.querySelector('[data-key=t_text]').value === 'abc');
   overlay.querySelector('[data-key=core_badge]').checked = false;
   overlay.querySelector('[data-key=session_target]').value = '21600';

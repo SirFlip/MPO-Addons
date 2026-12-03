@@ -3,7 +3,7 @@
 //   node behaviour.js d2 k2      nur die Teile, deren Dateiname eines der Wörter enthält
 const h = require('./harness.js');
 
-const PARTS = ['kern', 'a1-sitzung', 'a3-mpo-menu', 'k1-niu-kurslink', 'k2-kurs-suche', 'k3-kurs-zeilen', 'd1-dienste-statistik', 'd2-dienste-kollegen', 'd3-dienste-scroll'];
+const PARTS = ['kern', 'a1-sitzung', 'a3-mpo-menu', 'k1-niu-kurslink', 'k2-kurs-suche', 'k3-kurs-zeilen', 'd1-dienste-statistik', 'd2-dienste-kollegen', 'd3-dienste-scroll', 'e1-events-heute'];
 const wanted = process.argv.slice(2).map((a) => a.toLowerCase());
 const parts = PARTS.filter((p) => !wanted.length || wanted.some((a) => p.indexOf(a) >= 0));
 

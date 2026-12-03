@@ -59,5 +59,10 @@
   // D3 Seite scrollt – modules/dienste-scroll.js
   { key: 'duties_page_scroll', type: 'checkbox', def: true, group: 'Dienste',
     label: 'MA-Dienste und Meine Dienste: ganze Seite scrollen statt nur der Tabelle',
-    hint: 'Die Tabelle wird so lang wie ihre Zeilen, auch wenn Filter, Statistik und Kolleg*innen aufgeklappt sind. Der Tabellenkopf bleibt beim Scrollen oben stehen.' }
+    hint: 'Die Tabelle wird so lang wie ihre Zeilen, auch wenn Filter, Statistik und Kolleg*innen aufgeklappt sind. Der Tabellenkopf bleibt beim Scrollen oben stehen.' },
+
+  // E1 Heute – modules/events-heute.js
+  { key: 'events_today', type: 'checkbox', def: true, group: 'Events',
+    label: 'Knopf „Heute“ in der Tagesauswahl von Events',
+    hint: 'Springt auf der Event-Seite (RPT und MPO) mit einem Klick auf den heutigen Subtag. Gesperrt, wenn er schon ausgewählt ist oder heute nicht zum Event gehört.' }
 ].forEach(MPO.settings.define);
