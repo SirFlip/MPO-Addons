@@ -373,7 +373,7 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   Rückweg, wenn die Antwort fehlt (Seite direkt geladen, Portal schneller): 2 s nach dem Erscheinen der Tagesauswahl
   klappt das Modul das Auswahlfeld einmal unsichtbar auf und liest die Subtage aus den Einträgen; dann gilt das
   Kalenderdatum als Näherung (Subtag von 00:00 bis 24:00). Das geschieht einmal je Event; hat jemand die Liste
-  gerade selbst offen, wartet das Modul. Erkennt es keine Subtage (Antwort oder Liste), bleibt der Zustand
+  gerade selbst offen, wartet das Modul. Das selbsttätige Aufklappen hat der Nutzer am 2026-12-03 abgenommen. Erkennt es keine Subtage (Antwort oder Liste), bleibt der Zustand
   „unbekannt“. Keine eigene Abfrage. Subtage nur im Arbeitsspeicher.
 - Sprung: Das Modul bedient das Auswahlfeld des Portals wie von Hand (aufklappen, nach der Einblend-Animation den
   Eintrag `Tag N` anklicken). Nebenwirkung: Das Portal lädt den Subtag neu, wie bei eigener Auswahl. Während das
@@ -381,7 +381,7 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   hat (höchstens 5 s); danach geht der Fokus zurück. Nach dem Eintrag wird nicht mehr ins Feld geklickt, weil MPO
   dann noch kurz `aria-expanded="true"` meldet und ein Klick die Liste wieder öffnen würde.
 - Nur die Tagesauswahl oben rechts (Behälter `justify-end`): Der Tab „Übersicht“ im RPT hat im Feld „Tage“ eine
-  zweite Tagesauswahl, die keinen Knopf bekommt.
+  zweite Tagesauswahl, die keinen Knopf bekommt (vom Nutzer am 2026-12-03 so entschieden).
 - Einstellung: `events_today` (Checkbox, Standard an), Gruppe „Events“. Spec: Issue #8.
 - Zustand: fertig, getestet (smoke, behaviour). Live geprüft am 2026-12-03 in Chrome (Build als Seitenscript,
   Quartals-Event mit 92 Subtagen, je 00:00 bis 24:00):
@@ -523,5 +523,3 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   `[role=option]`, `.p-select-overlay`, `pi-chevron-left/right`) und am Text „Tag N“ im Auswahlfeld.
 - E1: Rückweg und Sprung bedienen das Auswahlfeld wie K3; die Abläufe (unsichtbar aufklappen, Eintrag nach der
   Animation anklicken, Fokus zurück) stehen in beiden Modulen. Gemeinsame Hilfe im Kern wäre sauberer.
-- E1: Soll die zweite Tagesauswahl im Feld „Tage“ (Tab „Übersicht“ im RPT) auch einen Knopf bekommen? Derzeit nicht
-  (Spec nennt nur oben rechts).
