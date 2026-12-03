@@ -10,15 +10,15 @@
 // GET /rpt/api/event/{id}?personnelCapacityOnly=true über fetch. Das Modul liest sie mit und startet darum auf allen
 // Seiten von MPO und RPT. Fehlt die Antwort (Seite direkt geladen und das Portal war schneller), liest das Modul
 // einmal die Liste im Auswahlfeld („Tag N - Wt TT.MM.JJJJ“); dann gilt das Kalenderdatum als Näherung.
-// Der Sprung bedient das Auswahlfeld des Portals wie von Hand: aufklappen, Eintrag anklicken. Das Portal lädt dabei
-// den Subtag neu, wie bei eigener Auswahl; geschrieben wird nichts.
+// Sprung und Rückweg bedienen das Auswahlfeld des Portals über MPO.selectOption (core/select.js) wie von Hand:
+// aufklappen, Eintrag anklicken bzw. nur lesen. Das Portal lädt dabei den Subtag neu, wie bei eigener Auswahl;
+// geschrieben wird nichts.
 //
 // Am Live-System angesehen (2026-12-03):
 // - Tagesauswahl: p-button (pi-chevron-left), p-select, p-button (pi-chevron-right) als Geschwister, in beiden
 //   Teilen gleich und auf allen Tabs der Event-Seite im RPT. Die Pfeilknöpfe sind p-button-text p-button-icon-only.
 // - Das Auswahlfeld rendert beim Aufklappen alle Subtage auf einmal (92 bei einem Quartal), die Liste hängt über
-//   aria-controls am Label. Escape oder ein zweiter Klick klappt zu. Nach einem Eintrag lädt das Portal den Subtag
-//   und blendet die Liste erst danach aus (über 1 s); im RPT hängt die Liste nicht im p-select.
+//   aria-controls am Label. Was dabei für jede Auswahl des Portals gilt, steht in core/select.js.
 // - Der Tab „Übersicht“ im RPT hat im Feld „Tage“ eine zweite Tagesauswahl (Behälter nicht rechtsbündig); dort
 //   kommt kein Knopf hin.
 // - Ausgewählter Subtag: Im RPT zieht dayId in der Adresse mit, in MPO bleibt day nach einer Auswahl über die Liste
@@ -27,10 +27,7 @@
   var PAGE_RE = /^\/(?:rpt\/planning\/event\/detail|mpo\/rpt\/mpoevent)\/([0-9a-f-]{36})(?:\/|$)/i;
   var EVENT_RE = /(?:^|\/)api\/event\/([0-9a-f-]{36})\/?(?:[?#]|$)/i;
   var CLS = 'mpo-addons-today';
-  var BUSY = 'mpo-addons-today-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
   var MINUTE = 60000;
-  var ANIMATION_MS = 400; // Einblend-Animation des Portals (300 ms) plus Reserve; davor nimmt ein Eintrag den Klick schlecht an
-  var RELEASE_MAX = 5000; // so lange höchstens bleibt die Liste nach dem Zuklappen unsichtbar
   var LIST_WAIT = 2000;   // so lange darf das Portal nach dem Erscheinen der Tagesauswahl das Event noch liefern
   var TIPS = {
     go: 'Zum heutigen Subtag springen',
@@ -86,58 +83,6 @@
   }
 
   function labelOf(sel) { return sel.querySelector('.p-select-label'); }
-  function optionsOf(sel) {
-    var lab = labelOf(sel), id = lab && lab.getAttribute('aria-controls');
-    var list = id ? document.getElementById(id) : null;
-    var found = list ? list.querySelectorAll('[role="option"]') : [];
-    return found.length ? found : sel.querySelectorAll('[role="option"]');
-  }
-
-  // Auswahlfeld unsichtbar aufklappen, cb(options) nach der Animation; danach zuklappen, sofern cb nicht selbst
-  // einen Eintrag angeklickt hat (Rückgabe von cb: true). Rückgabe false: nicht gestartet. Nach dem Eintrag meldet MPO noch kurz aria-expanded="true": ein
-  // Klick zum Zuklappen würde die Liste dann wieder öffnen (live 2026-12-03).
-  function withOptions(sel, cb) {
-    var lab = labelOf(sel), root = document.documentElement;
-    // Hat jemand die Liste selbst offen, nicht dazwischenfunken.
-    if (!lab || root.classList.contains(BUSY) || lab.getAttribute('aria-expanded') === 'true') return false;
-    var focused = document.activeElement, tries = 0, overlay = null;
-    function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
-    // Das Overlay hängt im RPT nicht im p-select (in MPO schon): beim Aufklappen merken, dann auf sein Ende warten.
-    function gone() { return !(overlay && root.contains(overlay)) && !optionsOf(sel).length; }
-    function done(picked) {
-      if (!picked && expanded()) sel.click();
-      var waited = 0;
-      // Nach einem Eintrag lädt das Portal den Subtag und blendet die Liste erst danach aus (live über 1 s): so
-      // lange unsichtbar halten, höchstens RELEASE_MAX.
-      (function release() {
-        if (!gone() && (waited += 50) < RELEASE_MAX) { setTimeout(release, 50); return; }
-        root.classList.remove(BUSY);
-        if (document.activeElement === lab) {
-          if (focused && focused !== document.body && focused.focus && root.contains(focused)) focused.focus({ preventScroll: true });
-          else lab.blur();
-        }
-      })();
-    }
-    function wait() {
-      var opts = optionsOf(sel);
-      if (opts.length) {
-        overlay = opts[0].closest('.p-select-overlay') || opts[0].parentNode;
-        setTimeout(function () {
-          var picked = false;
-          try { picked = cb(optionsOf(sel)) === true; } catch (err) { MPO.error('E1', err); }
-          done(picked);
-        }, ANIMATION_MS);
-        return;
-      }
-      if (++tries > 60) { done(); return; }
-      setTimeout(wait, 25);
-    }
-    root.classList.add(BUSY);
-    lab.focus({ preventScroll: true }); // sonst scrollt der Browser beim Aufklappen zur Auswahl
-    if (!expanded()) sel.click();
-    wait();
-    return true;
-  }
 
   function attach(sel) {
     var left = sel.previousElementSibling, right = sel.nextElementSibling;
@@ -171,12 +116,13 @@
       listTried[id] = true;
       setTimeout(function () {
         if (eventId() !== id || daysByEvent[id] || !document.documentElement.contains(sel)) { delete listTried[id]; return; }
-        var started = withOptions(sel, function (opts) {
+        var started = MPO.selectOption(sel, function (opts) {
           var days = [];
           Array.prototype.forEach.call(opts, function (o) { var d = dayFromText(o.textContent); if (d) days.push(d); });
           if (!daysByEvent[id]) learn(id, days);
+          return null; // nur lesen, wieder zuklappen
         });
-        if (started === false) readListLater(id);
+        if (!started) readListLater(id);
       }, LIST_WAIT);
     }
     function stop() {
@@ -191,12 +137,11 @@
       update();
       if (target === null) return;
       var want = target;
-      withOptions(sel, function (opts) {
+      MPO.selectOption(sel, function (opts) {
         var hit = null;
         Array.prototype.forEach.call(opts, function (o) { if (!hit && position(o.textContent) === want) hit = o; });
-        if (hit) { hit.click(); return true; }
-        MPO.warn('E1: Subtag ' + want + ' nicht im Auswahlfeld gefunden');
-        return false;
+        if (!hit) MPO.warn('E1: Subtag ' + want + ' nicht im Auswahlfeld gefunden');
+        return hit;
       });
     });
 

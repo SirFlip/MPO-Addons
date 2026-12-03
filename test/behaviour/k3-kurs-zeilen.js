@@ -5,30 +5,9 @@ module.exports = async function (h) {
   let w;
 
   // ---- Modul K3: Zeilen pro Seite ------------------------------------------------
-  // Attrappe für die PrimeNG-Auswahl: Klick klappt auf (Liste hängt am body, per aria-controls zu finden),
-  // Klick auf einen Eintrag setzt den Wert und klappt zu.
-  function fakeSelect(win) {
-    const sel = win.document.querySelector('p-paginator p-select');
-    const lab = sel.querySelector('.p-select-label');
-    const state = { opens: 0, picks: [] };
-    sel.addEventListener('click', () => {
-      if (sel.classList.contains('p-disabled')) return;
-      const open = win.document.getElementById('pn_id_1_list');
-      if (open) { open.remove(); lab.setAttribute('aria-expanded', 'false'); return; }
-      state.opens++;
-      const ul = win.document.createElement('ul'); ul.id = 'pn_id_1_list';
-      ['10', '20', '50', '100'].forEach((n) => {
-        const li = win.document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = n;
-        li.addEventListener('click', () => { state.picks.push(n); lab.textContent = n; lab.setAttribute('aria-expanded', 'false'); ul.remove(); });
-        ul.appendChild(li);
-      });
-      win.document.body.appendChild(ul);
-      lab.setAttribute('aria-expanded', 'true');
-    });
-    state.sel = sel; state.label = () => lab.textContent;
-    return state;
-  }
-  const busy = () => w.document.documentElement.classList.contains('mpo-addons-rows-busy');
+  // Auswahl der Blätterleiste: gemeinsamer Nachbau aus harness.js, Liste am body
+  const fakeSelect = (win) => h.fakeSelect(win, win.document.querySelector('p-paginator p-select'), ['10', '20', '50', '100'], { outside: true });
+  const busy = () => w.document.documentElement.classList.contains('mpo-addons-select-busy');
   const ksInput = () => w.document.querySelector('.mpo-addons-ks-input'); // Suchfeld der Live-Suche (K2)
 
   delete store['courses_rows']; // Standard: 20

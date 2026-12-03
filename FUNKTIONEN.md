@@ -108,18 +108,18 @@ Stand: Version 0.4.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 ### K3 Zeilen pro Seite in der Kursliste – `modules/kurs-zeilen.js`
 
 - Das Portal beginnt immer mit 10 Zeilen (Auswahl 10, 20, 50, 100). Das Modul wählt beim Erscheinen der Tabelle den
-  eingestellten Wert in der Auswahl der Blätterleiste (`p-paginator p-select`), per Klick wie von Hand.
+  eingestellten Wert in der Auswahl der Blätterleiste (`p-paginator p-select`), per Klick wie von Hand über
+  `MPO.selectOption` (siehe 3. Gemeinsamer Code).
   Je Tabelle einmal: wer danach selbst umstellt, behält seinen Wert, bis das Portal die Seite neu aufbaut.
-- Am Live-System ausgemessen (PrimeNG mit `p-motion`), darum so gebaut:
-  bei leerer Tabelle ist die Auswahl deaktiviert (`p-disabled`), das Modul wartet darauf, dass sie bedienbar wird;
-  der Fokus wird vorher mit `preventScroll` in die Auswahl gesetzt, sonst scrollt der Browser beim Aufklappen hin;
-  die Einträge werden über `aria-controls` gesucht; geklickt wird erst nach der Einblend-Animation (300 ms, gewartet wird 400 ms), sonst
-  bleibt die Auswahl im Zustand „aufgeklappt“ hängen; danach scrollt das Portal zum Tabellenanfang, die
-  Scroll-Position wird solange festgehalten. Währenddessen ist die aufgeklappte Liste unsichtbar
-  (`html.mpo-addons-rows-busy`). Dauer etwa 0,8 s nach dem Laden der Liste.
-- Wartet, solange jemand in einem Eingabefeld tippt oder die Live-Suche (K2) die Blätterleiste ausgeblendet hat.
+- Am Live-System ausgemessen, was nur K3 betrifft: Bei leerer Tabelle ist die Auswahl deaktiviert (`p-disabled`),
+  das Modul wartet darauf, dass sie bedienbar wird. Nach dem Umstellen scrollt das Portal zum Tabellenanfang, die
+  Scroll-Position wird bis zum Ende festgehalten. Dauer etwa 0,8 s nach dem Laden der Liste.
+- Wartet, solange jemand in einem Eingabefeld tippt, die Live-Suche (K2) die Blätterleiste ausgeblendet hat oder
+  jemand die Auswahl selbst offen hat.
 - Einstellung: `courses_rows` (Auswahl: Portal-Standard, 20, 50, 100; Standard 20).
-- Zustand: fertig, getestet (behaviour mit Attrappe der Auswahl), live geprüft am 2026-11-30 (10 → 20 ohne Sprung).
+- Zustand: fertig, getestet (behaviour mit dem Nachbau der Auswahl aus `test/harness.js`), live geprüft am 2026-11-30
+  (10 → 20 ohne Sprung). Nach dem Umbau auf `MPO.selectOption` live geprüft am 2026-12-03 auf Meine Kurse (20 → 50,
+  Liste nie sichtbar, Seite bleibt stehen).
 
 ### D1 Statistik: Personalpositionen ohne Dienste ausblenden – `modules/dienste-statistik.js`
 
@@ -377,9 +377,7 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   „unbekannt“. Keine eigene Abfrage. Subtage nur im Arbeitsspeicher.
 - Sprung: Das Modul bedient das Auswahlfeld des Portals wie von Hand (aufklappen, nach der Einblend-Animation den
   Eintrag `Tag N` anklicken). Nebenwirkung: Das Portal lädt den Subtag neu, wie bei eigener Auswahl. Während das
-  Modul klickt, bleibt die Liste unsichtbar (Klasse `mpo-addons-today-busy` am `html`), bis das Portal sie entfernt
-  hat (höchstens 5 s); danach geht der Fokus zurück. Nach dem Eintrag wird nicht mehr ins Feld geklickt, weil MPO
-  dann noch kurz `aria-expanded="true"` meldet und ein Klick die Liste wieder öffnen würde.
+  Modul klickt, bleibt die Liste unsichtbar; Ablauf und Eigenheiten in `MPO.selectOption` (3. Gemeinsamer Code).
 - Nur die Tagesauswahl oben rechts (Behälter `justify-end`): Der Tab „Übersicht“ im RPT hat im Feld „Tage“ eine
   zweite Tagesauswahl, die keinen Knopf bekommt (vom Nutzer am 2026-12-03 so entschieden).
 - Einstellung: `events_today` (Checkbox, Standard an), Gruppe „Events“. Spec: Issue #8.
@@ -393,6 +391,8 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
     „Tag 65“ auf „Tag 64“, Liste danach zu und nie sichtbar.
   - Gesperrter Knopf: Unter der Maus liegt der Rahmen mit dem Tooltip (Treffertest), Deckkraft 0,6 wie gesperrte
     PrimeNG-Knöpfe, Höhe und Farbe wie die Pfeilknöpfe (RPT und MPO).
+  Nach dem Umbau auf `MPO.selectOption` am 2026-12-03 erneut live: RPT direkt geladen (Rückweg, Sprung) und MPO per
+  Navigation in der App (Mitlesen, Sprung), Liste nie sichtbar, gesperrter Knopf blasser mit Tooltip am Rahmen.
   Nicht live gesehen: Zustand „gehört nicht zum Event“ (kein passendes Event zur Hand; im Verhaltenstest geprüft),
   Subtage, die nicht um Mitternacht beginnen (im Verhaltenstest), das Aussehen als Bild und in dunkler Darstellung
   (Tab zeichnete nicht).
@@ -400,7 +400,15 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
 ## 3. Gemeinsamer Code
 
 Siehe `docs/architecture.md`, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `readAlong`,
-`store`, `settings`.
+`store`, `settings`, `selectOption`.
+
+`MPO.selectOption(sel, choose, opts)` (`core/select.js`) bedient eine PrimeNG-Auswahl des Portals unsichtbar wie von
+Hand: aufklappen, nach der Einblend-Animation den Eintrag anklicken, den `choose(options)` zurückgibt (oder nur
+lesen und wieder zuklappen), Fokus zurück. Solange ist die Liste unsichtbar (`html.mpo-addons-select-busy`), bis das
+Portal sie entfernt hat (höchstens 5 s). Ist die Auswahl von Hand offen oder läuft schon ein Lauf, startet sie
+nicht (Rückgabe `false`). Die live gefundenen Eigenheiten von PrimeNG (Fokus und Scrollen, Liste über
+`aria-controls`, Klick erst nach der Animation, kurzes Nachhängen von `aria-expanded` in MPO, spätes Ausblenden nach
+dem Nachladen) stehen im Kopf von `core/select.js`. Genutzt von K3 und E1.
 
 `MPO.readAlong(reader)` (`core/readalong.js`) ist die eine Stelle fürs Mitlesen: Es umhüllt `fetch` und
 `XMLHttpRequest` der Seite (`unsafeWindow`, in Firefox per `exportFunction`), ruft `reader(url, method)` bei jeder
@@ -521,5 +529,3 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   beim Live-Test nicht), Lauf als installiertes Userscript, ein Event, zu dem heute nicht gehört, und eines mit
   Subtagen, die nicht um Mitternacht beginnen. Hängt an PrimeNG (`p-select-label`, `aria-controls`,
   `[role=option]`, `.p-select-overlay`, `pi-chevron-left/right`) und am Text „Tag N“ im Auswahlfeld.
-- E1: Rückweg und Sprung bedienen das Auswahlfeld wie K3; die Abläufe (unsichtbar aufklappen, Eintrag nach der
-  Animation anklicken, Fokus zurück) stehen in beiden Modulen. Gemeinsame Hilfe im Kern wäre sauberer.

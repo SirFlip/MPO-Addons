@@ -84,8 +84,9 @@ tr.mpo-addons-ks-empty > td {
   color: var(--p-text-muted-color, #64748b);
 }
 
-/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */
-html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
+/* Kern (core/select.js, K3, E1): Während das Script eine Auswahl des Portals bedient, bleibt die aufgeklappte
+   Liste unsichtbar. */
+html.mpo-addons-select-busy .p-select-overlay { visibility: hidden !important; }
 
 /* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM
    (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */
@@ -274,9 +275,7 @@ html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) .p-d
 }
 
 /* E1: Knopf „Heute“ in der Tagesauswahl der Event-Seite. Klassen des Portals (p-button p-button-text) geben das
-   Aussehen der Pfeilknöpfe daneben; gesperrt nur blasser. Der Rahmen trägt den Tooltip. Während das Script den
-   Subtag wählt oder die Liste liest, bleibt die aufgeklappte Auswahl unsichtbar. */
+   Aussehen der Pfeilknöpfe daneben; gesperrt nur blasser. Der Rahmen trägt den Tooltip. */
 .mpo-addons-today { display: inline-flex; align-items: center; }
 .mpo-addons-today .mpo-addons-today-button { white-space: nowrap; }
 .mpo-addons-today .mpo-addons-today-button:disabled { pointer-events: none; }
-html.mpo-addons-today-busy .p-select-overlay { visibility: hidden !important; }

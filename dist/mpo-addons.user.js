@@ -325,6 +325,94 @@ MPO.readAlong = (function () {
 })();
 
 
+// ===== core/select.js =====
+// Kern: eine PrimeNG-Auswahl (p-select) des Portals unsichtbar bedienen, wie man es von Hand täte: aufklappen,
+// nach der Einblend-Animation einen Eintrag anklicken oder nur die Einträge lesen, wieder zuklappen.
+//
+// MPO.selectOption(sel, choose, opts) -> true, wenn gestartet; false, wenn die Auswahl gerade belegt ist (von Hand
+//   aufgeklappt oder ein anderer Lauf).
+//   choose(options) läuft nach der Animation mit den Einträgen ([role="option"]). Gibt es einen davon zurück, wird
+//   er angeklickt; sonst klappt die Auswahl wieder zu.
+//   opts.onPick()    läuft unmittelbar vor dem Klick auf den Eintrag (K3: Scroll-Position festhalten).
+//   opts.done(hit)   läuft am Ende, wenn die Liste weg und die Auswahl wieder sichtbar ist; hit = angeklickter
+//                    Eintrag oder null.
+//
+// Am Live-System ausgemessen (PrimeNG mit p-motion, K3 2026-11-30, E1 2026-12-03), darum der Ablauf:
+// - Beim Aufklappen setzt PrimeNG den Fokus in die Auswahl, der Browser scrollt dabei zu ihr hin. Liegt der Fokus
+//   schon dort (vorher selbst gesetzt, mit preventScroll), bleibt die Seite stehen. Am Ende geht er zurück.
+// - Die Einträge hängen nicht verlässlich unterhalb von p-select (im RPT nicht, in MPO schon); die Liste ist über
+//   aria-controls am Label zu finden.
+// - Ein Klick auf einen Eintrag während der Einblend-Animation (300 ms) stellt zwar um, lässt die Auswahl aber im
+//   Zustand „aufgeklappt“ zurück. Darum erst nach der Animation klicken.
+// - Nach einem Eintrag meldet MPO noch kurz aria-expanded="true": Ein Klick zum Zuklappen würde die Liste dann
+//   wieder öffnen. Darum nach einem Eintrag nicht mehr klicken.
+// - Lädt das Portal nach dem Eintrag Daten nach, blendet es die Liste erst danach aus (E1: über 1 s). Die Liste
+//   bleibt so lange unsichtbar (Klasse an <html>, Regel in css/base.css), höchstens RELEASE_MAX.
+MPO.selectOption = (function () {
+  var BUSY = 'mpo-addons-select-busy';
+  var ANIMATION_MS = 400; // Animation des Portals (300 ms) plus Reserve
+  var RELEASE_MAX = 5000;
+
+  function labelOf(sel) { return sel.querySelector('.p-select-label'); }
+  function optionsOf(sel, lab) {
+    var id = lab.getAttribute('aria-controls');
+    var list = id ? document.getElementById(id) : null;
+    var found = list ? list.querySelectorAll('[role="option"]') : [];
+    return found.length ? found : sel.querySelectorAll('[role="option"]');
+  }
+
+  return function selectOption(sel, choose, opts) {
+    opts = opts || {};
+    var lab = labelOf(sel), root = document.documentElement;
+    if (!lab || root.classList.contains(BUSY) || lab.getAttribute('aria-expanded') === 'true') return false;
+    var focused = document.activeElement, tries = 0, overlay = null;
+    function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
+    function gone() { return !(overlay && root.contains(overlay)) && !optionsOf(sel, lab).length; }
+
+    function finish(hit) {
+      if (!hit && expanded()) sel.click();
+      var waited = 0;
+      setTimeout(function release() { // erst die Ausblend-Animation, dann warten, bis die Liste weg ist
+        if (!gone() && (waited += 50) < RELEASE_MAX) { setTimeout(release, 50); return; }
+        root.classList.remove(BUSY);
+        if (document.activeElement === lab) {
+          if (focused && focused !== document.body && focused.focus && root.contains(focused)) focused.focus({ preventScroll: true });
+          else lab.blur();
+        }
+        if (opts.done) {
+          try { opts.done(hit); } catch (err) { MPO.error('selectOption()', err); }
+        }
+      }, ANIMATION_MS);
+    }
+    function pick() {
+      var hit = null;
+      try { hit = choose(optionsOf(sel, lab)) || null; } catch (err) { MPO.error('selectOption()', err); }
+      if (hit) {
+        if (opts.onPick) opts.onPick();
+        hit.click();
+      }
+      finish(hit);
+    }
+    function waitOpen() {
+      var found = optionsOf(sel, lab);
+      if (found.length) {
+        overlay = found[0].closest('.p-select-overlay') || found[0].parentNode;
+        setTimeout(pick, ANIMATION_MS);
+        return;
+      }
+      if (++tries > 60) { finish(null); return; }
+      setTimeout(waitOpen, 25);
+    }
+
+    root.classList.add(BUSY);
+    lab.focus({ preventScroll: true });
+    sel.click();
+    waitOpen();
+    return true;
+  };
+})();
+
+
 // ===== core/store.js =====
 // Persistenter Speicher: GM.getValue/setValue (Tampermonkey, Violentmonkey, Userscripts),
 // Fallback GM_getValue/GM_setValue, Fallback localStorage. Werte werden als JSON abgelegt.
@@ -580,7 +668,7 @@ MPO.settings = (function () {
 
 
 var __CSS = {
-  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n\n/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM\n   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */\n.mpo-addons-ds-hide { display: none !important; }\n\n/* D2: Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste. Rahmen, Titelleiste und Innenabstand kommen von den\n   PrimeNG-Klassen des Portals (p-panel …), hier steht nur, was der Bereich darüber hinaus braucht. */\n.mpo-addons-ko-header { cursor: pointer; }\n.mpo-addons-ko-actions {\n  display: flex;\n  align-items: center;\n  gap: .75rem;\n}\n.mpo-addons-ko-progress {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\n.mpo-addons-ko-content[hidden] { display: none !important; }\n/* so hoch wie der Inhalt von „Statistik“ im Portal, damit die Liste der Dienste sichtbar bleibt */\n.mpo-addons-ko-body {\n  max-height: 33vh;\n  overflow-y: auto;\n}\n.mpo-addons-ko-table { border-collapse: collapse; }\n.mpo-addons-ko-table th,\n.mpo-addons-ko-table td {\n  padding: .2rem 1.5rem .2rem 0;\n  text-align: left;\n  vertical-align: top;\n}\n/* D2: feste Farben der Plätze 1 bis 6 und Grau für „Weitere“. Mittlere Helligkeit, damit sie auf hellem wie auf\n   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben: nachgerechnet gegen #fff und #f1f5f9 (mindestens\n   3,2:1) und gegen #18181b und #27272a (mindestens 3,5:1). Die Klasse an Zeile bzw. Kreisstück setzt\n   --mpo-addons-ko-color; Farbquadrat, Kreisstück und Balken nehmen die Farbe von dort. */\n.mpo-addons-ko-color-1 { --mpo-addons-ko-color: #3b82f6; }   /* Blau */\n.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #c96f06; }   /* Orange */\n.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #1f9a4c; }   /* Grün */\n.mpo-addons-ko-color-4 { --mpo-addons-ko-color: #e0457b; }   /* Pink */\n.mpo-addons-ko-color-5 { --mpo-addons-ko-color: #8b5cf6; }   /* Violett */\n.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0b93a8; }   /* Türkis */\n.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #7f899b; } /* Grau */\n.mpo-addons-ko-table .mpo-addons-ko-swatch-cell { padding-right: .5rem; }\n.mpo-addons-ko-swatch {\n  display: inline-block;\n  width: .75rem;\n  height: .75rem;\n  margin-top: .3rem;\n  border-radius: 2px;\n  background: var(--mpo-addons-ko-color, #7f899b);\n}\n/* Einheiten brechen um (schmale Fenster, Handy), Zahlen nicht */\n.mpo-addons-ko-table .mpo-addons-ko-units { min-width: 8rem; white-space: normal; }\n.mpo-addons-ko-table .mpo-addons-ko-num,\n.mpo-addons-ko-table .mpo-addons-ko-numbers { white-space: nowrap; }\n/* Knöpfe in der Tabelle (Sortierung, „Weitere“) sehen aus wie Text */\n.mpo-addons-ko-sort,\n.mpo-addons-ko-flip {\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n}\n.mpo-addons-ko-sort { font-weight: inherit; }\n.mpo-addons-ko-sort-icon {\n  margin-right: .35rem;\n  font-size: .75rem;\n  visibility: hidden;\n}\n.mpo-addons-ko-sorted .mpo-addons-ko-sort-icon { visibility: visible; }\n.mpo-addons-ko-sort:hover .mpo-addons-ko-sort-icon { visibility: visible; opacity: .5; }\n.mpo-addons-ko-sorted:hover .mpo-addons-ko-sort-icon { opacity: 1; }\n.mpo-addons-ko-more { cursor: pointer; }\n.mpo-addons-ko-flip .pi { margin-right: .35rem; font-size: .75rem; }\n.mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }\n.mpo-addons-ko-table .mpo-addons-ko-num {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.mpo-addons-ko-note {\n  margin: 0;\n  color: var(--p-text-muted-color, #64748b);\n}\n/* D2: gescheiterte Abfragen und Fehlermeldung fallen auf, der Hinweis zu nicht einsehbaren Diensten bleibt leise */\n.mpo-addons-ko-failed,\n.mpo-addons-ko-error {\n  margin: 0 0 .5rem;\n  padding: .4rem .6rem;\n  border-left: 3px solid var(--p-red-500, #ef4444);\n  background: var(--p-red-50, #fef2f2);\n  color: var(--p-red-700, #b91c1c);\n}\n.mpo-addons-ko-error { margin-bottom: 0; }\n.mpo-addons-ko-failed .p-button,\n.mpo-addons-ko-error .p-button { margin-left: .5rem; }\n.mpo-addons-ko-locked { margin-top: .5rem; }\n/* D2: Umschalter „Kreis/Balken“ in der Titelleiste, nur bei aufgeklapptem Bereich */\n.mpo-addons-ko-views { display: inline-flex; gap: .25rem; }\n.mpo-addons-ko-views[hidden] { display: none !important; }\n.mpo-addons-ko-view-icon { margin-right: .35rem; }\n/* Ring rechts neben der Tabelle; reicht die Breite nicht, rutscht er darunter. Die Tabelle darf schmaler werden als\n   ihr Inhalt (Einheiten brechen um), aber nicht breiter. */\n.mpo-addons-ko-layout {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-start;\n  gap: 1rem 2rem;\n}\n.mpo-addons-ko-table-wrap {\n  flex: 1 1 24rem;\n  min-width: 0;\n  max-width: max-content;\n}\n.mpo-addons-ko-chart {\n  flex: none;\n  display: block;\n  width: 11rem;\n  height: 11rem;\n  overflow: visible;\n}\n.mpo-addons-ko-slice {\n  fill: var(--mpo-addons-ko-color, #7f899b);\n  transition: transform .15s ease, opacity .15s ease;\n}\n.mpo-addons-ko-slice.mpo-addons-ko-hot { transform: translate(var(--mpo-addons-ko-dx, 0), var(--mpo-addons-ko-dy, 0)); }\n.mpo-addons-ko-hovering .mpo-addons-ko-slice:not(.mpo-addons-ko-hot) { opacity: .35; }\n.mpo-addons-ko-chart text { fill: currentColor; }\n.mpo-addons-ko-center-main { font-size: 30px; font-weight: 700; }\n.mpo-addons-ko-center-sub { font-size: 13px; }\n.mpo-addons-ko-hovering .mpo-addons-ko-center-main { font-size: 17px; }\n.mpo-addons-ko-hovering .mpo-addons-ko-center-sub { font-size: 15px; }\n/* Ohne Variablen des Portals: mit app-dark am html werden manche davon ungültig (gesehen 2026-12-03) */\n.mpo-addons-ko-chart .mpo-addons-ko-center-sub { opacity: .7; }\n/* Hervorgehobene Zeile: leicht in ihrer Farbe hinterlegt (ohne color-mix: grau) */\n.mpo-addons-ko-table tr.mpo-addons-ko-hot > td {\n  background: rgba(128, 128, 128, .14);\n  background: color-mix(in srgb, var(--mpo-addons-ko-color) 18%, transparent);\n}\n/* Balken: die Tabelle nimmt die ganze Breite, die Balkenspalte den Rest */\n.mpo-addons-ko-table.mpo-addons-ko-wide { width: 100%; }\n.mpo-addons-ko-table .mpo-addons-ko-bar-cell { width: 40%; min-width: 6rem; padding-right: 0; }\n.mpo-addons-ko-bar {\n  display: block;\n  min-width: 2px;\n  height: .75rem;\n  margin-top: .3rem;\n  border-radius: 2px;\n  background: var(--mpo-addons-ko-color, #7f899b);\n}\n/* Handy: engere Spalten, damit Tabelle und Balken möglichst ohne waagrechtes Rollen auskommen */\n@media (max-width: 600px) {\n  .mpo-addons-ko-table th,\n  .mpo-addons-ko-table td { padding-right: .6rem; }\n  .mpo-addons-ko-table .mpo-addons-ko-units { min-width: 5rem; }\n  .mpo-addons-ko-table .mpo-addons-ko-bar-cell { min-width: 3rem; padding-right: 0; }\n}\n\n/* D3: MA-Dienste und Meine Dienste scrollen als ganze Seite (Attribut am html setzt modules/dienste-scroll.js).\n   Das Portal gibt der Liste genau die Fensterhöhe (p-table mit scrollHeight \"flex\"); aufgeklappte Bereiche im Kopf\n   lassen den Zeilen dann keinen Platz. Hier wird die Kette vom Inhaltsbereich bis zur Tabelle so hoch wie ihr\n   Inhalt, mindestens aber so hoch wie bisher (Flex-Spalte ab \"layout-content\"), und \"layout-content-wrapper\", der\n   ohnehin scrollt, scrollt die ganze Seite. Der Tabellenkopf ist beim Portal sticky und klebt dann am Fenster.\n   Meine Dienste bei Fenstern bis 990 px Breite hat keine Tabelle, sondern Karten in einem Kasten mit\n   \"overflow-scroll\", der wiederum in einem solchen Kasten mit Kopf und Bereichen steht: beide wachsen mit. */\nhtml[data-mpo-addons-dsc] .layout-content-wrapper-inside:has(app-employee-shifts, app-mpo-employee-shifts) {\n  height: auto !important;\n  min-height: 100%;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] .layout-content:has(app-employee-shifts, app-mpo-employee-shifts) {\n  display: flex !important;\n  flex-direction: column;\n  height: auto !important;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts),\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :has(p-table.p-datatable-flex-scrollable, .overflow-scroll),\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :is(p-table.p-datatable-flex-scrollable, .overflow-scroll) {\n  height: auto !important;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) .p-datatable-flex-scrollable > .p-datatable-table-container {\n  flex: none !important;\n  overflow: visible !important;\n}\n\n/* E1: Knopf „Heute“ in der Tagesauswahl der Event-Seite. Klassen des Portals (p-button p-button-text) geben das\n   Aussehen der Pfeilknöpfe daneben; gesperrt nur blasser. Der Rahmen trägt den Tooltip. Während das Script den\n   Subtag wählt oder die Liste liest, bleibt die aufgeklappte Auswahl unsichtbar. */\n.mpo-addons-today { display: inline-flex; align-items: center; }\n.mpo-addons-today .mpo-addons-today-button { white-space: nowrap; }\n.mpo-addons-today .mpo-addons-today-button:disabled { pointer-events: none; }\nhtml.mpo-addons-today-busy .p-select-overlay { visibility: hidden !important; }\n"
+  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* Kern (core/select.js, K3, E1): Während das Script eine Auswahl des Portals bedient, bleibt die aufgeklappte\n   Liste unsichtbar. */\nhtml.mpo-addons-select-busy .p-select-overlay { visibility: hidden !important; }\n\n/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM\n   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */\n.mpo-addons-ds-hide { display: none !important; }\n\n/* D2: Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste. Rahmen, Titelleiste und Innenabstand kommen von den\n   PrimeNG-Klassen des Portals (p-panel …), hier steht nur, was der Bereich darüber hinaus braucht. */\n.mpo-addons-ko-header { cursor: pointer; }\n.mpo-addons-ko-actions {\n  display: flex;\n  align-items: center;\n  gap: .75rem;\n}\n.mpo-addons-ko-progress {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\n.mpo-addons-ko-content[hidden] { display: none !important; }\n/* so hoch wie der Inhalt von „Statistik“ im Portal, damit die Liste der Dienste sichtbar bleibt */\n.mpo-addons-ko-body {\n  max-height: 33vh;\n  overflow-y: auto;\n}\n.mpo-addons-ko-table { border-collapse: collapse; }\n.mpo-addons-ko-table th,\n.mpo-addons-ko-table td {\n  padding: .2rem 1.5rem .2rem 0;\n  text-align: left;\n  vertical-align: top;\n}\n/* D2: feste Farben der Plätze 1 bis 6 und Grau für „Weitere“. Mittlere Helligkeit, damit sie auf hellem wie auf\n   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben: nachgerechnet gegen #fff und #f1f5f9 (mindestens\n   3,2:1) und gegen #18181b und #27272a (mindestens 3,5:1). Die Klasse an Zeile bzw. Kreisstück setzt\n   --mpo-addons-ko-color; Farbquadrat, Kreisstück und Balken nehmen die Farbe von dort. */\n.mpo-addons-ko-color-1 { --mpo-addons-ko-color: #3b82f6; }   /* Blau */\n.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #c96f06; }   /* Orange */\n.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #1f9a4c; }   /* Grün */\n.mpo-addons-ko-color-4 { --mpo-addons-ko-color: #e0457b; }   /* Pink */\n.mpo-addons-ko-color-5 { --mpo-addons-ko-color: #8b5cf6; }   /* Violett */\n.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0b93a8; }   /* Türkis */\n.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #7f899b; } /* Grau */\n.mpo-addons-ko-table .mpo-addons-ko-swatch-cell { padding-right: .5rem; }\n.mpo-addons-ko-swatch {\n  display: inline-block;\n  width: .75rem;\n  height: .75rem;\n  margin-top: .3rem;\n  border-radius: 2px;\n  background: var(--mpo-addons-ko-color, #7f899b);\n}\n/* Einheiten brechen um (schmale Fenster, Handy), Zahlen nicht */\n.mpo-addons-ko-table .mpo-addons-ko-units { min-width: 8rem; white-space: normal; }\n.mpo-addons-ko-table .mpo-addons-ko-num,\n.mpo-addons-ko-table .mpo-addons-ko-numbers { white-space: nowrap; }\n/* Knöpfe in der Tabelle (Sortierung, „Weitere“) sehen aus wie Text */\n.mpo-addons-ko-sort,\n.mpo-addons-ko-flip {\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n}\n.mpo-addons-ko-sort { font-weight: inherit; }\n.mpo-addons-ko-sort-icon {\n  margin-right: .35rem;\n  font-size: .75rem;\n  visibility: hidden;\n}\n.mpo-addons-ko-sorted .mpo-addons-ko-sort-icon { visibility: visible; }\n.mpo-addons-ko-sort:hover .mpo-addons-ko-sort-icon { visibility: visible; opacity: .5; }\n.mpo-addons-ko-sorted:hover .mpo-addons-ko-sort-icon { opacity: 1; }\n.mpo-addons-ko-more { cursor: pointer; }\n.mpo-addons-ko-flip .pi { margin-right: .35rem; font-size: .75rem; }\n.mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }\n.mpo-addons-ko-table .mpo-addons-ko-num {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.mpo-addons-ko-note {\n  margin: 0;\n  color: var(--p-text-muted-color, #64748b);\n}\n/* D2: gescheiterte Abfragen und Fehlermeldung fallen auf, der Hinweis zu nicht einsehbaren Diensten bleibt leise */\n.mpo-addons-ko-failed,\n.mpo-addons-ko-error {\n  margin: 0 0 .5rem;\n  padding: .4rem .6rem;\n  border-left: 3px solid var(--p-red-500, #ef4444);\n  background: var(--p-red-50, #fef2f2);\n  color: var(--p-red-700, #b91c1c);\n}\n.mpo-addons-ko-error { margin-bottom: 0; }\n.mpo-addons-ko-failed .p-button,\n.mpo-addons-ko-error .p-button { margin-left: .5rem; }\n.mpo-addons-ko-locked { margin-top: .5rem; }\n/* D2: Umschalter „Kreis/Balken“ in der Titelleiste, nur bei aufgeklapptem Bereich */\n.mpo-addons-ko-views { display: inline-flex; gap: .25rem; }\n.mpo-addons-ko-views[hidden] { display: none !important; }\n.mpo-addons-ko-view-icon { margin-right: .35rem; }\n/* Ring rechts neben der Tabelle; reicht die Breite nicht, rutscht er darunter. Die Tabelle darf schmaler werden als\n   ihr Inhalt (Einheiten brechen um), aber nicht breiter. */\n.mpo-addons-ko-layout {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-start;\n  gap: 1rem 2rem;\n}\n.mpo-addons-ko-table-wrap {\n  flex: 1 1 24rem;\n  min-width: 0;\n  max-width: max-content;\n}\n.mpo-addons-ko-chart {\n  flex: none;\n  display: block;\n  width: 11rem;\n  height: 11rem;\n  overflow: visible;\n}\n.mpo-addons-ko-slice {\n  fill: var(--mpo-addons-ko-color, #7f899b);\n  transition: transform .15s ease, opacity .15s ease;\n}\n.mpo-addons-ko-slice.mpo-addons-ko-hot { transform: translate(var(--mpo-addons-ko-dx, 0), var(--mpo-addons-ko-dy, 0)); }\n.mpo-addons-ko-hovering .mpo-addons-ko-slice:not(.mpo-addons-ko-hot) { opacity: .35; }\n.mpo-addons-ko-chart text { fill: currentColor; }\n.mpo-addons-ko-center-main { font-size: 30px; font-weight: 700; }\n.mpo-addons-ko-center-sub { font-size: 13px; }\n.mpo-addons-ko-hovering .mpo-addons-ko-center-main { font-size: 17px; }\n.mpo-addons-ko-hovering .mpo-addons-ko-center-sub { font-size: 15px; }\n/* Ohne Variablen des Portals: mit app-dark am html werden manche davon ungültig (gesehen 2026-12-03) */\n.mpo-addons-ko-chart .mpo-addons-ko-center-sub { opacity: .7; }\n/* Hervorgehobene Zeile: leicht in ihrer Farbe hinterlegt (ohne color-mix: grau) */\n.mpo-addons-ko-table tr.mpo-addons-ko-hot > td {\n  background: rgba(128, 128, 128, .14);\n  background: color-mix(in srgb, var(--mpo-addons-ko-color) 18%, transparent);\n}\n/* Balken: die Tabelle nimmt die ganze Breite, die Balkenspalte den Rest */\n.mpo-addons-ko-table.mpo-addons-ko-wide { width: 100%; }\n.mpo-addons-ko-table .mpo-addons-ko-bar-cell { width: 40%; min-width: 6rem; padding-right: 0; }\n.mpo-addons-ko-bar {\n  display: block;\n  min-width: 2px;\n  height: .75rem;\n  margin-top: .3rem;\n  border-radius: 2px;\n  background: var(--mpo-addons-ko-color, #7f899b);\n}\n/* Handy: engere Spalten, damit Tabelle und Balken möglichst ohne waagrechtes Rollen auskommen */\n@media (max-width: 600px) {\n  .mpo-addons-ko-table th,\n  .mpo-addons-ko-table td { padding-right: .6rem; }\n  .mpo-addons-ko-table .mpo-addons-ko-units { min-width: 5rem; }\n  .mpo-addons-ko-table .mpo-addons-ko-bar-cell { min-width: 3rem; padding-right: 0; }\n}\n\n/* D3: MA-Dienste und Meine Dienste scrollen als ganze Seite (Attribut am html setzt modules/dienste-scroll.js).\n   Das Portal gibt der Liste genau die Fensterhöhe (p-table mit scrollHeight \"flex\"); aufgeklappte Bereiche im Kopf\n   lassen den Zeilen dann keinen Platz. Hier wird die Kette vom Inhaltsbereich bis zur Tabelle so hoch wie ihr\n   Inhalt, mindestens aber so hoch wie bisher (Flex-Spalte ab \"layout-content\"), und \"layout-content-wrapper\", der\n   ohnehin scrollt, scrollt die ganze Seite. Der Tabellenkopf ist beim Portal sticky und klebt dann am Fenster.\n   Meine Dienste bei Fenstern bis 990 px Breite hat keine Tabelle, sondern Karten in einem Kasten mit\n   \"overflow-scroll\", der wiederum in einem solchen Kasten mit Kopf und Bereichen steht: beide wachsen mit. */\nhtml[data-mpo-addons-dsc] .layout-content-wrapper-inside:has(app-employee-shifts, app-mpo-employee-shifts) {\n  height: auto !important;\n  min-height: 100%;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] .layout-content:has(app-employee-shifts, app-mpo-employee-shifts) {\n  display: flex !important;\n  flex-direction: column;\n  height: auto !important;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts),\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :has(p-table.p-datatable-flex-scrollable, .overflow-scroll),\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :is(p-table.p-datatable-flex-scrollable, .overflow-scroll) {\n  height: auto !important;\n  overflow: visible !important;\n}\nhtml[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) .p-datatable-flex-scrollable > .p-datatable-table-container {\n  flex: none !important;\n  overflow: visible !important;\n}\n\n/* E1: Knopf „Heute“ in der Tagesauswahl der Event-Seite. Klassen des Portals (p-button p-button-text) geben das\n   Aussehen der Pfeilknöpfe daneben; gesperrt nur blasser. Der Rahmen trägt den Tooltip. */\n.mpo-addons-today { display: inline-flex; align-items: center; }\n.mpo-addons-today .mpo-addons-today-button { white-space: nowrap; }\n.mpo-addons-today .mpo-addons-today-button:disabled { pointer-events: none; }\n"
 };
 
 var __LIBS = {};
@@ -1029,32 +1117,18 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
 __SCRIPTS["modules/kurs-zeilen.js"] = function () {
 // Modul K3: Zeilen pro Seite in der Kursliste („Kurse suchen“, „Meine Kurse“).
 // Das Portal beginnt immer mit 10 Zeilen und bietet 10, 20, 50, 100 an. Das Modul wählt beim Erscheinen der
-// Tabelle den eingestellten Wert in der Auswahl der Blätterleiste (p-paginator p-select), so wie man es von
-// Hand täte: aufklappen, Eintrag anklicken. Je Tabelle einmal; wer danach selbst umstellt, behält seinen Wert.
+// Tabelle den eingestellten Wert in der Auswahl der Blätterleiste (p-paginator p-select) über MPO.selectOption
+// (core/select.js), so wie man es von Hand täte. Je Tabelle einmal; wer danach selbst umstellt, behält seinen Wert.
 // Einstellung courses_rows in core/fields.js ("0" = Portal-Standard, nichts tun).
 //
-// Am Live-System (PrimeNG mit p-motion, 2026-11-30) ausgemessen, darum die Reihenfolge unten:
+// Am Live-System (2026-11-30) ausgemessen, was nur K3 betrifft:
 // - Bei leerer Tabelle ist die Auswahl deaktiviert (Klasse p-disabled) und nimmt keinen Klick an.
-// - Beim Aufklappen setzt PrimeNG den Fokus in die Auswahl, der Browser scrollt dabei zu ihr hin. Liegt der Fokus
-//   schon dort (vorher selbst gesetzt, mit preventScroll), bleibt die Seite stehen.
-// - Die Einträge hängen nicht verlässlich unterhalb von p-select; die Liste ist über aria-controls zu finden.
 // - Nach dem Umstellen scrollt das Portal zum Tabellenanfang; beim Laden der Seite soll sie aber oben bleiben.
-// - Ein Klick auf einen Eintrag während der Einblend-Animation (300 ms) stellt zwar um, lässt die Auswahl aber
-//   im Zustand „aufgeklappt“ zurück. Darum erst nach der Animation klicken.
 (function () {
   var PATH_RE = /^\/mpo\/training\/(courses|mycourses)\/?$/i;
-  var BUSY = 'mpo-addons-rows-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
-  var ANIMATION_MS = 400; // Wartezeit: Animation des Portals (300 ms) plus Reserve
-
   function label(sel) {
     var l = sel.querySelector('.p-select-label');
     return l ? l.textContent.trim() : '';
-  }
-  function options(sel, lab) {
-    var id = lab.getAttribute('aria-controls');
-    var list = id ? document.getElementById(id) : null;
-    var found = list ? list.querySelectorAll('[role="option"]') : [];
-    return found.length ? found : sel.querySelectorAll('[role="option"]');
   }
 
   // Merkt die Scroll-Positionen über der Auswahl. hold() setzt sie bei jedem Scrollen zurück, bis release() kommt.
@@ -1094,43 +1168,23 @@ __SCRIPTS["modules/kurs-zeilen.js"] = function () {
   }
 
   function setRows(sel, rows) {
-    var lab = sel.querySelector('.p-select-label');
-    if (!lab || label(sel) === rows || !document.documentElement.contains(sel)) return;
-    if (inTheWay(sel)) { setTimeout(function () { setRows(sel, rows); }, 500); return; }
+    if (label(sel) === rows || !document.documentElement.contains(sel)) return;
+    function retry() { setTimeout(function () { setRows(sel, rows); }, 500); }
+    if (inTheWay(sel)) { retry(); return; }
 
-    var root = document.documentElement;
-    var focused = document.activeElement;
     var scroll = scrollKeeper(sel);
-    var tries = 0;
-    function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
-    function finish(ok) {
-      setTimeout(function () { // Ausblend-Animation abwarten, dann Fokus zurückgeben
-        scroll.release();
-        root.classList.remove(BUSY);
-        if (document.activeElement === lab) {
-          if (focused && focused !== document.body && focused.focus && root.contains(focused)) focused.focus({ preventScroll: true });
-          else lab.blur();
-        }
-      }, ANIMATION_MS);
-      if (!ok) MPO.warn('Zeilen pro Seite: Eintrag ' + rows + ' nicht gefunden, Portal-Standard bleibt');
-    }
-    function pick() {
+    var started = MPO.selectOption(sel, function (options) {
       var hit = null;
-      Array.prototype.forEach.call(options(sel, lab), function (o) { if (o.textContent.trim() === rows) hit = o; });
-      scroll.hold(); // nach dem Umstellen holt das Portal den Tabellenanfang ins Bild: Seite soll stehen bleiben
-      if (hit) hit.click();
-      else if (expanded()) sel.click(); // der Wert fehlt: wieder zuklappen
-      finish(!!hit);
-    }
-    function waitOpen() {
-      if (options(sel, lab).length) { setTimeout(pick, ANIMATION_MS); return; }
-      if (++tries > 60) { pick(); return; }
-      setTimeout(waitOpen, 25);
-    }
-    root.classList.add(BUSY);
-    lab.focus({ preventScroll: true });
-    if (!expanded()) sel.click();
-    waitOpen();
+      Array.prototype.forEach.call(options, function (o) { if (o.textContent.trim() === rows) hit = o; });
+      return hit;
+    }, {
+      onPick: scroll.hold, // nach dem Umstellen holt das Portal den Tabellenanfang ins Bild: Seite soll stehen bleiben
+      done: function (hit) {
+        scroll.release();
+        if (!hit) MPO.warn('Zeilen pro Seite: Eintrag ' + rows + ' nicht gefunden, Portal-Standard bleibt');
+      }
+    });
+    if (!started) retry(); // jemand hat die Auswahl gerade selbst offen
   }
 
   MPO.settings.get('courses_rows').then(function (rows) {
@@ -2033,15 +2087,15 @@ __SCRIPTS["modules/events-heute.js"] = function () {
 // GET /rpt/api/event/{id}?personnelCapacityOnly=true über fetch. Das Modul liest sie mit und startet darum auf allen
 // Seiten von MPO und RPT. Fehlt die Antwort (Seite direkt geladen und das Portal war schneller), liest das Modul
 // einmal die Liste im Auswahlfeld („Tag N - Wt TT.MM.JJJJ“); dann gilt das Kalenderdatum als Näherung.
-// Der Sprung bedient das Auswahlfeld des Portals wie von Hand: aufklappen, Eintrag anklicken. Das Portal lädt dabei
-// den Subtag neu, wie bei eigener Auswahl; geschrieben wird nichts.
+// Sprung und Rückweg bedienen das Auswahlfeld des Portals über MPO.selectOption (core/select.js) wie von Hand:
+// aufklappen, Eintrag anklicken bzw. nur lesen. Das Portal lädt dabei den Subtag neu, wie bei eigener Auswahl;
+// geschrieben wird nichts.
 //
 // Am Live-System angesehen (2026-12-03):
 // - Tagesauswahl: p-button (pi-chevron-left), p-select, p-button (pi-chevron-right) als Geschwister, in beiden
 //   Teilen gleich und auf allen Tabs der Event-Seite im RPT. Die Pfeilknöpfe sind p-button-text p-button-icon-only.
 // - Das Auswahlfeld rendert beim Aufklappen alle Subtage auf einmal (92 bei einem Quartal), die Liste hängt über
-//   aria-controls am Label. Escape oder ein zweiter Klick klappt zu. Nach einem Eintrag lädt das Portal den Subtag
-//   und blendet die Liste erst danach aus (über 1 s); im RPT hängt die Liste nicht im p-select.
+//   aria-controls am Label. Was dabei für jede Auswahl des Portals gilt, steht in core/select.js.
 // - Der Tab „Übersicht“ im RPT hat im Feld „Tage“ eine zweite Tagesauswahl (Behälter nicht rechtsbündig); dort
 //   kommt kein Knopf hin.
 // - Ausgewählter Subtag: Im RPT zieht dayId in der Adresse mit, in MPO bleibt day nach einer Auswahl über die Liste
@@ -2050,10 +2104,7 @@ __SCRIPTS["modules/events-heute.js"] = function () {
   var PAGE_RE = /^\/(?:rpt\/planning\/event\/detail|mpo\/rpt\/mpoevent)\/([0-9a-f-]{36})(?:\/|$)/i;
   var EVENT_RE = /(?:^|\/)api\/event\/([0-9a-f-]{36})\/?(?:[?#]|$)/i;
   var CLS = 'mpo-addons-today';
-  var BUSY = 'mpo-addons-today-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
   var MINUTE = 60000;
-  var ANIMATION_MS = 400; // Einblend-Animation des Portals (300 ms) plus Reserve; davor nimmt ein Eintrag den Klick schlecht an
-  var RELEASE_MAX = 5000; // so lange höchstens bleibt die Liste nach dem Zuklappen unsichtbar
   var LIST_WAIT = 2000;   // so lange darf das Portal nach dem Erscheinen der Tagesauswahl das Event noch liefern
   var TIPS = {
     go: 'Zum heutigen Subtag springen',
@@ -2109,58 +2160,6 @@ __SCRIPTS["modules/events-heute.js"] = function () {
   }
 
   function labelOf(sel) { return sel.querySelector('.p-select-label'); }
-  function optionsOf(sel) {
-    var lab = labelOf(sel), id = lab && lab.getAttribute('aria-controls');
-    var list = id ? document.getElementById(id) : null;
-    var found = list ? list.querySelectorAll('[role="option"]') : [];
-    return found.length ? found : sel.querySelectorAll('[role="option"]');
-  }
-
-  // Auswahlfeld unsichtbar aufklappen, cb(options) nach der Animation; danach zuklappen, sofern cb nicht selbst
-  // einen Eintrag angeklickt hat (Rückgabe von cb: true). Rückgabe false: nicht gestartet. Nach dem Eintrag meldet MPO noch kurz aria-expanded="true": ein
-  // Klick zum Zuklappen würde die Liste dann wieder öffnen (live 2026-12-03).
-  function withOptions(sel, cb) {
-    var lab = labelOf(sel), root = document.documentElement;
-    // Hat jemand die Liste selbst offen, nicht dazwischenfunken.
-    if (!lab || root.classList.contains(BUSY) || lab.getAttribute('aria-expanded') === 'true') return false;
-    var focused = document.activeElement, tries = 0, overlay = null;
-    function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
-    // Das Overlay hängt im RPT nicht im p-select (in MPO schon): beim Aufklappen merken, dann auf sein Ende warten.
-    function gone() { return !(overlay && root.contains(overlay)) && !optionsOf(sel).length; }
-    function done(picked) {
-      if (!picked && expanded()) sel.click();
-      var waited = 0;
-      // Nach einem Eintrag lädt das Portal den Subtag und blendet die Liste erst danach aus (live über 1 s): so
-      // lange unsichtbar halten, höchstens RELEASE_MAX.
-      (function release() {
-        if (!gone() && (waited += 50) < RELEASE_MAX) { setTimeout(release, 50); return; }
-        root.classList.remove(BUSY);
-        if (document.activeElement === lab) {
-          if (focused && focused !== document.body && focused.focus && root.contains(focused)) focused.focus({ preventScroll: true });
-          else lab.blur();
-        }
-      })();
-    }
-    function wait() {
-      var opts = optionsOf(sel);
-      if (opts.length) {
-        overlay = opts[0].closest('.p-select-overlay') || opts[0].parentNode;
-        setTimeout(function () {
-          var picked = false;
-          try { picked = cb(optionsOf(sel)) === true; } catch (err) { MPO.error('E1', err); }
-          done(picked);
-        }, ANIMATION_MS);
-        return;
-      }
-      if (++tries > 60) { done(); return; }
-      setTimeout(wait, 25);
-    }
-    root.classList.add(BUSY);
-    lab.focus({ preventScroll: true }); // sonst scrollt der Browser beim Aufklappen zur Auswahl
-    if (!expanded()) sel.click();
-    wait();
-    return true;
-  }
 
   function attach(sel) {
     var left = sel.previousElementSibling, right = sel.nextElementSibling;
@@ -2194,12 +2193,13 @@ __SCRIPTS["modules/events-heute.js"] = function () {
       listTried[id] = true;
       setTimeout(function () {
         if (eventId() !== id || daysByEvent[id] || !document.documentElement.contains(sel)) { delete listTried[id]; return; }
-        var started = withOptions(sel, function (opts) {
+        var started = MPO.selectOption(sel, function (opts) {
           var days = [];
           Array.prototype.forEach.call(opts, function (o) { var d = dayFromText(o.textContent); if (d) days.push(d); });
           if (!daysByEvent[id]) learn(id, days);
+          return null; // nur lesen, wieder zuklappen
         });
-        if (started === false) readListLater(id);
+        if (!started) readListLater(id);
       }, LIST_WAIT);
     }
     function stop() {
@@ -2214,12 +2214,11 @@ __SCRIPTS["modules/events-heute.js"] = function () {
       update();
       if (target === null) return;
       var want = target;
-      withOptions(sel, function (opts) {
+      MPO.selectOption(sel, function (opts) {
         var hit = null;
         Array.prototype.forEach.call(opts, function (o) { if (!hit && position(o.textContent) === want) hit = o; });
-        if (hit) { hit.click(); return true; }
-        MPO.warn('E1: Subtag ' + want + ' nicht im Auswahlfeld gefunden');
-        return false;
+        if (!hit) MPO.warn('E1: Subtag ' + want + ' nicht im Auswahlfeld gefunden');
+        return hit;
       });
     });
 

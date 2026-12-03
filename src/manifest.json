@@ -8,6 +8,7 @@
   "core": [
     "core/util.js",
     "core/readalong.js",
+    "core/select.js",
     "core/store.js",
     "core/settings.js",
     "core/fields.js"

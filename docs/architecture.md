@@ -8,7 +8,8 @@ Nachschlagen vor einem neuen Modul und vor Änderungen an `src/core/`. Nach Änd
 
 1. `__VERSION`, `__RES` (Bilder aus `src/img/` als data-URIs).
 2. **Kern** (`manifest.core`, immer im Scope): `core/util.js` legt das `MPO`-Objekt an, `core/readalong.js`,
-   `core/store.js` und `core/settings.js` hängen `MPO.readAlong`, `MPO.store` und `MPO.settings` daran,
+   `core/select.js`, `core/store.js` und `core/settings.js` hängen `MPO.readAlong`, `MPO.selectOption`, `MPO.store`
+   und `MPO.settings` daran,
    `core/fields.js` meldet alle Einstellungsfelder an.
 3. `__CSS`: CSS-Dateien aus `src/css/` eingebettet (`url(...)` auf Bilder wird inline ersetzt).
 4. `__LIBS`: Fremdbibliotheken aus `src/lib/` je in eine Funktion gewickelt, laufen erst, wenn eine Regel sie
@@ -33,6 +34,11 @@ Was Module benutzen (`src/core/`):
 - `MPO.readAlong(reader)`: Mitlesen. `reader(url, method)` läuft bei jeder Abfrage der Seite (`fetch` in MPO,
   `XMLHttpRequest` im RPT); gibt er eine Funktion zurück, bekommt die genau einmal die Antwort als JSON-Kopie oder
   `null`. Rückgabe beendet das Mitlesen.
+- `MPO.selectOption(sel, choose, opts)`: PrimeNG-Auswahl (`p-select`) des Portals unsichtbar bedienen: aufklappen,
+  `choose(options)` gibt den Eintrag zum Anklicken zurück (oder nichts: nur lesen, wieder zuklappen); `opts.onPick`,
+  `opts.done(hit)`. Rückgabe `false`, wenn die Auswahl von Hand offen ist oder ein Lauf schon läuft. Die live
+  gefundenen Eigenheiten von PrimeNG stehen im Kopf von `core/select.js`; im Test spielt `fakeSelect` aus
+  `test/harness.js` die Auswahl samt diesen Eigenheiten nach.
 - `MPO.store.get(key, def)/set/remove`: GM.getValue/setValue, Fallback GM_*, Fallback localStorage. Werte als JSON.
 - `MPO.settings`: Felder stehen zentral in `core/fields.js` (`{key, type, def, group, label, hint, options}`), damit
   der Dialog auf jeder Seite vollständig ist. Module lesen mit `get(key)` oder `getAll()`; `set`, `open()`/`close()`.
@@ -53,7 +59,7 @@ schneller war, braucht es einen Rückweg (K2: Ersatzmodus, D2: „Daten neu lade
 Datei in `src/modules/`, Regel in `manifest.entries` (Match-Pattern + Script), Einstellungen in `core/fields.js`,
 Abschnitt in `FUNKTIONEN.md`, Fixture + Fall in `test/smoke.js` und nach Möglichkeit ein Verhaltenstest:
 `test/behaviour/<id>-<modul>.js`, eingetragen in `PARTS` in `test/behaviour.js`. Jeder Testteil beginnt mit leerem
-Speicher und bekommt `load`, `store`, `wait`, `okJson`, `pages`, `t` aus `test/harness.js`.
+Speicher und bekommt `load`, `store`, `wait`, `okJson`, `pages`, `t`, `fakeSelect` aus `test/harness.js`.
 
 Muster:
 
@@ -62,7 +68,9 @@ Muster:
 - `modules/mpo-menu.js`: in ein Angular-Menü einhängen.
 - `modules/landing.js`: serverseitige Seite, einmaliges Einfügen.
 - `modules/kurs-suche.js`: Antwort einer Portal-Abfrage mitlesen statt selbst abfragen.
-- `modules/kurs-zeilen.js`: PrimeNG-Auswahl per Klick bedienen.
+- `modules/kurs-zeilen.js`: PrimeNG-Auswahl über `MPO.selectOption` bedienen, mit festgehaltener Scroll-Position.
+- `modules/events-heute.js`: Knopf neben einem Bedienelement des Portals, Zustand nach Uhrzeit, Mitlesen mit Rückweg
+  über `MPO.selectOption`.
 - `modules/dienste-statistik.js`: Zeilen des Portals per Klasse ausblenden, Beobachter je Tabelle.
 - `modules/dienste-scroll.js`: nur ein Attribut am `html`, die Wirkung steht in `css/base.css`.
 - `modules/dienste-kollegen.js`: eigener Bereich neben denen des Portals, Mitlesen im RPT, gedrosselte eigene Abfragen.
