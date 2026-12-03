@@ -32,7 +32,7 @@ NAME = "mpo-addons"
 
 # Versionsnummer des Userscripts. Bei jedem Release hochzählen, sonst erkennen
 # Tampermonkey/Userscripts kein Update.
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 REPO = "SirFlip/MPO-Addons"
 HOSTS = r"portal\.wrk\.at"
