@@ -116,6 +116,50 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
   text-align: left;
   vertical-align: top;
 }
+/* D2: feste Farben der Plätze 1 bis 6 und Grau für „Weitere“. Mittlere Helligkeit, damit sie auf hellem wie auf
+   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben (gegen #fff und #18181b nachgerechnet). Die Klasse an
+   der Zeile setzt --mpo-addons-ko-color; Farbquadrat (und später das Diagramm) nehmen die Farbe von dort. */
+.mpo-addons-ko-color-1 { --mpo-addons-ko-color: #3b82f6; }   /* Blau */
+.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #d97706; }   /* Orange */
+.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #22a050; }   /* Grün */
+.mpo-addons-ko-color-4 { --mpo-addons-ko-color: #e0457b; }   /* Pink */
+.mpo-addons-ko-color-5 { --mpo-addons-ko-color: #8b5cf6; }   /* Violett */
+.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0e9fb5; }   /* Türkis */
+.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #8a94a6; } /* Grau */
+.mpo-addons-ko-table .mpo-addons-ko-swatch-cell { padding-right: .5rem; }
+.mpo-addons-ko-swatch {
+  display: inline-block;
+  width: .75rem;
+  height: .75rem;
+  margin-top: .3rem;
+  border-radius: 2px;
+  background: var(--mpo-addons-ko-color, #8a94a6);
+}
+/* Einheiten brechen um (schmale Fenster, Handy), Zahlen nicht */
+.mpo-addons-ko-table .mpo-addons-ko-units { min-width: 8rem; white-space: normal; }
+.mpo-addons-ko-table .mpo-addons-ko-num,
+.mpo-addons-ko-table .mpo-addons-ko-numbers { white-space: nowrap; }
+/* Knöpfe in der Tabelle (Sortierung, „Weitere“) sehen aus wie Text */
+.mpo-addons-ko-sort,
+.mpo-addons-ko-flip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mpo-addons-ko-sort { font-weight: inherit; }
+.mpo-addons-ko-sort-icon {
+  margin-right: .35rem;
+  font-size: .75rem;
+  visibility: hidden;
+}
+.mpo-addons-ko-sorted .mpo-addons-ko-sort-icon { visibility: visible; }
+.mpo-addons-ko-sort:hover .mpo-addons-ko-sort-icon { visibility: visible; opacity: .5; }
+.mpo-addons-ko-sorted:hover .mpo-addons-ko-sort-icon { opacity: 1; }
+.mpo-addons-ko-more { cursor: pointer; }
+.mpo-addons-ko-flip .pi { margin-right: .35rem; font-size: .75rem; }
 .mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }
 .mpo-addons-ko-table .mpo-addons-ko-num {
   text-align: right;

@@ -47,6 +47,16 @@
     return hint ? 'Hinweis „' + hint.slice(0, 40) + '“' : all('.mpo-addons-ko-table tbody tr', ko).length + ' Zeilen';
   }
 
+  // Eine Zeile von „Kolleg*innen“ ohne Namen, DNr. und Namen der Einheiten
+  function koRow(tr) {
+    var color = (/mpo-addons-ko-color-(\w+)/.exec(tr.className) || [])[1] || '?';
+    var cell = function (c) { return text(tr.querySelector('.mpo-addons-ko-' + c)); };
+    if (tr.classList.contains('mpo-addons-ko-more')) return color + ' Weitere ' + cell('name').replace(/\D/g, '') + ' | ' + cell('shifts') + ' | ' + cell('hours');
+    var counts = (cell('units').match(/\((\d+)\)/g) || []).map(function (n) { return +n.replace(/\D/g, ''); });
+    var sum = counts.reduce(function (a, b) { return a + b; }, 0);
+    return color + ' | ' + cell('shifts') + ' | ' + cell('hours') + ' | E' + counts.join('+') + (sum === +cell('shifts') ? '=' : '!');
+  }
+
   var live = {
     mask: mask,
     wait: wait,
@@ -128,10 +138,18 @@
         'Berechnen ' + (ko.querySelector('.mpo-addons-ko-run').disabled ? 'gesperrt' : 'bedienbar'),
         'Fortschritt „' + text(ko.querySelector('.mpo-addons-ko-progress')) + '“',
         'Hinweis „' + text(ko.querySelector('.mpo-addons-ko-note')) + '“',
-        rows.length + ' Zeilen' + (rows.length ? ': ' + rows.map(function (tr) {
-          return slice.call(tr.children).map(function (td, i) { return i < 2 ? mask(text(td)) : text(td); }).join(' | ');
-        }).join(' ; ') : '')
+        rows.length + ' Zeilen' + (rows.length ? ': ' + rows.map(koRow).join(' ; ') : '')
       ].join(', ');
+    },
+    // Je Zeile der Tabelle nur Struktur und Zahlen: Farbe (1–6, rest), Dienste, Stunden, Zahl der Einheiten und deren
+    // Anzahlen, und ob sie zusammen „Dienste“ ergeben (=, sonst !); dazu „Weitere“ und die Sortierung
+    koCheck: function () {
+      var ko = document.querySelector('#mpo-addons-ko');
+      if (!ko || !ko.querySelector('.mpo-addons-ko-table')) return 'keine Tabelle';
+      var sorted = all('.mpo-addons-ko-table thead th[aria-sort=descending]', ko).map(text).join('');
+      var flip = ko.querySelector('.mpo-addons-ko-flip');
+      return 'sortiert ' + sorted + ', Weitere ' + (flip ? flip.getAttribute('aria-expanded') : '-') + ': ' +
+        all('.mpo-addons-ko-table tbody tr', ko).map(koRow).join(' ; ');
     },
 
     // ---- Code und große Antworten aus dem Tab holen (test/live/serve.py legt sie in test/live/portal-src/ ab) ----

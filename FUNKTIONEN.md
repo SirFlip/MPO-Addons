@@ -164,8 +164,8 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 ### D2 Bereich „Kolleg*innen“ – `modules/dienste-kollegen.js`
 
 Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Tickets #3 (einfache Übersicht), #4 (Filter des
-Portals, Selbstprüfung) und #5 (Abbrechen, Fehler, nicht einsehbare Dienste). Noch nicht dabei: die häufigsten sechs
-mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis und Balken (#7).
+Portals, Selbstprüfung), #5 (Abbrechen, Fehler, nicht einsehbare Dienste) und #6 (die häufigsten sechs mit
+„Weitere“, Sortierung, Spalte „Einheiten“). Noch nicht dabei: Kreis und Balken (#7).
 
 - „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) bekommen nach „Filter für Personalposition“ und „Statistik“ einen
   dritten aufklappbaren Bereich „Kolleg*innen einblenden/ausblenden“, zunächst zugeklappt. In der Titelleiste steht
@@ -201,9 +201,28 @@ mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis 
   Aufbau der Ansicht selbst ab (live gesehen), das RPT nur beim Start der App, also meist bevor das Script mitliest.
   Liegen sie beim Klick auf „Berechnen“ nicht vor, fragt das Modul sie einmal je Seitenladen selbst ab (nur lesend;
   „Die Rechte werden geladen …“). Scheitert das, gelten alle Dienstpläne als nicht einsehbar.
-- Danach steht eine Tabelle da: Name („Nachname, Vorname“, wie das Portal schreibt), DNr., Dienste (gemeinsame
-  Dienste), Stunden (gemeinsame Stunden, zwei Nachkommastellen, Komma). Sortiert nach Diensten, bei Gleichstand nach
-  Stunden. Der Inhalt ist höchstens 33vh hoch (wie „Statistik“) und rollt darüber.
+- Danach steht eine Tabelle da: Farbquadrat, Name („Nachname, Vorname“, wie das Portal schreibt), DNr., Einheiten,
+  Dienste (gemeinsame Dienste), Stunden (gemeinsame Stunden, zwei Nachkommastellen, Komma, Punkt als
+  Tausendertrennzeichen wie in der Statistik des Portals). Der Inhalt ist höchstens 33vh hoch (wie „Statistik“) und
+  rollt darüber.
+- Die häufigsten sechs: Zunächst stehen nur die ersten sechs Kolleg*innen da, jede mit eigener Farbe (Plätze 1 bis 6).
+  Bei mehr als sechs folgt die Zeile „Weitere (n)“ mit grauem Quadrat und den Summen von Diensten und Stunden der
+  übrigen; DNr. und Einheiten bleiben dort leer. Ein Klick auf die Zeile klappt die übrigen darunter aus (in der
+  Sortierung, alle mit grauem Quadrat) und wieder ein. Bei sechs oder weniger gibt es keine Zeile „Weitere“.
+  Ausgeklappt bleibt ausgeklappt, solange die Seite nicht neu geladen wird, auch wenn das Portal neu zeichnet.
+- Sortierung: nach gemeinsamen Diensten, bei Gleichstand nach Stunden; ein Klick auf die Spaltenüberschrift
+  „Stunden“ sortiert nach Stunden, bei Gleichstand nach Diensten, ein Klick auf „Dienste“ wieder zurück (danach
+  jeweils nach Name). Die Spalte, nach der sortiert ist, trägt ein Sortiersymbol (`aria-sort`). Die Farben richten
+  sich nach dem Platz in der aktuellen Sortierung. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
+  (`duties_colleagues_sort`, `shifts` oder `hours`; kein Eintrag im Einstellungsdialog).
+- Einheiten: je Kolleg*in die Einheiten der gemeinsamen Dienste mit Anzahl, etwa „RTW (9), KTW (2)“, nach Häufigkeit
+  und bei Gleichstand nach Name. Name der Einheit ist der, den die Spalte „Einheit“ des Portals zeigt
+  (`baseNormUnit.name` der Eltern-Einheit); Einheiten mit gleichem Namen zählen zusammen. Die Anzahlen ergeben je
+  Kolleg*in die Zahl in „Dienste“. Lange Listen brechen um (Name und Anzahl bleiben zusammen), die übrigen Spalten nicht.
+- Farben: fest, in `css/base.css` als Klassen `mpo-addons-ko-color-1` bis `-6` und `-rest` (Grau), die
+  `--mpo-addons-ko-color` setzen; die Klasse hängt an der Tabellenzeile, das Farbquadrat nimmt die Farbe von dort.
+  Blau, Orange, Grün, Pink, Violett, Türkis, Grau, alle mit mindestens 3:1 Kontrast gegen Weiß und gegen
+  `#18181b` (helle und dunkle Darstellung).
 - Rechnung: Grundlage ist eine Zeile der Portal-Tabelle, also eine Personalposition eines Dienstes, mit ihrer
   Eltern-Einheit (`parentId`). Je Zeile zählt, wer in derselben Einheit eingeteilt ist und dessen Einteilung
   (`shiftAssignment.shiftStartTime` bis `shiftEndTime`) sich mit der eigenen überschneidet; die Überschneidung sind
@@ -251,8 +270,8 @@ mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis 
 - Datenquellen, nur lesend:
   Dienste und Eltern-Einheiten liest das Modul mit (`MPO.readAlong`): `GET …/api/shift/self?from&to` (Meine Dienste,
   über `fetch`) bzw. `GET …/api/shift/employee/{id}?from&to` (MA-Dienste, über `XMLHttpRequest`) und
-  `POST …/api/normunitofevent/ids`. Aus den Eltern-Einheiten kommt der Wert für den Filter „Normeinheit“ (später auch
-  die Spalte „Einheiten“, #6). Ebenso mitgelesen: `POST …/api/eventday/ids/invisible` (Meine Dienste) und
+  `POST …/api/normunitofevent/ids`. Aus den Eltern-Einheiten kommen der Wert für den Filter „Normeinheit“ und die
+  Namen in der Spalte „Einheiten“. Ebenso mitgelesen: `POST …/api/eventday/ids/invisible` (Meine Dienste) und
   `GET /rpt/api/me` (Rechte, siehe oben).
   Die Besetzung fragt es selbst ab: `GET /rpt/api/normunitofevent/parent/{parentId}`, dieselbe Abfrage, die das
   Portal beim Aufklappen einer Zeile stellt (geht auch von einer MPO-Seite aus, mit der Sitzung des Portals).
@@ -322,6 +341,23 @@ mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis 
   keine Abfrage. Gescheiterte Abfragen lassen sich am Portal nicht ehrlich erzeugen: Wiederholung, Hinweis
   „konnten nicht geladen werden“, „Erneut versuchen“ und die Fehlermeldung bei lauter Fehlschlägen sind nur in den
   Verhaltenstests geprüft.
+  Ticket #6, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, Zeitraum März 2026 bis Jänner
+  2027, Ausgaben nur als Farben und Zahlen):
+  Meine Dienste, breite Ansicht: 134 Dienste, 80 Kolleg*innen. Sechs farbige Zeilen (Farben 1 bis 6), darunter
+  „Weitere (74)“ grau; ausgeklappt 74 graue Zeilen direkt unter „Weitere“, in der Sortierung, ihre Summen gleich den
+  Summen in „Weitere“ (Dienste und Stunden); eingeklappt wieder sechs. Bei allen 80 ergaben die Anzahlen in
+  „Einheiten“ die Zahl in „Dienste“. Klick auf „Stunden“ sortierte alle 80 nach Stunden (bei Gleichstand nach
+  Diensten), neue Farben nach Platz, Wert gespeichert; nach Neuladen, Einfügen und „Berechnen“ wieder nach Stunden,
+  „Weitere“ zugeklappt. Klick auf „Dienste“ stellte zurück. Umbruch: Bei 420 px Breite des Inhalts liefen 32 von 81
+  Zellen in „Einheiten“ über mehrere Zeilen, keine Zelle in DNr., Dienste oder Stunden; Name und Anzahl blieben
+  zusammen.
+  MA-Dienste, angemeldete Person: 142 Dienste, 66 Kolleg*innen, „Weitere (60)“, Summen stimmten, alle Einheiten
+  ergaben „Dienste“; Sortierung nach Stunden gespeichert und nach Neuladen wieder eingestellt; Hinweis zu nicht
+  einsehbaren Diensten weiter unter der Tabelle.
+  Dunkle Darstellung: Das Portal schaltet sie über die Klasse `app-dark` am `html`; im Tab gesetzt, blieb der
+  Seitenhintergrund hell (Verlauf), die Schrift wurde hell, beim Bereich „Statistik“ ebenso wie bei „Kolleg*innen“.
+  Die Farbquadrate haben gegen Weiß 3,1 bis 4,2 zu 1 (gemessen). Wie die dunkle Darstellung aussieht, wenn der Nutzer
+  sie im Portal einschaltet, ist nicht gesehen (Bildschirmfotos gingen in dieser Sitzung nicht).
 
 ## 3. Gemeinsamer Code
 
@@ -378,7 +414,8 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `duties_stats_hide_empty` | Checkbox | an | D1 |
 | `duties_colleagues` | Checkbox | an | D2 |
 
-Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_check` (Zeitstempel) liegt daneben.
+Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1) und
+`duties_colleagues_sort` (Sortierung der Tabelle in D2, `shifts` oder `hours`), beide ohne Eintrag im Dialog.
 
 ## 7. Tests
 
@@ -390,7 +427,8 @@ sichtbare Eventtage und Besetzungen beantwortet (Fehler auch nur für die ersten
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
 `pages.mpoDuties` (mit den Bereichen „Filter“ und „Statistik“ und dem Knopf „Daten neu laden“), `pages.dutyStats`,
 `pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap`, `pages.duties`
-(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2, je Filter ein abweichender Dienst), `pages.pager`
+(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2, je Filter ein abweichender Dienst; mit `crowd` bis zu
+fünf weitere Kolleg*innen für „Weitere“ und die Sortierung), `pages.pager`
 (Blätterleiste) und `pages.filterBox` (ein Filterfeld; die Bedienung einer Auswahlliste spielt der D2-Test nach). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
 zu hängen, wenn eine Prüfung wirft oder der Ablauf stehen bleibt. `npm run lint` (ESLint, `test/eslint.config.js`)
 prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am Portal: `test/live/helpers.js`

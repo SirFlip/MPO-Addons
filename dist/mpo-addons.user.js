@@ -570,7 +570,7 @@ MPO.settings = (function () {
 
 
 var __CSS = {
-  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n\n/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM\n   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */\n.mpo-addons-ds-hide { display: none !important; }\n\n/* D2: Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste. Rahmen, Titelleiste und Innenabstand kommen von den\n   PrimeNG-Klassen des Portals (p-panel …), hier steht nur, was der Bereich darüber hinaus braucht. */\n.mpo-addons-ko-header { cursor: pointer; }\n.mpo-addons-ko-actions {\n  display: flex;\n  align-items: center;\n  gap: .75rem;\n}\n.mpo-addons-ko-progress {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\n.mpo-addons-ko-content[hidden] { display: none !important; }\n/* so hoch wie der Inhalt von „Statistik“ im Portal, damit die Liste der Dienste sichtbar bleibt */\n.mpo-addons-ko-body {\n  max-height: 33vh;\n  overflow-y: auto;\n}\n.mpo-addons-ko-table { border-collapse: collapse; }\n.mpo-addons-ko-table th,\n.mpo-addons-ko-table td {\n  padding: .2rem 1.5rem .2rem 0;\n  text-align: left;\n  vertical-align: top;\n}\n.mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }\n.mpo-addons-ko-table .mpo-addons-ko-num {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.mpo-addons-ko-note {\n  margin: 0;\n  color: var(--p-text-muted-color, #64748b);\n}\n/* D2: gescheiterte Abfragen und Fehlermeldung fallen auf, der Hinweis zu nicht einsehbaren Diensten bleibt leise */\n.mpo-addons-ko-failed,\n.mpo-addons-ko-error {\n  margin: 0 0 .5rem;\n  padding: .4rem .6rem;\n  border-left: 3px solid var(--p-red-500, #ef4444);\n  background: var(--p-red-50, #fef2f2);\n  color: var(--p-red-700, #b91c1c);\n}\n.mpo-addons-ko-error { margin-bottom: 0; }\n.mpo-addons-ko-failed .p-button,\n.mpo-addons-ko-error .p-button { margin-left: .5rem; }\n.mpo-addons-ko-locked { margin-top: .5rem; }\n"
+  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n\n/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM\n   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */\n.mpo-addons-ds-hide { display: none !important; }\n\n/* D2: Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste. Rahmen, Titelleiste und Innenabstand kommen von den\n   PrimeNG-Klassen des Portals (p-panel …), hier steht nur, was der Bereich darüber hinaus braucht. */\n.mpo-addons-ko-header { cursor: pointer; }\n.mpo-addons-ko-actions {\n  display: flex;\n  align-items: center;\n  gap: .75rem;\n}\n.mpo-addons-ko-progress {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\n.mpo-addons-ko-content[hidden] { display: none !important; }\n/* so hoch wie der Inhalt von „Statistik“ im Portal, damit die Liste der Dienste sichtbar bleibt */\n.mpo-addons-ko-body {\n  max-height: 33vh;\n  overflow-y: auto;\n}\n.mpo-addons-ko-table { border-collapse: collapse; }\n.mpo-addons-ko-table th,\n.mpo-addons-ko-table td {\n  padding: .2rem 1.5rem .2rem 0;\n  text-align: left;\n  vertical-align: top;\n}\n/* D2: feste Farben der Plätze 1 bis 6 und Grau für „Weitere“. Mittlere Helligkeit, damit sie auf hellem wie auf\n   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben (gegen #fff und #18181b nachgerechnet). Die Klasse an\n   der Zeile setzt --mpo-addons-ko-color; Farbquadrat (und später das Diagramm) nehmen die Farbe von dort. */\n.mpo-addons-ko-color-1 { --mpo-addons-ko-color: #3b82f6; }   /* Blau */\n.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #d97706; }   /* Orange */\n.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #22a050; }   /* Grün */\n.mpo-addons-ko-color-4 { --mpo-addons-ko-color: #e0457b; }   /* Pink */\n.mpo-addons-ko-color-5 { --mpo-addons-ko-color: #8b5cf6; }   /* Violett */\n.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0e9fb5; }   /* Türkis */\n.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #8a94a6; } /* Grau */\n.mpo-addons-ko-table .mpo-addons-ko-swatch-cell { padding-right: .5rem; }\n.mpo-addons-ko-swatch {\n  display: inline-block;\n  width: .75rem;\n  height: .75rem;\n  margin-top: .3rem;\n  border-radius: 2px;\n  background: var(--mpo-addons-ko-color, #8a94a6);\n}\n/* Einheiten brechen um (schmale Fenster, Handy), Zahlen nicht */\n.mpo-addons-ko-table .mpo-addons-ko-units { min-width: 8rem; white-space: normal; }\n.mpo-addons-ko-table .mpo-addons-ko-num,\n.mpo-addons-ko-table .mpo-addons-ko-numbers { white-space: nowrap; }\n/* Knöpfe in der Tabelle (Sortierung, „Weitere“) sehen aus wie Text */\n.mpo-addons-ko-sort,\n.mpo-addons-ko-flip {\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n}\n.mpo-addons-ko-sort { font-weight: inherit; }\n.mpo-addons-ko-sort-icon {\n  margin-right: .35rem;\n  font-size: .75rem;\n  visibility: hidden;\n}\n.mpo-addons-ko-sorted .mpo-addons-ko-sort-icon { visibility: visible; }\n.mpo-addons-ko-sort:hover .mpo-addons-ko-sort-icon { visibility: visible; opacity: .5; }\n.mpo-addons-ko-sorted:hover .mpo-addons-ko-sort-icon { opacity: 1; }\n.mpo-addons-ko-more { cursor: pointer; }\n.mpo-addons-ko-flip .pi { margin-right: .35rem; font-size: .75rem; }\n.mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }\n.mpo-addons-ko-table .mpo-addons-ko-num {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n.mpo-addons-ko-note {\n  margin: 0;\n  color: var(--p-text-muted-color, #64748b);\n}\n/* D2: gescheiterte Abfragen und Fehlermeldung fallen auf, der Hinweis zu nicht einsehbaren Diensten bleibt leise */\n.mpo-addons-ko-failed,\n.mpo-addons-ko-error {\n  margin: 0 0 .5rem;\n  padding: .4rem .6rem;\n  border-left: 3px solid var(--p-red-500, #ef4444);\n  background: var(--p-red-50, #fef2f2);\n  color: var(--p-red-700, #b91c1c);\n}\n.mpo-addons-ko-error { margin-bottom: 0; }\n.mpo-addons-ko-failed .p-button,\n.mpo-addons-ko-error .p-button { margin-left: .5rem; }\n.mpo-addons-ko-locked { margin-top: .5rem; }\n"
 };
 
 var __LIBS = {};
@@ -1142,9 +1142,12 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
 // Kolleg*in die gemeinsamen Dienste und Stunden. Ohne Klick stellt das Modul keine Abfrage. Die Übersicht folgt
 // den Filtern des Portals und prüft ihre Zahl der Dienste gegen die Blätterleiste. Während des Ladens wird
 // „Berechnen“ zu „Abbrechen“; eine gescheiterte Abfrage wird einmal wiederholt. Zeilen, die das Portal auf der Seite
-// nicht aufklappen lässt, fragt das Modul nicht ab und nennt ihre Zahl.
-// Einstellung duties_colleagues in core/fields.js. Spec: Issue #2, Tickets #3 (einfache Übersicht), #4 (Filter) und
-// #5 (Abbrechen, Fehler, nicht einsehbare Dienste).
+// nicht aufklappen lässt, fragt das Modul nicht ab und nennt ihre Zahl. Die Tabelle zeigt die ersten sechs
+// Kolleg*innen mit Farbquadrat, darunter „Weitere“ zum Ausklappen, je Kolleg*in auch die Einheiten; ein Klick auf
+// „Dienste“ oder „Stunden“ sortiert um.
+// Einstellung duties_colleagues in core/fields.js, gespeicherte Sortierung duties_colleagues_sort (ohne Eintrag im
+// Einstellungsdialog). Spec: Issue #2, Tickets #3 (einfache Übersicht), #4 (Filter), #5 (Abbrechen, Fehler, nicht
+// einsehbare Dienste) und #6 (die ersten sechs, „Weitere“, Sortierung, Einheiten).
 //
 // Datenquellen (nur lesend):
 // - Dienste: mitgelesen (MPO.readAlong) aus GET …/api/shift/self bzw. …/api/shift/employee/{id}. Je Dienst eine
@@ -1170,6 +1173,8 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
 // - Filter (Code des Portals gelesen, live nachgezählt): siehe „Filter des Portals“ unten. Meine Dienste lässt
 //   beendete Dienste ohne besetzte Personalposition weg, MA-Dienste nicht. MA-Dienste baut beim Neuladen den
 //   Filterbereich neu auf (alle Felder leer), Meine Dienste behält die Filter beim Zeitraumwechsel.
+// - Dunkle Darstellung: das Portal setzt die Klasse app-dark am html; die Farben der Plätze sind darum fest und von
+//   mittlerer Helligkeit statt an das Thema gebunden.
 (function () {
   var PATH_RE = /^\/(rpt\/workingtime\/employeeshifts|mpo\/rpt\/mpoemployeeshifts)(\/|$)/i;
   var ID = 'mpo-addons-ko';
@@ -1183,6 +1188,10 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   var PARALLEL = 4;
   var RUN_TITLE = 'MPO-Addons: fragt die Besetzung jeder Einheit der gefilterten Dienste ab';
   var RELOAD_WAIT = 5000; // so lange darf das Portal nach „Daten neu laden“ brauchen, bis es die Dienste abfragt
+  var SORT_KEY = 'duties_colleagues_sort'; // gespeicherte Sortierung: 'shifts' oder 'hours'
+  // Plätze mit eigener Farbe; die übrigen stehen unter „Weitere“ und sind grau. Die Farben selbst stehen in
+  // css/base.css (Klassen mpo-addons-ko-color-1 bis -6 und -rest setzen --mpo-addons-ko-color).
+  var COLORED = 6;
 
   var open = false;  // aufgeklappt; bleibt über erneutes Rendern und Navigation ohne Neuladen erhalten
   var asked = false; // „Berechnen“ wurde schon einmal gedrückt: ab dann zeigt der Bereich ein Ergebnis
@@ -1203,6 +1212,8 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   var batch = 0;       // Einheiten des laufenden Ladens, für den Fortschritt
   var picks = [];      // [{ box: p-multiselect, on: { Beschriftung: gewählt } }], gesehen in offenen Auswahllisten
   var pending = null;  // Zeitgeber: nach Änderungen im Portal einmal neu zeichnen
+  var order = 'shifts'; // Sortierung der Tabelle: 'shifts' (gemeinsame Dienste) oder 'hours' (gemeinsame Stunden)
+  var more = false;     // „Weitere“ ausgeklappt; im Modul, weil update() den Inhalt bei jeder Portal-Änderung neu baut
 
   function text(e) { return e ? squash(e.textContent) : ''; }
   function inRpt() { return /^\/rpt\//i.test(location.pathname); } // MA-Dienste; sonst Meine Dienste (MPO)
@@ -1443,8 +1454,13 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     });
     return total;
   }
-  // Je Kolleg*in (employee.id, nicht Dienstnummer): Zeilen mit zeitlicher Überschneidung und deren Dauer.
-  // Ohne die angezeigte Person, unbesetzte Personalpositionen und Material.
+  // Name der Einheit wie in der Spalte „Einheit“ des Portals: der Name der Eltern-Einheit
+  function unitName(id) {
+    var u = units[id];
+    return String(nameOf(u && u.baseNormUnit) || (u && u.name) || '?');
+  }
+  // Je Kolleg*in (employee.id, nicht Dienstnummer): Zeilen mit zeitlicher Überschneidung, deren Dauer und je Name der
+  // Einheit die Zahl dieser Zeilen. Ohne die angezeigte Person, unbesetzte Personalpositionen und Material.
   function overview(rows) {
     var shown = {}, people = {}; // shown: employee.id der Person, deren Dienste angezeigt werden
     rows.forEach(function (r) { if (r.person) shown[r.person] = true; });
@@ -1456,19 +1472,28 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
         var a = p.shiftAssignment;
         var from = Math.max(r.from, Date.parse(a.shiftStartTime)), to = Math.min(r.to, Date.parse(a.shiftEndTime));
         if (!(to > from)) return;
-        var who = people[e.id] || (people[e.id] = { name: [e.lastName, e.firstName].filter(Boolean).join(', '), numbers: [], shifts: 0, ms: 0 });
+        var who = people[e.id] || (people[e.id] = { name: [e.lastName, e.firstName].filter(Boolean).join(', '), numbers: [], shifts: 0, ms: 0, units: {} });
         var number = a.employment.employmentNumber;
         if (number !== null && number !== undefined && who.numbers.indexOf(number) < 0) who.numbers.push(number);
         (spans[e.id] || (spans[e.id] = [])).push([from, to]);
       });
       Object.keys(spans).forEach(function (id) {
-        people[id].shifts++;
-        people[id].ms += unionLength(spans[id]);
+        var who = people[id], name = unitName(r.unit);
+        who.shifts++;
+        who.ms += unionLength(spans[id]);
+        who.units[name] = (who.units[name] || 0) + 1;
       });
     });
     return Object.keys(people).map(function (id) { return people[id]; }).sort(function (a, b) {
-      return b.shifts - a.shifts || b.ms - a.ms || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+      var shifts = b.shifts - a.shifts, ms = b.ms - a.ms;
+      return (order === 'hours' ? ms || shifts : shifts || ms) || compare(a.name, b.name);
     });
+  }
+  function compare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+  // „RTW (9), KTW (2)“: nach Häufigkeit, bei Gleichstand nach Name; Name und Anzahl bleiben beim Umbruch zusammen
+  function unitList(counts) {
+    return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || compare(a, b); })
+      .map(function (name) { return name + '\u00a0(' + counts[name] + ')'; }).join(', ');
   }
   // Stunden wie in der Statistik des Portals: zwei Nachkommastellen, Komma, Punkt als Tausendertrennzeichen
   function hours(ms) {
@@ -1533,20 +1558,60 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
       icon: icon, toggle: toggle, content: content, body: body, anchor: null, watch: null, watchView: null };
   }
 
+  // Tabelle: Farbquadrat, Name, DNr., Einheiten, Dienste, Stunden. Die ersten sechs farbig, dann „Weitere (n)“ mit
+  // den Summen; ausgeklappt folgen darunter die übrigen, grau. Die Farbe hängt als Klasse an der Zeile (setzt
+  // --mpo-addons-ko-color), das Quadrat nimmt sie von dort.
   function table(people) {
     var el = MPO.el;
-    function cell(value, numeric) { return el('td', { class: numeric ? 'mpo-addons-ko-num' : null, text: String(value) }); }
+    function cell(kind, value, numeric) {
+      return el('td', { class: 'mpo-addons-ko-' + kind + (numeric ? ' mpo-addons-ko-num' : ''), text: String(value) });
+    }
+    function swatch() { return el('td', { class: 'mpo-addons-ko-swatch-cell' }, [el('span', { class: 'mpo-addons-ko-swatch', 'aria-hidden': 'true' })]); }
+    function row(p, place) {
+      var numbers = p.numbers.slice().sort(function (a, b) { return a - b; }).join(', ');
+      return el('tr', { class: 'mpo-addons-ko-person mpo-addons-ko-color-' + (place < COLORED ? place + 1 : 'rest') }, [
+        swatch(), cell('name', p.name), cell('numbers', numbers), cell('units', unitList(p.units)),
+        cell('shifts', p.shifts, true), cell('hours', hours(p.ms), true)]);
+    }
+    // Spaltenüberschrift, nach der sortiert werden kann: ein Knopf, aria-sort sagt, ob gerade nach ihr sortiert ist
+    function sortable(key, label, hint) {
+      var on = order === key;
+      return el('th', { class: 'mpo-addons-ko-num', 'aria-sort': on ? 'descending' : 'none' }, [
+        el('button', { type: 'button', class: 'mpo-addons-ko-sort' + (on ? ' mpo-addons-ko-sorted' : ''), title: hint + ', absteigend sortieren',
+          onclick: function () { sortBy(key); } }, [
+          el('span', { class: 'pi pi-sort-amount-down mpo-addons-ko-sort-icon', 'aria-hidden': 'true' }), label])
+      ]);
+    }
+    var top = people.slice(0, COLORED), rest = people.slice(COLORED);
+    var body = top.map(row);
+    if (rest.length) {
+      var sum = { shifts: 0, ms: 0 };
+      rest.forEach(function (p) { sum.shifts += p.shifts; sum.ms += p.ms; });
+      var flip = el('button', { type: 'button', class: 'mpo-addons-ko-flip', 'aria-expanded': String(more),
+        title: more ? 'Weitere Kolleg*innen ausblenden' : 'Weitere Kolleg*innen einblenden' }, [
+        el('span', { class: 'pi ' + (more ? 'pi-chevron-down' : 'pi-chevron-right'), 'aria-hidden': 'true' }),
+        'Weitere (' + rest.length + ')']);
+      // die ganze Zeile klappt um; der Knopf darin ist für Tastatur und Vorleser
+      body.push(el('tr', { class: 'mpo-addons-ko-more mpo-addons-ko-color-rest', onclick: function () { more = !more; update(); } }, [
+        swatch(), el('td', { class: 'mpo-addons-ko-name' }, [flip]), cell('numbers', ''), cell('units', ''),
+        cell('shifts', sum.shifts, true), cell('hours', hours(sum.ms), true)]));
+      if (more) rest.forEach(function (p, i) { body.push(row(p, COLORED + i)); });
+    }
     return el('table', { class: 'mpo-addons-ko-table' }, [
       el('thead', null, [el('tr', null, [
-        el('th', { text: 'Name' }), el('th', { text: 'DNr.' }),
-        el('th', { class: 'mpo-addons-ko-num', text: 'Dienste', title: 'Gemeinsame Dienste' }),
-        el('th', { class: 'mpo-addons-ko-num', text: 'Stunden', title: 'Gemeinsame Stunden' })
+        el('th', { class: 'mpo-addons-ko-swatch-cell' }), el('th', { text: 'Name' }), el('th', { text: 'DNr.' }),
+        el('th', { text: 'Einheiten', title: 'Einheiten der gemeinsamen Dienste, mit Anzahl' }),
+        sortable('shifts', 'Dienste', 'Gemeinsame Dienste'), sortable('hours', 'Stunden', 'Gemeinsame Stunden')
       ])]),
-      el('tbody', null, people.map(function (p) {
-        var numbers = p.numbers.slice().sort(function (a, b) { return a - b; }).join(', ');
-        return el('tr', null, [cell(p.name), cell(numbers), cell(p.shifts, true), cell(hours(p.ms), true)]);
-      }))
+      el('tbody', null, body)
     ]);
+  }
+  // Sortierung umschalten und merken (ohne Eintrag im Einstellungsdialog)
+  function sortBy(key) {
+    if (order === key) return;
+    order = key;
+    MPO.store.set(SORT_KEY, key);
+    update();
   }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function note(message) { return MPO.el('p', { class: 'mpo-addons-ko-note', text: message }); }
@@ -1740,8 +1805,9 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     update();
   }
 
-  MPO.settings.get('duties_colleagues').then(function (on) {
-    if (!on) { stopReading(); return; }
+  Promise.all([MPO.settings.get('duties_colleagues'), MPO.store.get(SORT_KEY, 'shifts')]).then(function (got) {
+    if (!got[0]) { stopReading(); return; }
+    if (got[1] === 'hours') order = 'hours';
     var stop = null;
     MPO.route(function () {
       if (PATH_RE.test(location.pathname)) {

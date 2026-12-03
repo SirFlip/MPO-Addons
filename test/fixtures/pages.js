@@ -199,7 +199,11 @@ module.exports = {
   // Beispiel Bernd einmal vor Dienstbeginn abgelöst und in u-4 über zwei Dienste der Testperson hinweg,
   // Demo Dora mit HTML im Namen; dazu eine unbesetzte Personalposition, Material, ein Dienst ohne Eltern-Einheit
   // und einer ohne Personalposition.
-  duties: function (more) {
+  // crowd (0 bis 5): so viele weitere Kolleg*innen in vier weiteren Diensten u-7 bis u-10, in dieser Reihenfolge
+  // Fall Fritz (4 Dienste, 8 h; drei Einheiten heißen gleich „Test-RTW“, eine „Test-KTW“), Gast Gina (1, 10 h),
+  // Halt Hugo (1, 3 h), Imbiss Ida (1, 2 h), Jause Jan (2, je eine halbe Stunde). Mit 5 sind es neun Kolleg*innen;
+  // nach Diensten und nach Stunden sortiert fallen andere drei unter „Weitere“.
+  duties: function (more, crowd) {
     function at(day, time) { return '2026-11-' + day + 'T' + time + ':00+01:00'; }
     function emp(id, first, last) { return { id: id, firstName: first, lastName: last, picture: '' }; }
     var TINA = emp('e-tina', 'Tina', 'Test'), MAX = emp('e-max', 'Max', 'Muster'), PAULA = emp('e-paula', 'Paula', 'Probe'),
@@ -248,6 +252,29 @@ module.exports = {
     duty('u-5', at('09', '07:00'), at('09', '19:00'), [pos('u-5', at('09', '07:00'), at('09', '19:00'), MAX, 2001),
       pos('u-5', at('09', '07:00'), at('09', '19:00'), DORA, 5001)]);
     if (more) duty('u-6', at('10', '07:00'), at('10', '19:00'), [pos('u-6', at('10', '07:00'), at('10', '13:00'), MAX, 2001)]);
+    if (crowd) {
+      var FRITZ = emp('e-fritz', 'Fritz', 'Fall'), GINA = emp('e-gina', 'Gina', 'Gast'), HUGO = emp('e-hugo', 'Hugo', 'Halt'),
+        IDA = emp('e-ida', 'Ida', 'Imbiss'), JAN = emp('e-jan', 'Jan', 'Jause');
+      var extra = { 'u-7': [], 'u-8': [], 'u-9': [], 'u-10': [] };
+      ['u-7', 'u-8', 'u-9', 'u-10'].forEach(function (u, i) {
+        extra[u].push(pos(u, at(String(11 + i), '07:00'), at(String(11 + i), '09:00'), FRITZ, 6001));
+      });
+      function join(index, unit, day, from, to, who, number) {
+        if (crowd > index) extra[unit].push(pos(unit, at(day, from), at(day, to), who, number));
+      }
+      join(1, 'u-7', '11', '07:00', '17:00', GINA, 7001);
+      join(2, 'u-8', '12', '07:00', '10:00', HUGO, 7002);
+      join(3, 'u-9', '13', '07:00', '09:00', IDA, 7003);
+      join(4, 'u-9', '13', '07:00', '07:30', JAN, 7004);
+      join(4, 'u-10', '14', '07:00', '07:30', JAN, 7004);
+      ['u-7', 'u-8', 'u-9', 'u-10'].forEach(function (u, i) {
+        duty(u, at(String(11 + i), '07:00'), at(String(11 + i), '19:00'), extra[u]);
+      });
+      parents.forEach(function (u) {
+        if (/^u-(7|8|9)$/.test(u.id)) u.baseNormUnit.name = 'Test-RTW';
+        if (u.id === 'u-10') u.baseNormUnit.name = 'Test-KTW';
+      });
+    }
     // Werte für die Filter des Portals: je Filter weicht genau ein Dienst ab (Normeinheit: jede Einheit heißt anders,
     // Bereitschaft: nur der Dienst ohne Personalposition)
     function own(i) { return shifts[i].normUnitsOfEvent[0]; }

@@ -90,7 +90,16 @@ module.exports = async function (h) {
   const koOpen = () => ko().querySelector('.p-panel-toggle-button').getAttribute('aria-expanded') === 'true' && !ko().querySelector('.mpo-addons-ko-content').hidden;
   const koRun = () => ko().querySelector('button.mpo-addons-ko-run');
   const koProgress = () => ko().querySelector('.mpo-addons-ko-progress').textContent;
-  const koRows = () => [...ko().querySelectorAll('.mpo-addons-ko-table tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent).join(' | '));
+  // Zeilen der Kolleg*innen (ohne „Weitere“) als „Name | DNr. | Dienste | Stunden“; Einheiten und Farben eigens
+  const COLS = ['name', 'numbers', 'shifts', 'hours'];
+  const koPeople = () => [...ko().querySelectorAll('.mpo-addons-ko-table tbody tr.mpo-addons-ko-person')];
+  const koRows = () => koPeople().map((tr) => COLS.map((c) => tr.querySelector('.mpo-addons-ko-' + c).textContent).join(' | '));
+  const koUnits = () => koPeople().map((tr) => tr.querySelector('.mpo-addons-ko-units').textContent.replace(/\u00a0/g, ' '));
+  // Farbe je Zeile: 1 bis 6 oder „rest“ (grau). Die Klasse an der Zeile setzt die Farbe, das Farbquadrat darin nimmt sie.
+  const colorOf = (tr) => { const m = /mpo-addons-ko-color-(\w+)/.exec(tr.className); return m && tr.querySelector('td:first-child .mpo-addons-ko-swatch') ? m[1] : '?'; };
+  const koColors = () => koPeople().map(colorOf).join(' ');
+  const koMoreRow = () => ko().querySelector('.mpo-addons-ko-table tbody tr.mpo-addons-ko-more');
+  const koMore = () => { const tr = koMoreRow(); return tr ? [...tr.children].map((td) => td.textContent).join(' | ') : null; };
   const koText = () => ko().querySelector('.mpo-addons-ko-body').textContent;
   const koFailed = () => ko().querySelector('.mpo-addons-ko-failed');
   const koLocked = () => ko().querySelector('.mpo-addons-ko-locked');
@@ -118,13 +127,14 @@ module.exports = async function (h) {
   await wait(110); // die ersten vier sind nach 80 ms da, die fünfte nach 160 ms
   t('kollegen: Fortschritt zählt die abgefragten Einheiten', koProgress() === '4 von 5');
   await wait(150);
-  t('kollegen: Tabelle Name, DNr., Dienste, Stunden', [...ko().querySelectorAll('.mpo-addons-ko-table thead th')].map((th) => th.textContent).join(' | ') === 'Name | DNr. | Dienste | Stunden');
+  t('kollegen: Tabelle Farbquadrat, Name, DNr., Einheiten, Dienste, Stunden', [...ko().querySelectorAll('.mpo-addons-ko-table thead th')].map((th) => th.textContent).join(' | ') === ' | Name | DNr. | Einheiten | Dienste | Stunden');
   // Max: u-1 12 h, u-2 6 h bis zur Ablöse, u-5 12 h. Bernd: in u-2 vor Dienstbeginn abgelöst (zählt nicht), in u-4 zwei
   // Dienste zu je 6 h. Paula: u-2 6 h ab der Ablöse, u-3 zwei Einteilungen 08:00–12:30 und 12:00–13:00, vereinigt 5 h.
   t('kollegen: gemeinsame Dienste und Stunden, sortiert nach Diensten, bei Gleichstand nach Stunden', koRows().join('\n') ===
     ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00', 'Probe, Paula | 3001 | 2 | 11,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'].join('\n'));
+  t('kollegen: bei vier Kolleg*innen alle farbig, keine Zeile „Weitere“', koColors() === '1 2 3 4' && koMore() === null);
   t('kollegen: die angezeigte Person, unbesetzte Personalpositionen und Material tauchen nicht auf', koRows().length === 4 && !/Tina|Test|Testwagen|Testfahrzeug|null|undefined/.test(koRows().join()));
-  t('kollegen: Namen stehen als Text da, nicht als HTML', !ko().querySelector('.mpo-addons-ko-table i') && ko().querySelector('.mpo-addons-ko-table tbody tr:last-child td').textContent === 'Demo<i>, Dora');
+  t('kollegen: Namen stehen als Text da, nicht als HTML', !ko().querySelector('.mpo-addons-ko-table i') && ko().querySelector('.mpo-addons-ko-table tbody tr:last-child .mpo-addons-ko-name').textContent === 'Demo<i>, Dora');
   t('kollegen: je Einheit eine Abfrage, Zeilen ohne Eltern-Einheit und Dienste ohne Personalposition übersprungen',
     be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4,u-5');
   t('kollegen: nie mehr als vier Abfragen gleichzeitig', be.maxActive === 4);
@@ -705,4 +715,100 @@ module.exports = async function (h) {
   await wait(150);
   t('abbrechen: der nächste Anlauf fragt das schon Geholte nicht erneut ab', be.staffingCalls.length === 5 && be.staffingCalls.slice(0, 4).indexOf(be.staffingCalls[4]) < 0 &&
     koRows().join('\n') === ALL);
+
+  // ---- #6: die häufigsten sechs, „Weitere“, Sortierung, Einheiten --------------------------------------------------
+  const SORT_KEY = 'duties_colleagues_sort';
+  const koHead = (label) => [...ko().querySelectorAll('.mpo-addons-ko-table thead th')].filter((th) => th.textContent === label)[0];
+  const sortBy = (label) => click(koHead(label).querySelector('button'));
+  const BY_SHIFTS = ['Fall, Fritz | 6001 | 4 | 8,00', 'Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00',
+    'Probe, Paula | 3001 | 2 | 11,00', 'Jause, Jan | 7004 | 2 | 1,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'];
+  const REST_BY_SHIFTS = ['Gast, Gina | 7001 | 1 | 10,00', 'Halt, Hugo | 7002 | 1 | 3,00', 'Imbiss, Ida | 7003 | 1 | 2,00'];
+  const BY_HOURS = ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00', 'Demo<i>, Dora | 5001 | 1 | 12,00',
+    'Probe, Paula | 3001 | 2 | 11,00', 'Gast, Gina | 7001 | 1 | 10,00', 'Fall, Fritz | 6001 | 4 | 8,00'];
+  const REST_BY_HOURS = ['Halt, Hugo | 7002 | 1 | 3,00', 'Imbiss, Ida | 7003 | 1 | 2,00', 'Jause, Jan | 7004 | 2 | 1,00'];
+  const SIX = '1 2 3 4 5 6';
+
+  // Meine Dienste mit neun Kolleg*innen
+  be = dutyBackend(pages.duties(false, 5));
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('sechs: bei mehr als sechs Kolleg*innen sechs Zeilen, nach Diensten sortiert, bei Gleichstand nach Stunden', koRows().join('\n') === BY_SHIFTS.join('\n'));
+  t('sechs: jede der sechs mit eigenem Farbquadrat nach ihrem Platz', koColors() === SIX);
+  t('sechs: darunter „Weitere (3)“ mit grauem Quadrat und den Summen, DNr. und Einheiten leer', koMore() === ' | Weitere (3) |  |  | 3 | 15,00' &&
+    colorOf(koMoreRow()) === 'rest' && koMoreRow().previousElementSibling === koPeople()[5] && !koMoreRow().nextElementSibling);
+  t('sechs: „Weitere“ ist zugeklappt', koMoreRow().querySelector('button').getAttribute('aria-expanded') === 'false');
+  t('einheiten: je Kolleg*in nach Häufigkeit, dann nach Name, mit Anzahl; gleichnamige Einheiten zusammen', koUnits().join('\n') === [
+    'Test-RTW (3), Test-KTW (1)', 'Testeinheit u-1 (1), Testeinheit u-2 (1), Testeinheit u-5 (1)', 'Testeinheit u-4 (2)',
+    'Testeinheit u-2 (1), Testeinheit u-3 (1)', 'Test-KTW (1), Test-RTW (1)', 'Testeinheit u-5 (1)'].join('\n'));
+  const unitSum = (text) => text.split(', ').reduce((n, part) => n + +/\((\d+)\)$/.exec(part)[1], 0);
+  t('einheiten: die Anzahlen ergeben je Kolleg*in die Zahl der Dienste', koPeople().every((tr) =>
+    unitSum(tr.querySelector('.mpo-addons-ko-units').textContent.replace(/\u00a0/g, ' ')) === +tr.querySelector('.mpo-addons-ko-shifts').textContent));
+
+  click(koMoreRow().querySelector('button'));
+  t('weitere: Ausklappen zeigt die übrigen in der Sortierung, unter „Weitere“, mit grauem Quadrat', koRows().join('\n') === BY_SHIFTS.concat(REST_BY_SHIFTS).join('\n') &&
+    koColors() === SIX + ' rest rest rest' && koMoreRow().nextElementSibling === koPeople()[6] &&
+    koMoreRow().querySelector('button').getAttribute('aria-expanded') === 'true');
+  t('weitere: ausgeklappt bleibt die Zeile „Weitere“ mit ihren Summen', koMore() === ' | Weitere (3) |  |  | 3 | 15,00');
+  t('weitere: die übrigen haben ihre Einheiten', koUnits().slice(6).join('\n') === ['Test-RTW (1)', 'Test-RTW (1)', 'Test-RTW (1)'].join('\n'));
+  // das Portal zeichnet die Ansicht neu: ausgeklappt bleibt ausgeklappt
+  pages.statsWrap(w.document).outerHTML = pages.dutyStats(POS, 'mpo');
+  await wait(60);
+  t('weitere: nach erneutem Rendern des Portals noch ausgeklappt', koRows().length === 9 && koMoreRow().querySelector('button').getAttribute('aria-expanded') === 'true');
+  click(koMoreRow().querySelector('button'));
+  t('weitere: Einklappen verbirgt sie wieder', koRows().join('\n') === BY_SHIFTS.join('\n') && koMore() === ' | Weitere (3) |  |  | 3 | 15,00');
+  t('weitere: Klick auf die Zeile klappt nicht den Bereich zu', koOpen());
+
+  t('sortierung: die Spalte, nach der sortiert ist, ist gekennzeichnet', koHead('Dienste').getAttribute('aria-sort') === 'descending' &&
+    koHead('Stunden').getAttribute('aria-sort') === 'none');
+  sortBy('Stunden');
+  await wait(20);
+  t('sortierung: Klick auf „Stunden“ sortiert nach Stunden, bei Gleichstand nach Diensten', koRows().join('\n') === BY_HOURS.join('\n') &&
+    koHead('Stunden').getAttribute('aria-sort') === 'descending' && koHead('Dienste').getAttribute('aria-sort') === 'none');
+  t('sortierung: Farben nach den neuen Plätzen, „Weitere“ mit den neuen übrigen', koColors() === SIX && koMore() === ' | Weitere (3) |  |  | 4 | 6,00');
+  click(koMoreRow().querySelector('button'));
+  t('sortierung: ausgeklappt die übrigen in der neuen Sortierung', koRows().slice(6).join('\n') === REST_BY_HOURS.join('\n'));
+  t('sortierung: gemerkt, ohne Abfrage', store[SORT_KEY] === JSON.stringify('hours') && be.staffingCalls.length === 9);
+  t('sortierung: kein Eintrag im Einstellungsdialog', !w.MPO.settings.fields().some((f) => f.key === SORT_KEY));
+
+  // neu laden: die Sortierung ist wieder eingestellt, „Weitere“ wieder zugeklappt
+  be = dutyBackend(pages.duties(false, 5));
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('sortierung: nach erneutem Laden der Seite wieder nach Stunden', koRows().join('\n') === BY_HOURS.join('\n') && koColors() === SIX &&
+    koHead('Stunden').getAttribute('aria-sort') === 'descending');
+  sortBy('Dienste');
+  await wait(20);
+  t('sortierung: Klick auf „Dienste“ sortiert wieder nach Diensten und merkt es', koRows().join('\n') === BY_SHIFTS.join('\n') && store[SORT_KEY] === JSON.stringify('shifts'));
+  sortBy('Dienste');
+  await wait(20);
+  t('sortierung: noch ein Klick auf dieselbe Spalte ändert nichts', koRows().join('\n') === BY_SHIFTS.join('\n'));
+
+  // ein unbekannter gespeicherter Wert gilt als „nach Diensten“
+  store[SORT_KEY] = JSON.stringify('irgendwas');
+  be = dutyBackend(pages.duties(false, 5));
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('sortierung: unbekannter gespeicherter Wert: nach Diensten', koRows().join('\n') === BY_SHIFTS.join('\n'));
+  t('sechs: MA-Dienste ebenso, sechs Zeilen und „Weitere (3)“', koColors() === SIX && koMore() === ' | Weitere (3) |  |  | 3 | 15,00');
+  delete store[SORT_KEY];
+
+  // genau sechs und genau sieben Kolleg*innen
+  be = dutyBackend(pages.duties(false, 2));
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('sechs: bei genau sechs Kolleg*innen alle farbig, keine Zeile „Weitere“', koRows().length === 6 && koColors() === SIX && koMore() === null);
+  be = dutyBackend(pages.duties(false, 3));
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('sechs: bei sieben Kolleg*innen „Weitere (1)“', koRows().length === 6 && koMore() === ' | Weitere (1) |  |  | 1 | 3,00');
 };

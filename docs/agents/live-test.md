@@ -51,7 +51,8 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   | `__mpoLive.range()` | Zeitraum und Text der Blätterleiste |
   | `__mpoLive.rows(me)` | je Zeile der Dienstliste: Aufklappknopf (o, X gesperrt, N keiner), Einheit (u, -), mit `me` aus `/rpt/api/me` das Recht am Dienstplan (d, l) |
   | `__mpoLive.panels()` | Titel der Portal-Bereiche, Zahl und Platz des eigenen |
-  | `__mpoLive.ko()` | Zustand des Bereichs „Kolleg*innen“, Namen und DNr. maskiert |
+  | `__mpoLive.ko()` | Zustand des Bereichs „Kolleg*innen“, je Zeile nur Farbe und Zahlen |
+  | `__mpoLive.koCheck()` | Tabelle von „Kolleg*innen“: Sortierung, „Weitere“ offen/zu, je Zeile Farbe, Dienste, Stunden, Anzahlen der Einheiten und ob sie „Dienste“ ergeben (`=`, sonst `!`) |
   | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit (über Resource Timing; `prepare()` hebt den Puffer von 250 Einträgen an, nach einem Neuladen also wieder `prepare()`) |
   | `__mpoLive.blur()` | macht Namen und Tabellen für ein Bildschirmfoto unkenntlich |
   | `__mpoLive.shape(sel, tiefe)` | Gerüst eines Elements: Tags, eigene Klassen, Texte maskiert mit Länge, `_` für Leerzeichen am Rand |
