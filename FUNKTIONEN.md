@@ -212,7 +212,8 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
 - Selbstprüfung: Die Blätterleiste des Portals zählt Dienste („… von X Einträgen, (Y insgesamt)“). X muss die Zahl
   der gefilterten Dienste des Moduls sein, Y die Zahl der Dienste, die die Seite führt. Sonst steht statt der
   Übersicht „Die Zahl der Dienste passt nicht zur Liste des Portals …“ mit beiden Zahlen, und „Berechnen“ fragt
-  nichts ab. Die schmale Ansicht von Meine Dienste hat keine Blätterleiste, dort entfällt die Prüfung.
+  nichts ab. Ist die Blätterleiste da, ihr Text aber anders, steht ebenfalls ein Hinweis statt der Übersicht. Die
+  schmale Ansicht von Meine Dienste hat keine Blätterleiste, dort entfällt die Prüfung.
 - Die Übersicht steht nur da, wenn für alle Zeilen der gefilterten Dienste die Besetzung vorliegt. Fehlt etwas (etwa
   nach einem größeren Zeitraum oder einem gelockerten Filter), steht „Für die gefilterten Dienste fehlen Besetzungen
   (n Einheiten).“ mit dem Knopf „Nachladen“ da, der nur das Fehlende abfragt (wie „Berechnen“). Sobald das Portal
@@ -375,7 +376,9 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
 - D2: Das Lesen der Filter hängt an PrimeNG (`p-multiselect`, `.p-multiselect-label`, `p-multiselect-label-empty`,
   `li[role=option]` mit `aria-selected`, Text „n Einträge ausgewählt“) und an den Beschriftungen der Felder. Ändert
   sich das, steht der Hinweis „Filter lassen sich nicht sicher lesen“ oder die Selbstprüfung schlägt an; falsche
-  Zahlen erscheinen nicht, solange es eine Blätterleiste gibt. Die schmale Ansicht von Meine Dienste hat keine.
+  Zahlen erscheinen nicht, solange es eine Blätterleiste (`p-paginator`) gibt. Die schmale Ansicht von Meine Dienste
+  hat keine; dort bleibt nur das Lesen der Filter selbst als Absicherung. Hat jemand vor dem Einhängen des Bereichs
+  zwei oder mehr Werte gewählt, kennt das Modul sie nicht und zeigt den Hinweis (Filter neu wählen hilft).
 - D2: Die Regel, welche Dienste Meine Dienste weglässt, hängt an der Uhrzeit der Antwort. Ein Dienst, der zwischen
   Laden und Rechnen endet, zählt bei Portal und Modul gleich (beide entscheiden beim Laden).
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.

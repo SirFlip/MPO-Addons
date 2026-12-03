@@ -385,6 +385,12 @@ module.exports = async function (h) {
   pages.pager(w.document, 7, 7);
   await wait(40);
   t('filter: stimmt die Zahl wieder, ist die Übersicht zurück', koRows().join('\n') === ALL);
+  // Blätterleiste da, aber nicht lesbar (anderer Text): keine Übersicht ohne Selbstprüfung
+  w.document.querySelector('p-paginator .p-paginator-current').textContent = 'Seite 1';
+  await wait(40);
+  t('filter: Blätterleiste nicht lesbar: Hinweis statt Übersicht', koRows().length === 0 && /Blätterleiste/.test(koText()));
+  pages.pager(w.document, 7, 7);
+  await wait(40);
   // ein Filter, dessen Auswahl das Script nicht gesehen hat: lieber kein Ergebnis als ein falsches
   showPicked(pages.filterBox(w.document, 'Startort'), ['Testwache', 'Testwache B']);
   await wait(40);
@@ -410,6 +416,17 @@ module.exports = async function (h) {
   await wait(40);
   t('filter: Selbstprüfung zählt Dienste, nicht Zeilen; ein noch nicht beendeter Dienst ohne Personalposition zählt mit', koRows().join('\n') === ALL &&
     be.staffingCalls.length === 5);
+
+  // Meine Dienste behält die Filter, wenn sich der Zeitraum ändert: die Übersicht folgt den neuen Diensten
+  await pick('Dienstplan', ['Testdienstplan B'], [1, 9]);
+  be.data = pages.duties(true); // ein Dienst mehr (u-6, anderer Dienstplan)
+  await portalLoads();
+  pages.pager(w.document, 1, 8);
+  await wait(40);
+  t('filter: Meine Dienste, anderer Zeitraum mit gesetztem Filter: Übersicht über die neuen gefilterten Dienste, ohne Abfrage',
+    koRows().join('\n') === ['Demo<i>, Dora | 5001 | 1 | 12,00', 'Muster, Max | 2001 | 1 | 12,00'].join('\n') && be.staffingCalls.length === 5);
+  await pick('Dienstplan', [], [8, 8]);
+  t('filter: Filter geleert, für u-6 fehlt die Besetzung: Hinweis statt alter Zahlen', koRows().length === 0 && /fehlen Besetzungen/.test(koText()));
 
   // Besetzungen fehlen für die gefilterten Dienste: Hinweis mit Knopf, der nur das Fehlende abfragt
   be = dutyBackend(pages.duties());

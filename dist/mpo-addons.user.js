@@ -1188,7 +1188,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   var picks = [];      // [{ box: p-multiselect, on: { Beschriftung: gewählt } }], gesehen in offenen Auswahllisten
   var pending = null;  // Zeitgeber: nach Änderungen im Portal einmal neu zeichnen
 
-  function text(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function text(e) { return e ? squash(e.textContent) : ''; }
 
   // ---- Dienste und Eltern-Einheiten mitlesen ---------------------------------------
   var stopReading = MPO.readAlong(function (url, method) {
@@ -1225,10 +1225,10 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
 
   // Meine Dienste führt einen Dienst nur, wenn eine seiner Personalpositionen besetzt ist oder er noch nicht zu Ende
   // ist (so im Code des Portals, 2026-12-03). MA-Dienste führt alle.
-  function listedInMine(now) {
-    return function (shift) {
-      return ((shift && shift.normUnitsOfEvent) || []).some(function (p) { return p && p.shiftAssignment; }) ||
-        Date.parse(shift && shift.endTime) > now;
+  function listedInMine(time) {
+    return function (duty) {
+      return ((duty && duty.normUnitsOfEvent) || []).some(function (p) { return p && p.shiftAssignment; }) ||
+        Date.parse(duty && duty.endTime) > time;
     };
   }
 
@@ -1237,15 +1237,28 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   // Personalpositionen passen; ist einer davon gesetzt, fällt ein Dienst ohne passende Personalposition weg (auch einer
   // ohne Personalposition). Dienst-Nr. und Bereitschaft prüfen den Dienst selbst. Das Script tut dasselbe mit den
   // mitgelesenen Diensten und kommt so über alle Listenseiten.
-  // Beschriftung des Feldes (breite und schmale Ansicht) -> Filter
-  var FILTERS = { 'Dienstplan': 'division', 'Dienst-Nr.': 'number', 'DienstNr.': 'number', 'Bereitschaft': 'standby',
-    'Event-Name': 'event', 'Normeinheit': 'parent', 'Einheit': 'parent', 'Funktion': 'role', 'Pflicht/Optional': 'optional',
-    'P/O': 'optional', 'Startort': 'location' };
-  // Bereitschaft und Pflicht/Optional: Beschriftung in der Auswahlliste -> Wert. Pflicht/Optional zeigt dort „P“
-  // (optional = false) und „O“ (live gesehen 2026-12-03), Bereitschaft „nein“ und „ja“.
-  var YES_NO = { standby: { nein: 'false', ja: 'true' }, optional: { P: 'false', O: 'true', nein: 'false', ja: 'true' } };
+  // Je Filter: Beschriftungen des Feldes (breite und schmale Ansicht), ob er den Dienst (duty) oder die
+  // Personalposition prüft, der Wert dort, und bei Ja/Nein-Feldern die Beschriftungen in der Auswahlliste.
+  // Pflicht/Optional zeigt in der breiten Ansicht „P“ (optional = false) und „O“ (live gesehen 2026-12-03); „nein“
+  // und „ja“ sind die Beschriftungen der Optionen im Code des Portals, ohne die eigene Vorlage der breiten Ansicht.
+  function nameOf(o) { return o && o.name; }
+  var FILTERS = [
+    { labels: ['Dienstplan'], value: function (p) { return p.shiftAssignment && p.shiftAssignment.divisionName; } },
+    { labels: ['Dienst-Nr.', 'DienstNr.'], duty: true, value: function (d) { return d.employmentNumber; } },
+    { labels: ['Bereitschaft'], duty: true, value: function (d) { return d.standby; }, words: { nein: 'false', ja: 'true' } },
+    { labels: ['Event-Name'], value: function (p) { return p.shiftAssignment && p.shiftAssignment.eventName; } },
+    { labels: ['Normeinheit', 'Einheit'], value: function (p) { return nameOf(units[p.parentId] && units[p.parentId].baseNormUnit); } },
+    { labels: ['Funktion'], value: function (p) { return nameOf(p.baseNormUnit); } },
+    { labels: ['Pflicht/Optional', 'P/O'], value: function (p) { return p.optional; },
+      words: { P: 'false', O: 'true', nein: 'false', ja: 'true' } },
+    { labels: ['Startort'], value: function (p) { return nameOf(p.startLocation); } }
+  ];
   var COUNT_RE = /^(\d+) (?:Einträge )?ausgewählt$/;
 
+  function filterFor(label) {
+    for (var i = 0; i < FILTERS.length; i++) if (FILTERS[i].labels.indexOf(label) >= 0) return FILTERS[i];
+    return null;
+  }
   function pickOf(box) {
     for (var i = 0; i < picks.length; i++) if (picks[i].box === box) return picks[i];
     var pick = { box: box, on: {} };
@@ -1254,17 +1267,17 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   }
   // Die gewählten Werte stehen nur in der offenen Auswahlliste (li[role=option], aria-selected); das Feld selbst
   // zeigt ab zwei Werten nur ihre Anzahl. Das Script merkt sich darum, was es in offenen Listen sieht.
-  function notePicks(view) {
+  function notePicks(listView) {
     picks = picks.filter(function (p) { return document.contains(p.box); });
-    [].forEach.call(view.querySelectorAll('p-multiselect'), function (box) {
+    [].forEach.call(listView.querySelectorAll('p-multiselect'), function (box) {
       var options = box.querySelectorAll('li[role=option]');
       if (!options.length) return;
       var pick = pickOf(box);
       [].forEach.call(options, function (li) { pick.on[text(li)] = li.getAttribute('aria-selected') === 'true'; });
     });
   }
-  function filterPanel(view) {
-    var panels = view.querySelectorAll('p-panel');
+  function filterPanel(listView) {
+    var panels = listView.querySelectorAll('p-panel');
     for (var i = 0; i < panels.length; i++) {
       if (/^Filter/.test(text(panels[i].querySelector('.p-panel-header')))) return panels[i];
     }
@@ -1276,56 +1289,55 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     }
     return '';
   }
-  // Gewählte Werte je Filter als Zeichenketten, oder null, wenn sich eine Auswahl nicht sicher lesen lässt
-  function readFilters(view) {
-    var picked = { division: [], number: [], standby: [], event: [], parent: [], role: [], optional: [], location: [] };
-    var panel = view && filterPanel(view);
-    if (!panel) return picked;
-    var boxes = panel.querySelectorAll('p-multiselect');
+  // Die gesetzten Filter als [{ filter, values }] (Werte als Zeichenketten), oder null, wenn sich eine Auswahl nicht
+  // sicher lesen lässt. Ein leeres Feld löscht nebenbei, was sich das Script dazu gemerkt hat: Das Portal leert Felder
+  // ohne offene Liste („Filter leeren“), danach gilt das Gemerkte nicht mehr.
+  function readFilters(listView) {
+    var set = [], panel = listView && filterPanel(listView);
+    var boxes = panel ? panel.querySelectorAll('p-multiselect') : [];
     for (var i = 0; i < boxes.length; i++) {
-      var box = boxes[i], shown = box.querySelector('.p-multiselect-label');
-      var kind = FILTERS[labelOf(box, panel)], pick = pickOf(box);
-      if (!shown || shown.classList.contains('p-multiselect-label-empty') || !text(shown)) { pick.on = {}; continue; }
+      var box = boxes[i], field = text(box.querySelector('.p-multiselect-label')), pick = pickOf(box);
+      if (!field || box.querySelector('.p-multiselect-label-empty')) { pick.on = {}; continue; }
       var seen = Object.keys(pick.on).filter(function (k) { return pick.on[k]; });
-      var count = COUNT_RE.exec(text(shown)), values;
+      var count = COUNT_RE.exec(field), filter = filterFor(labelOf(box, panel)), values;
       if (count) values = seen.length === +count[1] ? seen : null;
-      else if (!seen.length) values = [text(shown)]; // ein Wert, der im Feld steht
-      else values = seen.slice().sort().join('\n') === text(shown).split(', ').sort().join('\n') ? seen : null;
-      if (!kind || !values) return null;
-      picked[kind] = values.map(function (v) {
-        return YES_NO[kind] && YES_NO[kind][v] ? YES_NO[kind][v] : v;
-      });
+      else if (!seen.length) values = [field]; // ein Wert, der im Feld steht
+      else values = seen.slice().sort().join('\n') === field.split(', ').sort().join('\n') ? seen : null;
+      if (!filter || !values) return null;
+      set.push({ filter: filter, values: values.map(function (v) { return (filter.words && filter.words[v]) || v; }) });
     }
-    return picked;
+    return set;
   }
-  // Verglichen wird wie gelesen, mit zusammengefassten Leerzeichen: Werte aus dem Portal enden mitunter auf ein
-  // Leerzeichen (ein Event-Name, gesehen 2026-12-03), die Beschriftung im Feld nicht.
-  function matches(list, value) {
-    return !list.length || (value !== null && value !== undefined && list.indexOf(String(value).replace(/\s+/g, ' ').trim()) >= 0);
+  // Leerzeichen zusammengefasst, wie gelesen: Werte aus dem Portal enden mitunter auf ein Leerzeichen (ein
+  // Event-Name, gesehen 2026-12-03), die Beschriftung im Feld nicht.
+  function squash(s) { return s.replace(/\s+/g, ' ').trim(); }
+  function passes(set, item) {
+    return set.every(function (s) {
+      var value = s.filter.value(item);
+      return value !== null && value !== undefined && s.values.indexOf(squash(String(value))) >= 0;
+    });
   }
   // Die Dienste, die nach den Filtern übrig sind, je mit ihren übrigen Personalpositionen
-  function filtered(list, f) {
-    var onPositions = ['division', 'event', 'parent', 'role', 'optional', 'location'].some(function (k) { return f[k].length; });
+  function filtered(list, set) {
+    var onDuty = set.filter(function (s) { return s.filter.duty; });
+    var onPositions = set.filter(function (s) { return !s.filter.duty; });
     var out = [];
-    (list || []).forEach(function (shift) {
-      if (!shift || !matches(f.number, shift.employmentNumber) || !matches(f.standby, shift.standby)) return;
-      var positions = (shift.normUnitsOfEvent || []).filter(function (p) {
-        var a = (p && p.shiftAssignment) || {}, parent = p && units[p.parentId];
-        return p && matches(f.division, a.divisionName) && matches(f.event, a.eventName) &&
-          matches(f.parent, parent && parent.baseNormUnit && parent.baseNormUnit.name) &&
-          matches(f.role, p.baseNormUnit && p.baseNormUnit.name) && matches(f.optional, p.optional) &&
-          matches(f.location, p.startLocation && p.startLocation.name);
-      });
-      if (onPositions && !positions.length) return;
-      out.push({ shift: shift, positions: positions });
+    (list || []).forEach(function (duty) {
+      if (!duty || !passes(onDuty, duty)) return;
+      var positions = (duty.normUnitsOfEvent || []).filter(function (p) { return p && passes(onPositions, p); });
+      if (onPositions.length && !positions.length) return;
+      out.push({ duty: duty, positions: positions });
     });
     return out;
   }
   // Blätterleiste des Portals: „… von X Einträgen, (Y insgesamt)“; X und Y zählen Dienste, nicht Zeilen.
-  // null in der schmalen Ansicht von Meine Dienste, die keine Blätterleiste hat.
-  function portalCount(view) {
-    var m = /von ([\d.]+) Eintr\S*,? \(([\d.]+) insgesamt\)/.exec(text(view && view.querySelector('p-paginator .p-paginator-current')));
-    return m ? { shown: +m[1].replace(/\./g, ''), all: +m[2].replace(/\./g, '') } : null;
+  // null ohne Blätterleiste (schmale Ansicht von Meine Dienste), false, wenn sie da ist, aber anders lautet.
+  function portalCount(listView) {
+    var pager = listView && listView.querySelector('p-paginator');
+    if (!pager) return null;
+    var m = /von ([\d.]+) Eintr\S*,? \(([\d.]+) insgesamt\)/.exec(text(pager.querySelector('.p-paginator-current')));
+    function number(s) { return +s.replace(/\./g, ''); }
+    return m ? { shown: number(m[1]), all: number(m[2]) } : false;
   }
 
   // Eine Zeile der Portal-Tabelle ist eine Personalposition eines Dienstes. Gerechnet wird nur über Zeilen mit
@@ -1333,11 +1345,10 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   function rowsOf(selected) {
     var rows = [];
     selected.forEach(function (s) {
-      var shift = s.shift;
       s.positions.forEach(function (p) {
         if (!p.parentId) return;
         var a = p.shiftAssignment || {}, person = employeeOf(p);
-        var from = Date.parse(a.shiftStartTime || shift.startTime), to = Date.parse(a.shiftEndTime || shift.endTime);
+        var from = Date.parse(a.shiftStartTime || s.duty.startTime), to = Date.parse(a.shiftEndTime || s.duty.endTime);
         if (!(to > from)) return;
         rows.push({ unit: String(p.parentId), from: from, to: to, person: person ? person.id : null });
       });
@@ -1452,22 +1463,24 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   }
   function note(message) { return MPO.el('p', { class: 'mpo-addons-ko-note', text: message }); }
 
-  // Der Bereich ist eine Funktion des Zustands: Eine Übersicht steht nur da, wenn für alle Zeilen der geladenen
-  // Dienste die Besetzung vorliegt. Sonst gäbe es Zahlen, die unvollständig sind und vollständig aussehen.
   function view() { return ui && ui.wrap.closest('app-employee-shift-list, lib-mpo-employee-shift-list'); }
 
-  // Was gerade gilt: die gefilterten Dienste, ihre Zeilen und ob sie zur Liste des Portals passen
+  // Was gerade gilt: die gefilterten Dienste, ihre Zeilen und ob sie zur Liste des Portals passen.
+  // readable: die Filter ließen sich lesen; fits: die Zahl der Dienste passt zur Blätterleiste (oder es gibt keine).
   function current() {
-    var v = view(), f = readFilters(v);
-    if (!shifts || !f) return { shifts: shifts, filters: !!f, rows: [] };
-    var selected = filtered(shifts, f), count = portalCount(v);
-    return { shifts: shifts, filters: true, rows: rowsOf(selected), count: selected.length,
-      portal: count, fits: !count || (count.shown === selected.length && count.all === shifts.length) };
+    var listView = view(), set = readFilters(listView);
+    if (!shifts || !set) return { all: shifts, readable: !!set, rows: [] };
+    var selected = filtered(shifts, set), portal = portalCount(listView);
+    return { all: shifts, readable: true, rows: rowsOf(selected), count: selected.length, portal: portal,
+      fits: portal === null || (!!portal && portal.shown === selected.length && portal.all === shifts.length) };
   }
 
+  // Der Bereich ist eine Funktion des Zustands: Eine Übersicht steht nur da, wenn für alle Zeilen der gefilterten
+  // Dienste die Besetzung vorliegt und ihre Zahl zur Liste des Portals passt. Sonst gäbe es Zahlen, die unvollständig
+  // sind oder nicht zur Tabelle passen und trotzdem vollständig aussehen.
   function update() {
     if (!ui) return;
-    var now = current(), rows = now.fits ? now.rows : [], gaps = missing(rows);
+    var el = MPO.el, state = current(), rows = state.fits ? state.rows : [], gaps = missing(rows);
     ui.title.textContent = 'Kolleg*innen ' + (open ? 'ausblenden' : 'einblenden');
     ui.icon.className = 'pi ' + (open ? 'pi-minus' : 'pi-plus');
     ui.toggle.setAttribute('aria-expanded', String(open));
@@ -1479,14 +1492,15 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     if (!asked || busy()) content = null;
     else if (waiting || loading) content = note('Die Dienste werden geladen …');
     else if (!shifts) content = note('Die Dienste konnten nicht mitgelesen werden. Im Portal „Daten neu laden“ wählen, danach noch einmal „Berechnen“.');
-    else if (!now.filters) content = note('Die gewählten Filter lassen sich nicht sicher lesen. Bitte die Filter im Portal leeren und neu wählen.');
-    else if (!now.fits) {
-      content = note('Die Zahl der Dienste passt nicht zur Liste des Portals (Script ' + now.count + ' von ' + now.shifts.length +
-        ', Portal ' + now.portal.shown + ' von ' + now.portal.all + '). Darum hier keine Übersicht.');
+    else if (!state.readable) content = note('Die gewählten Filter lassen sich nicht sicher lesen. Bitte die Filter im Portal leeren und neu wählen.');
+    else if (state.portal === false) content = note('Die Blätterleiste des Portals lässt sich nicht lesen. Ohne Abgleich mit ihr hier keine Übersicht.');
+    else if (!state.fits) {
+      content = note('Die Zahl der Dienste passt nicht zur Liste des Portals (Script ' + state.count + ' von ' + state.all.length +
+        ', Portal ' + state.portal.shown + ' von ' + state.portal.all + '). Darum hier keine Übersicht.');
     } else if (gaps.length) {
-      content = MPO.el('div', { class: 'mpo-addons-ko-note' }, [
-        MPO.el('span', { text: 'Für die gefilterten Dienste fehlen Besetzungen (' + gaps.length + (gaps.length === 1 ? ' Einheit). ' : ' Einheiten). ') }),
-        MPO.el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: 'Nachladen',
+      content = el('div', { class: 'mpo-addons-ko-note' }, [
+        el('span', { text: 'Für die gefilterten Dienste fehlen Besetzungen (' + gaps.length + (gaps.length === 1 ? ' Einheit). ' : ' Einheiten). ') }),
+        el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: 'Nachladen',
           title: 'MPO-Addons: fragt nur die fehlenden Besetzungen ab', onclick: function () { calculate(); } })
       ]);
     } else {
@@ -1507,16 +1521,16 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     return true;
   }
 
-  // „Berechnen“: aufklappen und abfragen, was für die geladenen Dienste noch fehlt. Sind keine Dienste mitgelesen,
+  // „Berechnen“: aufklappen und abfragen, was für die gefilterten Dienste noch fehlt. Sind keine Dienste mitgelesen,
   // lädt das Portal sie neu (dabei wird mitgelesen); eine eigene Abfrage der Dienste gibt es nicht.
   function calculate() {
     open = true;
     asked = true;
     if (busy() || waiting) { update(); return; }
     if (shifts) {
-      var now = current();
+      var state = current();
       // Passen die Dienste nicht zur Liste des Portals, ist unklar, welche gemeint sind: nichts abfragen
-      queue = now.fits ? missing(now.rows) : [];
+      queue = state.fits ? missing(state.rows) : [];
       batch = queue.length;
       pump();
       return;
@@ -1572,15 +1586,15 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     ui.watch.observe(anchor.parentNode, { childList: true });
     // Filter und Blätterleiste: jede Änderung des Portals in der Ansicht rechnet neu (ohne Abfrage). Eigene Änderungen
     // im Bereich zählen nicht, sonst zeichnete er sich endlos neu.
-    var v = view();
-    if (v) {
+    var listView = view();
+    if (listView) {
       ui.watchView = new MutationObserver(function (records) {
         var outside = records.some(function (r) { return !ui.wrap.contains(r.target); });
         if (!outside) return;
-        notePicks(v);
+        notePicks(listView);
         if (!pending) pending = setTimeout(function () { pending = null; update(); }, 20);
       });
-      ui.watchView.observe(v, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-selected'] });
+      ui.watchView.observe(listView, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-selected'] });
     }
     update();
   }
