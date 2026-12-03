@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MPO-Addons
 // @namespace    mpo.hannes
-// @version      0.2.1
+// @version      0.3.0
 // @description  Erweiterungen für das Portal des Wiener Roten Kreuzes (portal.wrk.at).
 // @author       Hannes
 // @license      MIT

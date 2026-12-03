@@ -55,7 +55,7 @@ Aufbau des Builds, das `MPO`-Objekt (`el`, `observe`, `waitFor`, `route`, `api`,
 der Vorlauf fürs Mitlesen und das Muster „Ein neues Modul“ samt Vorbildern: `docs/architecture.md`. Vor einem neuen
 Modul und vor Änderungen an `src/core/` lesen, nach Änderungen am Kern mitpflegen.
 
-Code-Regeln (ES5 in `src/`, Präfix `mpo-addons-`, kein HTML aus Zeichenketten, Glossar in Bezeichnern):
+Code-Regeln (ES5 in `src/`, Präfix `mpo-addons-`, kein HTML aus Zeichenketten, Glossar in sichtbaren Texten und Kommentaren):
 `CODING_STANDARDS.md`. ES5 und das HTML-Verbot prüft `npm run lint`, der Rest ist Sache des Reviews.
 
 ## Repo-spezifische Regeln
