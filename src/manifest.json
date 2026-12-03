@@ -25,6 +25,10 @@
     {
       "match": ["https://portal.wrk.at/mpo/*"],
       "scripts": ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"]
+    },
+    {
+      "match": ["https://portal.wrk.at/rpt/workingtime/employeeshifts*", "https://portal.wrk.at/mpo/rpt/mpoemployeeshifts*"],
+      "scripts": ["modules/dienste-statistik.js"]
     }
   ]
 }

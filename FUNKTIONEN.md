@@ -12,6 +12,7 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 | MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Profilmenü |
 | MPO Kursdetails | `/mpo/training/coursedetails?id=…` | K1 Button „Im NIU öffnen“ |
 | MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite |
+| RPT MA-Dienste, MPO Meine Dienste | `/rpt/workingtime/employeeshifts`, `/mpo/rpt/mpoemployeeshifts` | D1 Statistik: Personalpositionen ohne Dienste ausblenden |
 
 ## 2. Funktionen im Detail
 
@@ -118,6 +119,46 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 - Einstellung: `courses_rows` (Auswahl: Portal-Standard, 20, 50, 100; Standard 20).
 - Zustand: fertig, getestet (behaviour mit Attrappe der Auswahl), live geprüft am 2026-11-30 (10 → 20 ohne Sprung).
 
+### D1 Statistik: Personalpositionen ohne Dienste ausblenden – `modules/dienste-statistik.js`
+
+- „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) zeigen im Bereich „Statistik“ das feste Raster „Dienst“ (Tagdienste,
+  Nachtdienste, Lange, Mittlere, Kurze Dienste) und die Tabelle „Personalposition“ mit einer Zeile je
+  Personalposition. Setzt man im Bereich „Filter für Personalposition“ einen Filter, der nicht „Funktion“ ist
+  (z. B. „Startort“, „Einheit“), bleiben die Zeilen stehen, für die kein Dienst mehr übrig ist: Stunden 0,00,
+  Anzahl 0, Anteil 0,00. Das Portal filtert dabei im Browser, ohne neue Abfrage.
+- Das Modul blendet in der Tabelle „Personalposition“ jede Zeile aus, deren Anzahl 0 ist (Klasse
+  `mpo-addons-ds-hide`, `display: none` in `css/base.css`), und nimmt die Klasse wieder weg, sobald die Anzahl größer
+  als 0 ist. Die Zeilen bleiben im DOM, Angular verwaltet sie weiter. Das Raster „Dienst“ (dort ist eine 0 eine
+  Aussage), die Kopfzeile und die Zeile „Gesamt“ werden nie ausgeblendet. Nur Anzeige: keine Abfrage, kein Schreiben.
+- Aufbau im Portal (kein `p-table`): `p-panel` mit Kopf „Statistik einblenden“/„Statistik ausblenden“; zugeklappt
+  steht der Inhalt trotzdem im DOM. Darin Spalten aus `div.flex.flex-col`, jede Zeile ein `div.flex` mit einer Zelle
+  (`div.flex.flex-col` > `span`) je Spalte. Kopfzeile = Zeile mit Klasse `bottomborder`, erste Zelle
+  „Personalposition“ (beim Raster: „Dienst“), Spalten „Stunden“, „Anzahl“, „Anteil in %“; „Gesamt“ = Zeile mit Klasse
+  `topborder`. Zahlen im Format de-AT, Anzahl ganzzahlig. Welche Zelle die Anzahl enthält, liest das Modul aus der
+  Kopfzeile, weil die Zellbreiten je Ansicht verschieden sind.
+- Drei Ausprägungen:
+  MA-Dienste (`app-employee-shift-list`): Zeilen mit Nullen stehen da (laut Template des RPT, das die Zeilen ohne
+  Bedingung ausgibt); den Bereich gibt es erst, wenn eine Mitarbeiter*in gewählt ist.
+  Meine Dienste (`lib-mpo-employee-shift-list`) bei Fenstern über 990 px Breite: Das Portal lässt solche Zeilen
+  schon selbst leer (Zeile ohne Zellen, Höhe 0); das Modul lässt sie in Ruhe.
+  Meine Dienste bei Fenstern bis 990 px Breite (eigene Ansicht ohne Tabelle, Überschrift „Personalpos.“, Bereich
+  „Filter“ ohne „Startort“): Zeilen mit Nullen stehen da.
+- Beobachtung: `MPO.route` schaltet auf den beiden Seiten `MPO.observe('.bottomborder', …)` ein (der Bereich kommt
+  erst mit den Diensten ins DOM und wird vom Portal neu aufgebaut). Je gefundener Tabelle „Personalposition“ läuft
+  ein eigener `MutationObserver` (`childList`, `characterData`, `subtree`): Bei jeder Filteränderung ersetzt Angular
+  die Zeilen durch neue Elemente, in „Gesamt“ ändert sich nur der Text. Beim Verlassen der Seite endet alles.
+- Regel in `manifest.json` für genau diese beiden Adressen; der Dispatcher wertet sie bei jedem URL-Wechsel aus,
+  das Modul startet also auch nach Navigation ohne Neuladen. Erstes Modul, das im RPT startet (Angular-SPA wie MPO,
+  `<base href="/rpt/">`, Navigation per `pushState`; `@match https://portal.wrk.at/*` deckt es ab).
+- Einstellung: `duties_stats_hide_empty` (Checkbox, Standard an), Gruppe „Dienste“. Aus: Die Statistik bleibt, wie das
+  Portal sie zeigt. Wie alle Einstellungen wirkt sie nach dem Neuladen der Portal-Seite.
+- Zustand: fertig, getestet (smoke, behaviour). Live geprüft am 2026-12-03 in Chrome mit dem Build als Seitenscript:
+  Meine Dienste in der Ansicht für schmale Fenster (in der Seite erzwungen, das Fenster selbst blieb breit; Filter
+  „Einheit“, „Bereitschaft“, „Event-Name“: Zeilen mit Anzahl 0 verschwinden, nach dem Leeren sind sie wieder da,
+  Raster „Dienst“ und „Gesamt“ bleiben) und in der breiten Ansicht (Filter „Startort“: nichts zu tun, nichts kaputt). MA-Dienste: Start des Moduls nach Navigation im RPT live geprüft;
+  die Statistik dort nicht, weil dafür eine Mitarbeiter*in gewählt sein muss. Ihr Aufbau ist aus dem Template des
+  RPT abgelesen.
+
 ## 3. Gemeinsamer Code
 
 Siehe CLAUDE.md, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `store`, `settings`.
@@ -155,14 +196,17 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `niu_base` | Auswahl | `https://niu.wrk.at` | K1 |
 | `courses_search` | Checkbox | an | K2 |
 | `courses_rows` | Auswahl (0 = Portal-Standard, 20, 50, 100) | 20 | K3 |
+| `duties_stats_hide_empty` | Checkbox | an | D1 |
 
 Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_check` (Zeitstempel) liegt daneben.
 
 ## 7. Tests
 
-`test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, Keycloak-Login) und
-`test/behaviour.js` (Kern und Module A1, A2, A3, K1, K2, K3 mit fetch-Attrappen; für K3 eine Attrappe der
-PrimeNG-Auswahl). Fixtures für die Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`. Ablauf in CLAUDE.md.
+`test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, MA-Dienste, Meine Dienste,
+Keycloak-Login) und `test/behaviour.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1 mit fetch-Attrappen; für K3 eine
+Attrappe der PrimeNG-Auswahl). Fixtures für die Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`;
+für die Statistik der Dienste: `pages.rptDuties`, `pages.mpoDuties`, `pages.dutyStats`, `pages.dutyStatsRender`
+(ersetzt die Zeilen, wie Angular es beim Filtern tut). Ablauf in CLAUDE.md.
 
 ## 8. Offen
 
@@ -175,4 +219,7 @@ PrimeNG-Auswahl). Fixtures für die Kursliste: `pages.courseList`, `pages.course
   Falls das stört: eigene Sortierung per Klick auf die Spaltenköpfe nachrüsten.
 - K3: hängt an Details von PrimeNG (Klassen `p-select-label`, `p-disabled`, `aria-controls`, Animationsdauer).
   Findet das Modul den Eintrag nicht, bleibt der Portal-Standard und in der Konsole steht eine Warnung.
+- D1: Statistik in MA-Dienste noch nicht live gesehen (nur das Template des RPT und der Start des Moduls dort);
+  mit einer gewählten Mitarbeiter*in und einem Filter gegenprüfen. Hängt an den Klassen `bottomborder`/`topborder` und den Überschriften „Personalposition“,
+  „Personalpos.“, „Anzahl“: Ändert das Portal sie, bleibt die Statistik unverändert.
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.

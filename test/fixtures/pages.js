@@ -16,8 +16,126 @@ function field(label, value) {
     '<div class="col-span-7 md:col-span-8">' + value + '</div></div>';
 }
 
+// ---- Bereich „Statistik“ auf MA-Dienste (RPT) und Meine Dienste (MPO) ----------------------------------------
+// Kein p-table, sondern Zeilen aus div.flex mit einer Zelle je Spalte. view: 'rpt' (MA-Dienste), 'mpo' (Meine
+// Dienste, breite Ansicht: Zeilen ohne Dienste lässt das Portal dort selbst leer) oder 'mpo-mobile' (Meine Dienste,
+// schmale Ansicht: andere Zellbreiten, Überschrift „Personalpos.“). Alle Namen und Zahlen sind erfunden.
+// Zahlenformat des Portals: de-AT, Stunden und Anteil mit zwei Nachkommastellen, Anzahl ganzzahlig.
+function num(n, digits) { return n.toFixed(digits).replace('.', ','); }
+function statCells(view, cells) {
+  var widths = view === 'mpo-mobile' ? ['w-4/12', 'w-3/12', 'w-2/12', 'w-3/12'] : ['w-3/12', 'w-3/12', 'w-3/12', 'w-3/12'];
+  return cells.map(function (c, i) {
+    var style = /^[\d.,]+$/.test(c) ? ' style="text-align: end; padding-right: 40%;"' : ''; // Zahlen stehen rechtsbündig
+    return '<div class="flex flex-col ' + widths[i] + '">' + (c === null ? '' : '<span' + style + '>' + c + '</span>') + '</div>';
+  }).join('');
+}
+function statHead(view, first) {
+  return '<div class="flex w-full bottomborder">' + statCells(view, [first + ' ', 'Stunden ', 'Anzahl ', 'Anteil in % ']) + '</div>';
+}
+// Zeile einer Personalposition: { name, hours, count }
+function positionRow(view, p, total) {
+  if (view === 'mpo' && !p.count) return '<div class="flex w-full"></div>';
+  return '<div class="flex w-full">' + statCells(view, [p.name, num(p.hours, 2), String(p.count), num(total ? p.hours * 100 / total : 0, 2)]) + '</div>';
+}
+function totals(positions) {
+  return positions.reduce(function (t, p) { return { hours: t.hours + p.hours, count: t.count + p.count }; }, { hours: 0, count: 0 });
+}
+function totalCells(view, positions) {
+  var t = totals(positions);
+  return statCells(view, ['Gesamt ', num(t.hours, 2), String(t.count), null]);
+}
+function dutyStats(positions, view) {
+  view = view || 'rpt';
+  var mobile = view === 'mpo-mobile', gutter = view === 'rpt' ? ' col-nogutter' : '';
+  var t = totals(positions);
+  // Raster „Dienst“: feste Zeilen, eine 0 ist dort eine Aussage
+  var grid = [['Tagdienste', 0, 0], ['Nachtdienste', t.hours, t.count], ['Lange Dienste', t.hours, t.count], ['Mittlere Dienste', 0, 0], ['Kurze Dienste', 0, 0]];
+  var sum = [['Dienste Stunden: ', num(t.hours, 2)], ['Dienste Anzahl: ', String(t.count)], ['Auslastung in %: ', '100,00']].map(function (s) {
+    return '<div class="flex flex-col ' + (mobile ? 'w-4/12' : 'w-full') + '"><span>' + s[0] + '</span><span>' + s[1] + '</span></div>';
+  }).join('');
+  var dienst = statHead(view, 'Dienst') + grid.map(function (g) {
+    return '<div class="flex ' + (view === 'rpt' ? 'col-span-12' : 'w-full') + '">' + statCells(view, [g[0], num(g[1], 2), String(g[2]), num(g[1] ? 100 : 0, 2)]) + '</div>';
+  }).join('') + '<div class="flex w-full topborder"></div>';
+  var pos = statHead(view, mobile ? 'Personalpos.' : 'Personalposition') +
+    positions.map(function (p) { return positionRow(view, p, t.hours); }).join('') + '<!---->' +
+    '<div class="flex ' + (mobile ? 'col-12' : 'w-full') + ' topborder bottomborder">' + totalCells(view, positions) + '</div>';
+  var content = mobile
+    ? '<div class="flex flex-col"><div class="flex w-full" style="font-weight: bold;">' + sum + '</div>' +
+      '<div class="flex flex-col w-full mt-4">' + dienst + '</div><div class="flex flex-col w-full mt-4">' + pos + '</div></div>'
+    : '<div class="flex ' + (view === 'rpt' ? 'w-full ' : '') + 'overflow-y-scroll" style="max-height: 33vh;">' +
+      '<div class="flex flex-col w-2/12" style="font-weight: bold;">' + sum + '</div>' +
+      '<div class="flex flex-col w-4/12' + gutter + '">' + dienst + '</div><div class="flex flex-col w-1/12' + gutter + '"></div>' +
+      '<div class="flex flex-col w-4/12' + gutter + '">' + pos + '</div></div>';
+  // zugeklappt, wie das Portal beginnt: der Inhalt steht trotzdem im DOM
+  return '<div class="mt-1"><p-panel toggler="header" class="p-component p-panel p-panel-toggleable">' +
+    '<div class="p-panel-header"><span class="font-bold">Statistik einblenden</span><div class="p-panel-header-actions p-panel-icons-end">' +
+    '<button class="p-panel-toggle-button p-button p-component" aria-expanded="false"></button></div></div>' +
+    '<div class="p-panel-content-container" role="region" aria-hidden="true"><div class="p-panel-content-wrapper"><div class="p-panel-content">' +
+    content + '</div></div></div></p-panel></div>';
+}
+// Liste der Dienste (p-table#esTable). Filter und Statistik sitzen in deren Kopf; stats = '' heißt: noch nicht da.
+function dutyTable(title, stats) {
+  var heads = ['', 'Eb.', 'Ende', 'DP', 'Event/Info', 'Eventtag', 'DNr.', 'BS', 'P/O', 'Funktion', 'Bezeichnung', 'Einheit', 'Startort', 'Link'];
+  return '<p-table id="esTable" class="text-ellipsis w-full p-component p-datatable"><div class="p-datatable-header">' +
+    '<div class="flex flex-row justify-between"><span class="font-semibold text-2xl">' + title + '</span></div>' + (stats || '') + '</div>' +
+    '<div class="p-datatable-table-container"><table class="p-datatable-table"><thead class="p-datatable-thead"><tr>' +
+    heads.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody class="p-datatable-tbody"></tbody></table></div></p-table>';
+}
+
 module.exports = {
   mpo: mpo,
+
+  // Rahmen des RPT (Angular-SPA unter /rpt/)
+  rpt: function (content) {
+    return '<app-root><app-layout><div class="layout-wrapper"><div class="layout-sidebar"><ul>' +
+      '<li><a href="/rpt/workingtime/employeeshifts">MA-Dienste</a></li></ul></div>' +
+      '<div class="layout-content">' + (content || '') + '</div></div></app-layout></app-root>';
+  },
+
+  // MA-Dienste /rpt/workingtime/employeeshifts. Ohne positions: noch keine Mitarbeiter*in gewählt, dann fehlt
+  // der Bereich „Statistik“ (live nur so gesehen; der Bereich selbst ist nach dem Template des RPT gebaut).
+  rptDuties: function (positions) {
+    return module.exports.rpt('<app-employee-shifts><div class="w-full flex items-center justify-between">' +
+      '<p-autocomplete class="p-autocomplete p-component"><input class="p-autocomplete-input" placeholder="Angestellten auswählen"' +
+      (positions ? ' value="Test Tina"' : '') + '></p-autocomplete></div>' +
+      '<app-employee-shift-list class="mt-2"><app-context><div class="flex w-full"><p-card class="flex p-card"><div class="p-card-body">' +
+      '<div class="p-card-content"><div class="w-full h-full">' + dutyTable('MA-Dienste', positions ? dutyStats(positions, 'rpt') : '') +
+      '</div></div></div></p-card></div></app-context></app-employee-shift-list></app-employee-shifts>');
+  },
+
+  // Meine Dienste /mpo/rpt/mpoemployeeshifts. mobile = true: Ansicht für Fenster bis 990 px Breite, ohne p-table,
+  // Filter und Statistik stehen über einer Liste aus Karten.
+  mpoDuties: function (positions, mobile) { return mpo(module.exports.mpoDutiesHtml(positions, mobile)); },
+  mpoDutiesHtml: function (positions, mobile) {
+    return '<app-mpo-employee-shifts><lib-mpo-employee-shift-list><div id="rptMpoLibComponent" class="flex w-full rpt-main">' +
+      (mobile ? '<div class="flex flex-col px-2 w-full h-full overflow-scroll">' + dutyStats(positions, 'mpo-mobile') + '</div>'
+        : '<p-card class="main w-full h-full p-card p-component"><div class="p-card-body"><div class="p-card-content">' +
+          dutyTable('Meine Dienste', dutyStats(positions, 'mpo')) + '</div></div></p-card>') +
+      '</div></lib-mpo-employee-shift-list></app-mpo-employee-shifts>';
+  },
+
+  dutyStats: dutyStats,
+
+  // Kopfzeile, Zeilen und „Gesamt“ der Tabelle „Personalposition“ im Dokument
+  positionRows: function (document) {
+    var head = [].filter.call(document.querySelectorAll('.bottomborder'), function (h) { return /^Personalpos/.test(h.textContent); })[0];
+    var rows = [].slice.call(head.parentNode.children);
+    return { head: head, rows: rows.slice(1, -1), total: rows[rows.length - 1] };
+  },
+
+  // Das Portal filtert: Angular ersetzt die Zeilen der Tabelle „Personalposition“ durch neue Elemente und setzt
+  // in „Gesamt“ nur den Text neu.
+  dutyStatsRender: function (document, positions, view) {
+    var t = module.exports.positionRows(document), total = totals(positions);
+    t.rows.forEach(function (r) { r.parentNode.removeChild(r); });
+    var fresh = document.createElement('div');
+    fresh.innerHTML = positions.map(function (p) { return positionRow(view || 'rpt', p, total.hours); }).join('');
+    var anchor = t.total.previousSibling; // Kommentar, an dem Angular die Zeilen einhängt
+    while (fresh.firstChild) t.total.parentNode.insertBefore(fresh.firstChild, anchor);
+    var spans = t.total.querySelectorAll('span');
+    spans[1].firstChild.data = num(total.hours, 2);
+    spans[2].firstChild.data = String(total.count);
+  },
 
   // Login-Portal https://portal.wrk.at/login/ (Bootstrap 4, serverseitig gerendert)
   landing: function () {

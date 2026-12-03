@@ -415,12 +415,17 @@ MPO.settings = (function () {
       { value: '20', text: '20' },
       { value: '50', text: '50' },
       { value: '100', text: '100' }
-    ] }
+    ] },
+
+  // D1 Statistik – modules/dienste-statistik.js
+  { key: 'duties_stats_hide_empty', type: 'checkbox', def: true, group: 'Dienste',
+    label: 'Statistik: Personalpositionen ohne Dienste ausblenden',
+    hint: 'Gilt für „MA-Dienste“ und „Meine Dienste“: Zeilen mit Anzahl 0 verschwinden aus der Tabelle „Personalposition“, etwa wenn ein Filter gesetzt ist.' }
 ].forEach(MPO.settings.define);
 
 
 var __CSS = {
-  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n"
+  "css/base.css": "/* Gemeinsames CSS für alle Portal-Seiten. Klassen bitte mit \"mpo-\" vorne, damit nichts mit dem Portal kollidiert. */\n#mpo-addons-badge {\n  position: fixed;\n  right: 8px;\n  bottom: 8px;\n  z-index: 2147482000;\n  padding: 2px 8px;\n  border: 0;\n  border-radius: 10px;\n  background: #bb0000;\n  color: #fff;\n  font: 11px/16px \"Segoe UI\", Roboto, Arial, sans-serif;\n  opacity: .55;\n  cursor: pointer;\n}\n#mpo-addons-badge:hover { opacity: 1; }\n\n/* K1: Button \"Im NIU öffnen\" ist ein Link. MPO hat eine globale Regel\n   \"a, a:hover, a:visited, a:active { color: blau }\", die nach dem ersten Klick (:visited)\n   die Button-Klasse schlägt: blauer Text auf blauem Grund. Darum Farbe per ID erzwingen. */\n#mpo-addons-niu-course-link,\n#mpo-addons-niu-course-link:link,\n#mpo-addons-niu-course-link:visited,\n#mpo-addons-niu-course-link:hover,\n#mpo-addons-niu-course-link:focus,\n#mpo-addons-niu-course-link:active {\n  color: var(--p-button-primary-color, #fff) !important;\n  text-decoration: none !important;\n  margin-left: .75rem;\n  vertical-align: middle;\n}\n#mpo-addons-niu-course-link:hover {\n  background: var(--p-button-primary-hover-background, #2563eb) !important;\n}\n\n/* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des\n   Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */\n.mpo-addons-ks-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-end;\n  gap: .5rem .75rem;\n  margin: .25rem 0 .75rem;\n}\n/* \"Meine Kurse\": auf breiten Schirmen am rechten Ende der Tab-Zeile, die direkt darüber liegt.\n   Das Modul markiert dafür den gemeinsamen Rahmen und gibt die Höhe der Tab-Zeile mit. */\n@media (min-width: 992px) {\n  [data-mpo-addons-ks-tabs] { position: relative; }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-bar {\n    position: absolute;\n    top: 0;\n    right: 0;\n    height: var(--mpo-addons-ks-tabs-h, 46px);\n    margin: 0;\n    flex-wrap: nowrap;\n    max-width: 60%; /* links bleiben die Tabs frei */\n  }\n  [data-mpo-addons-ks-tabs] .mpo-addons-ks-count {\n    min-width: 0;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n}\n.mpo-addons-ks-bar input.mpo-addons-ks-input {\n  flex: 0 1 24rem;\n  width: 24rem;\n  max-width: 100%;\n}\n.mpo-addons-ks-count {\n  font-size: .875rem;\n  color: var(--p-text-muted-color, #64748b);\n}\ntbody.mpo-addons-ks-body { display: none; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.mpo-addons-ks-body { display: table-row-group; }\napp-courseview[data-mpo-addons-ks=\"on\"] tbody.p-datatable-tbody:not(.mpo-addons-ks-body),\napp-courseview[data-mpo-addons-ks=\"on\"] p-paginator,\n.mpo-addons-ks-hide { display: none !important; }\n.mpo-addons-ks-desc { color: var(--p-text-muted-color, #64748b); }\ntr.mpo-addons-ks-empty > td {\n  padding: 1rem;\n  text-align: center;\n  color: var(--p-text-muted-color, #64748b);\n}\n\n/* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */\nhtml.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }\n\n/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM\n   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */\n.mpo-addons-ds-hide { display: none !important; }\n"
 };
 
 var __LIBS = {};
@@ -1005,10 +1010,97 @@ __SCRIPTS["modules/kurs-zeilen.js"] = function () {
 
 };
 
+// ===== modules/dienste-statistik.js =====
+__SCRIPTS["modules/dienste-statistik.js"] = function () {
+// Modul D1: Statistik in „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO): Personalpositionen ohne Dienste ausblenden.
+// Der Bereich „Statistik“ zeigt neben dem festen Raster „Dienst“ die Tabelle „Personalposition“ mit einer Zeile
+// je Personalposition. Schränkt ein Filter die Dienste im Browser ein, lässt das Portal die Zeilen stehen, für die
+// kein Dienst mehr übrig ist (Stunden 0,00, Anzahl 0, Anteil 0,00). Das Modul blendet sie per Klasse aus (base.css)
+// und zeigt sie wieder, sobald ihre Anzahl größer als 0 ist. Nur Anzeige: keine Abfrage, nichts wird entfernt.
+// Einstellung duties_stats_hide_empty in core/fields.js.
+//
+// Am Live-System angesehen (2026-12-03; MA-Dienste nur im Template des RPT, siehe FUNKTIONEN.md), darum so gebaut:
+// - Keine PrimeNG-Tabelle, sondern Zeilen aus div.flex mit je einer Zelle pro Spalte. Die Kopfzeile trägt die
+//   Klasse „bottomborder“, ihre erste Zelle heißt „Personalposition“ (Meine Dienste bei Fenstern bis 990 px
+//   Breite: „Personalpos.“), die Zeile „Gesamt“ trägt „topborder“. Die Zellen sind je nach Ansicht verschieden
+//   breit; welche die Anzahl enthält, sagt darum die Kopfzeile.
+// - Das Raster „Dienst“ ist genauso gebaut und unterscheidet sich nur durch die Überschrift der ersten Spalte.
+// - Bei jeder Filteränderung ersetzt Angular die Zeilen durch neue Elemente; Kopfzeile und „Gesamt“ bleiben
+//   stehen, dort ändert sich nur der Text.
+// - Zugeklappt („Statistik einblenden“) steht der Inhalt des Bereichs trotzdem im DOM, nur unsichtbar.
+// - Die Zeilen mit Nullen zeigen MA-Dienste und Meine Dienste bei Fenstern bis 990 px Breite. In der breiten
+//   Ansicht lässt Meine Dienste solche Zeilen schon selbst leer (Zeile ohne Zellen): die bleiben unberührt.
+(function () {
+  var PATH_RE = /^\/(rpt\/workingtime\/employeeshifts|mpo\/rpt\/mpoemployeeshifts)(\/|$)/i;
+  var HIDE = 'mpo-addons-ds-hide';
+  var HEAD_RE = /^Personalpos/; // „Personalposition“ und „Personalpos.“
+
+  function text(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+  // Anzahl im Zahlenformat des Portals (de-AT, Tausendertrennzeichen möglich): „0“ ist null, „1.024“ nicht.
+  function isZero(s) { return /^-?0+(,0+)?$/.test(s.replace(/[\s.'’]/g, '')); }
+
+  function countColumn(header) {
+    for (var i = 0; i < header.children.length; i++) if (text(header.children[i]) === 'Anzahl') return i;
+    return -1;
+  }
+
+  function update(table, header) {
+    var col = countColumn(header);
+    if (col < 0) return;
+    Array.prototype.forEach.call(table.children, function (row) {
+      if (row === header) return;
+      var cells = row.children;
+      var hide = cells.length > col && !row.classList.contains('topborder') && text(cells[0]) !== 'Gesamt' && isZero(text(cells[col]));
+      if (row.classList.contains(HIDE) !== hide) row.classList.toggle(HIDE, hide);
+    });
+  }
+
+  MPO.settings.get('duties_stats_hide_empty').then(function (on) {
+    if (!on) return;
+    var stop = null;
+    var watchers = [];
+
+    // Je Tabelle „Personalposition“ ein eigener Beobachter: Angular ersetzt bei Filteränderungen die Zeilen
+    // (childList) oder nur deren Text (characterData). Die Klasse selbst löst nichts aus (keine Attribute beobachtet).
+    function watch(header) {
+      var table = header.parentElement;
+      if (!table || !HEAD_RE.test(text(header.children[0]))) return;
+      unwatch(false);
+      update(table, header);
+      var mo = new MutationObserver(function () { update(table, header); });
+      mo.observe(table, { childList: true, subtree: true, characterData: true });
+      watchers.push({ mo: mo, table: table });
+    }
+    // Beobachter beenden: alle, oder nur die von Tabellen, die das Portal inzwischen verworfen hat.
+    function unwatch(all) {
+      watchers = watchers.filter(function (w) {
+        if (!all && document.documentElement.contains(w.table)) return true;
+        w.mo.disconnect();
+        return false;
+      });
+    }
+
+    MPO.route(function () {
+      if (PATH_RE.test(location.pathname)) {
+        // Der Bereich „Statistik“ kommt erst mit den Diensten ins DOM (in MA-Dienste erst nach der Wahl einer
+        // Mitarbeiter*in): observe() meldet jede neue Kopfzeile, auch nach erneutem Rendern.
+        if (!stop) stop = MPO.observe('.bottomborder', watch);
+      } else if (stop) {
+        stop(); stop = null;
+        unwatch(true);
+      }
+    });
+  });
+})();
+
+};
+
 var __ENTRIES = [
   { re: [new RegExp("^https://portal\\.wrk\\.at/.*$", 'i')], libs: [], css: ["css/base.css"], scripts: ["modules/badge.js", "modules/session.js"] },
   { re: [new RegExp("^https://portal\\.wrk\\.at/login/.*$", 'i')], libs: [], css: [], scripts: ["modules/landing.js"] },
-  { re: [new RegExp("^https://portal\\.wrk\\.at/mpo/.*$", 'i')], libs: [], css: [], scripts: ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"] }
+  { re: [new RegExp("^https://portal\\.wrk\\.at/mpo/.*$", 'i')], libs: [], css: [], scripts: ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"] },
+  { re: [new RegExp("^https://portal\\.wrk\\.at/rpt/workingtime/employeeshifts.*$", 'i'), new RegExp("^https://portal\\.wrk\\.at/mpo/rpt/mpoemployeeshifts.*$", 'i')], libs: [], css: [], scripts: ["modules/dienste-statistik.js"] }
 ];
 // Dispatcher: startet je nach URL die passenden Module (CSS, Bibliotheken, Scripts).
 // Wird von build.py ans Ende des Bundles gesetzt, __ENTRIES steht direkt davor.

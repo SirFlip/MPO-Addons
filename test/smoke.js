@@ -8,6 +8,12 @@ const pages = require('./fixtures/pages.js');
 
 const ALL = ['modules/badge.js', 'modules/session.js'];
 const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js']);
+const DUTIES = ['modules/dienste-statistik.js'];
+const POSITIONS = [{ name: 'Testposition A', hours: 24, count: 2 }, { name: 'Testposition B', hours: 0, count: 0 }, { name: 'Testposition C', hours: 12.5, count: 1 }];
+// Zeile B ist ausgeblendet, A, C und „Gesamt“ nicht, im Raster „Dienst“ nichts; die Klasse blendet per CSS aus
+const dutyCheck = (w) => { const t = pages.positionRows(w.document);
+  return [t.rows.map((r) => (r.classList.contains('mpo-addons-ds-hide') ? 'x' : 'o')).join('') === 'oxo', !t.total.classList.contains('mpo-addons-ds-hide'),
+    w.document.querySelectorAll('.mpo-addons-ds-hide').length === 1, /\.mpo-addons-ds-hide\s*\{\s*display:\s*none\s*!important/.test(w.document.head.textContent)]; };
 const cases = [
   { url: 'https://portal.wrk.at/login/', html: pages.landing(),
     expectScripts: ALL.concat(['modules/landing.js']),
@@ -37,6 +43,13 @@ const cases = [
     check: (w) => [w.document.querySelectorAll('.mpo-addons-ks-input').length === 1] },
   { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',
     expectScripts: ALL },
+  // D1: Statistik in MA-Dienste (RPT) und Meine Dienste (MPO), je eine Personalposition ohne Dienste
+  { url: 'https://portal.wrk.at/rpt/workingtime/employeeshifts', html: pages.rptDuties(POSITIONS),
+    expectScripts: ALL.concat(DUTIES),
+    check: dutyCheck },
+  { url: 'https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', html: pages.mpoDuties(POSITIONS, true),
+    expectScripts: MPO_ALL.concat(DUTIES),
+    check: dutyCheck },
   // Login bei Keycloak: @match greift dort nicht, und auch der Dispatcher darf nichts starten
   { url: 'https://id.wrk.at/realms/wrk/protocol/openid-connect/auth?client_id=loginportal-production', html: '<form id="kc-form-login"></form>',
     expectScripts: [],

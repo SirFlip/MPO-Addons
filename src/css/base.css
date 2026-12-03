@@ -86,3 +86,7 @@ tr.mpo-addons-ks-empty > td {
 
 /* K3: Während das Script die Zeilenzahl umstellt, bleibt die aufgeklappte Auswahl unsichtbar. */
 html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
+
+/* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM
+   (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */
+.mpo-addons-ds-hide { display: none !important; }

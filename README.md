@@ -72,6 +72,8 @@ unter `portal.wrk.at`. Nach dem Speichern offene Seiten neu laden.
   Über der Kursliste auf „Kurse suchen“ und „Meine Kurse“ eine **Live-Suche**, die beim Tippen alle
   geladenen Kurse nach Titel, Untertitel, Beschreibung und Kursnummer eingrenzt, über alle Listenseiten hinweg.
   Die **Zeilen pro Seite** der Kursliste sind einstellbar (Standard 20 statt der 10 des Portals).
+- **Dienste (RPT und MPO):** In der Statistik von „MA-Dienste“ und „Meine Dienste“ verschwinden aus der Tabelle
+  „Personalposition“ die Zeilen ohne Dienste (Anzahl 0), die das Portal bei gesetztem Filter stehen lässt.
 - **Allgemein:** Abzeichen „MPO+“ unten rechts, abschaltbar.
 
 Details, IDs und Datenquellen aller Funktionen: [FUNKTIONEN.md](FUNKTIONEN.md).

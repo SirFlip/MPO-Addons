@@ -44,5 +44,10 @@
       { value: '20', text: '20' },
       { value: '50', text: '50' },
       { value: '100', text: '100' }
-    ] }
+    ] },
+
+  // D1 Statistik – modules/dienste-statistik.js
+  { key: 'duties_stats_hide_empty', type: 'checkbox', def: true, group: 'Dienste',
+    label: 'Statistik: Personalpositionen ohne Dienste ausblenden',
+    hint: 'Gilt für „MA-Dienste“ und „Meine Dienste“: Zeilen mit Anzahl 0 verschwinden aus der Tabelle „Personalposition“, etwa wenn ein Filter gesetzt ist.' }
 ].forEach(MPO.settings.define);
