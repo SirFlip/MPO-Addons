@@ -133,5 +133,6 @@ Auszügen in Fixtures, Kommentaren oder Issues; dort steht nur, was er tut.
 1. `__mpoLive.cleanup()` entfernt alle Schlüssel `mpo-addons:*` aus dem `localStorage` und zählt nach: „übrig 0“.
 2. Den lokalen Server stoppen, selbst geöffnete Tabs schließen. Den Tab des Nutzers nicht schließen; ihm sagen, dass
    die Kopie bis zum Neuladen aktiv bleibt.
-3. In `FUNKTIONEN.md` unter „Zustand“ der Funktion festhalten: Datum, Seite, Ansicht und was gesehen wurde. Nur
+3. In `FUNKTIONEN.md` unter „Zustand“ der Funktion festhalten: Datum, Seite, Ansicht und was gesehen wurde (D2: das
+   Protokoll in `docs/live-tests/d2.md`, in `FUNKTIONEN.md` nur Datum und Verweis). Nur
    Beobachtetes eintragen; was offen bleibt, unter „Offen“.

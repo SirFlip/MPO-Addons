@@ -163,9 +163,7 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 
 ### D2 Bereich „Kolleg*innen“ – `modules/dienste-kollegen.js`
 
-Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter des Portals, Selbstprüfung), #5
-(Abbrechen, Fehler, nicht einsehbare Dienste), #6 (die häufigsten sechs mit „Weitere“, Sortierung, Spalte
-„Einheiten“) und #7 (Kreis und Balken). Damit ist D2 vollständig.
+Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
 
 - „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) bekommen nach „Filter für Personalposition“ und „Statistik“ einen
   dritten aufklappbaren Bereich „Kolleg*innen einblenden/ausblenden“, zunächst zugeklappt. In der Titelleiste steht
@@ -185,15 +183,14 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
   gescheiterten noch einmal abfragt). Scheitern alle Abfragen für die gefilterten Dienste (etwa bei abgelaufener Sitzung), steht nur eine
   Fehlermeldung mit „Erneut versuchen“ da, keine leere Übersicht und keine weiteren Hinweise.
 - Nicht einsehbare Dienste: Zeilen, die das Portal auf der Seite nicht aufklappen lässt, fragt das Modul nicht ab. Die
-  Regeln stammen aus dem Code des Portals (2026-12-03) und sind live gegengeprüft (siehe Zustand):
+  Regeln stammen aus dem Code des Portals (2026-12-03) und sind zum Teil live gegengeprüft (siehe „Offen“):
   - Beide Seiten: ohne Eltern-Einheit (`parentId` fehlt oder nicht in der Antwort von `normunitofevent/ids`).
   - MA-Dienste: gesperrt, außer die angemeldete Person hat irgendwo das Recht `ADMIN` oder am Dienstplan der Zeile
     `01_DISPONIEREN` (Name aus `divisionRoles[].name` gleich `shiftAssignment.divisionName`, Groß- und Kleinschreibung
     egal). Nur Leserecht heißt gesperrt.
   - Meine Dienste: gesperrt, wenn der Eventtag (`eventDayId`) unter den nicht sichtbaren steht, und ebenso, wenn die
     Person keine Rolle hat, deren Name mit dem Namen des Dienstplans beginnt (irgendein Recht genügt, auch Leserecht;
-    Groß- und Kleinschreibung egal). Die zweite Regel steht nicht in der Spec; sie sperrte live für die Testperson
-    keine Zeile. Fehlt die Antwort zu den Eventtagen, gelten Zeilen mit Eventtag als gesperrt.
+    Groß- und Kleinschreibung egal). Die zweite Regel steht nicht in der Spec. Fehlt die Antwort zu den Eventtagen, gelten Zeilen mit Eventtag als gesperrt.
   Ihre Zahl steht leise unter der Übersicht: „n Dienste ohne einsehbare Besetzung nicht berücksichtigt.“ (Zeilen
   gezählt). Dienste ohne Personalposition zählen dort nicht und nirgends. Sind alle Zeilen gesperrt, steht nur dieser
   Hinweis da. Er kann zugleich mit dem zu gescheiterten Diensten erscheinen.
@@ -223,16 +220,14 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
   `--mpo-addons-ko-color` setzen; die Klasse hängt an Tabellenzeile bzw. Kreisstück, Farbquadrat, Stück und Balken
   nehmen die Farbe von dort (Tabelle und Diagramm zeigen also immer dieselben Farben). Blau `#3b82f6`, Orange
   `#c96f06`, Grün `#1f9a4c`, Pink `#e0457b`, Violett `#8b5cf6`, Türkis `#0b93a8`, Grau `#7f899b`: gegen Weiß und
-  `#f1f5f9` mindestens 3,2:1, gegen `#18181b` und `#27272a` mindestens 3,5:1 (nachgerechnet). In #7 wurden Orange,
-  Grün, Türkis und Grau etwas dunkler, weil sie vorher gegen helles Grau unter 3:1 lagen.
+  `#f1f5f9` mindestens 3,2:1, gegen `#18181b` und `#27272a` mindestens 3,5:1 (nachgerechnet).
 - Kreis (Voreinstellung): Rechts neben der Tabelle ein Ring, vom Script als SVG gezeichnet (keine Bibliothek). Ein
   Stück je Zeile der eingeklappten Tabelle, also die ersten sechs in ihren Farben und, wenn es „Weitere“ gibt, ein
-  graues Stück mit deren Summe; so hoch wie die Tabelle daneben (höchstens so hoch wie der sichtbare Inhalt, mindestens
-  11rem, nach dem Einfügen gemessen, auch bei Größenänderung des Fensters); im Uhrzeigersinn ab zwölf Uhr, in der Reihenfolge der Tabelle. Die Größe folgt der
-  Sortierung (gemeinsame Dienste bzw. Stunden), Umsortieren zeichnet den Ring neu. Zwischen den Stücken liegt eine
+  graues Stück mit deren Summe; im Uhrzeigersinn ab zwölf Uhr, in der Reihenfolge der Tabelle. Der Ring ist so hoch
+  wie die Tabelle daneben (höchstens so hoch wie der sichtbare Inhalt, mindestens 11rem; gemessen nach dem Einfügen
+  und bei Größenänderung des Fensters). Die Größe der Stücke folgt der Sortierung (gemeinsame Dienste bzw. Stunden), Umsortieren zeichnet den Ring neu. Zwischen den Stücken liegt eine
   schmale Lücke (gezeichnet, nicht als Strich in Hintergrundfarbe). In der Mitte steht die Zahl der Kolleg*innen.
-  Keine Prozentwerte (Entscheidung des Nutzers 2026-12-03: beim Überfahren zeigt die Mitte die Werte des Stücks):
-  Am Stück steht als Hinweis (`title`) „Name: n Dienste, h Stunden“ (bei Grau „Weitere (n): …“).
+  Keine Prozentwerte: Am Stück steht als Hinweis (`title`) „Name: n Dienste, h Stunden“ (bei Grau „Weitere (n): …“).
   Eine einzige Kolleg*in ergibt einen vollen Ring.
 - Abstimmung: Überfährt die Maus eine Zeile (oder hat ein Knopf darin den Fokus), tritt das Stück desselben Platzes
   ein wenig nach außen, die anderen werden blass, und in der Mitte stehen Dienste und Stunden dieses Stücks; die
@@ -243,7 +238,7 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
   hat die Farbe seiner Zeile und ist am größten Wert der aktuellen Sortierung bemessen (der erste Platz 100 %). Die
   Zeile „Weitere“ hat keinen Balken, ausgeklappt hat jede Person ihren eigenen (grau).
 - Umschalter „Kreis“/„Balken“ in der Titelleiste, nur zu sehen, wenn der Bereich aufgeklappt ist und eine Übersicht
-  dasteht (nicht bei Hinweisen statt der Übersicht; Entscheidung des Nutzers 2026-12-03). `aria-pressed` zeigt die
+  dasteht (nicht bei Hinweisen statt der Übersicht). `aria-pressed` zeigt die
   Wahl. Ein Klick darauf klappt den Bereich nicht um. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
   (`duties_colleagues_chart`, `pie` oder `bars`; kein Eintrag im Einstellungsdialog; unbekannte Werte gelten als
   Kreis).
@@ -320,93 +315,10 @@ Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter
   wieder eingehängt, aufgeklappt wie zuvor.
 - Einstellung: `duties_colleagues` (Checkbox, Standard an), Gruppe „Dienste“. Aus: kein Bereich, das Modul liest
   nicht mit.
-- Zustand: Ticket #3 fertig, getestet (smoke, behaviour); noch nicht veröffentlicht. Live geprüft am 2026-12-03 in
-  Chrome mit dem Build als Seitenscript, jeweils mit den Diensten der angemeldeten Person und in einem Zeitraum
-  ohne Zeilen, die das Portal sperrt (siehe „Offen“):
-  Meine Dienste, breite Ansicht, Einstieg über `/mpo/` und Menüklick: Bereich nach „Statistik“, zugeklappt, gleiche
-  Höhe der Titelleiste wie die Vorbilder; ohne Klick keine Abfrage; bei 13 Zeilen (eine ohne Eltern-Einheit)
-  12 Abfragen für 12 Einheiten, nie mehr als vier gleichzeitig, Fortschritt lief mit; zweiter Klick ohne Abfrage;
-  nach größerem Zeitraum (25 Zeilen) Hinweis statt alter Zahlen, „Berechnen“ fragte nur die 12 neuen Einheiten ab;
-  Titelleiste klappt um; nach Navigation zu Meine Kurse und zurück derselbe Bereich im selben Zustand. Die Tabelle
-  stimmte mit einer unabhängigen Nachrechnung über dieselben Abfragen überein.
-  Meine Dienste, schmale Ansicht (in der Seite erzwungen, das Fenster blieb breit): Bereich nach „Statistik“,
-  Übersicht aus dem Arbeitsspeicher ohne neue Abfrage.
-  MA-Dienste, Einstieg über `/rpt/` und Menüklick, angemeldete Person gewählt: Dienste über `XMLHttpRequest`
-  mitgelesen, 8 Zeilen, 8 Abfragen, nie mehr als vier gleichzeitig, Tabelle stimmte mit der Nachrechnung überein.
-  Script erst in die schon geladene Seite eingefügt: „Berechnen“ löste einmal „Daten neu laden“ aus und rechnete
-  danach; der Zeitraum blieb, der Bereich überstand den Neuaufbau. „Daten neu laden“ von Hand nach dem Berechnen:
-  kurz „Die Dienste werden geladen …“, dann wieder die Übersicht, ohne neue Abfrage.
-  K2 nach der Umstellung auf `MPO.readAlong` auf Meine Kurse gegengeprüft: Suchfeld filtert die mitgelesene Liste.
-  Ticket #4, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, keine gesperrten Zeilen mit
-  Einheit im abgefragten Umfang):
-  Meine Dienste, breite Ansicht: Zählregel nachgezählt (November: 14 Dienste geliefert, einer davon ohne
-  Personalposition und beendet, Portal „13 insgesamt“; September bis November: 43 geliefert, 3 solche, „40
-  insgesamt“; MA-Dienste zeigte für diese Zeiträume 14 bzw. 43). Über September bis November jeden Wert jedes der
-  acht Filter einzeln gewählt (57 Schritte) und mehrere Filter mit mehreren Werten kombiniert: Die Selbstprüfung
-  stimmte jedes Mal mit der Blätterleiste überein, keine Abfrage durch Filteränderungen. Dabei zwei Fehler gefunden
-  und behoben (Pflicht/Optional als „P“/„O“, Event-Name mit Leerzeichen am Ende). Filter vor „Berechnen“ gesetzt:
-  nur die Einheiten der gefilterten Dienste abgefragt (8); Filter geleert: Hinweis mit „Nachladen“, ohne Abfrage;
-  „Nachladen“ fragte genau die 4 fehlenden ab. Zeitraum verkleinert und vergrößert: Meine Dienste behält dabei die
-  Filter, die Übersicht rechnete ohne Abfrage neu bzw. zeigte den Hinweis (39 fehlende Einheiten, „Nachladen“ fragte
-  genau diese 39 ab).
-  MA-Dienste, angemeldete Person: per Filter „Dienstplan“ auf Dienstpläne mit Disponierrecht eingegrenzt, dann
-  „Berechnen“: 11 Abfragen für 11 Zeilen. Jeder Wert der übrigen sieben Filter einzeln (24 Schritte): Selbstprüfung
-  stimmte. Zeitraumwechsel: Das Portal baut den Filterbereich neu auf, alle Filter leer, Übersicht passte (7 von 7).
-  Ticket #5, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person):
-  Meine Dienste, breite Ansicht, Einstieg über `/mpo/`: Die Ansicht fragt beim Aufbau `rpt/api/me` und nach den
-  Diensten `eventday/ids/invisible` selbst ab; das Modul las beides mit (keine eigene Abfrage der Rechte). Über drei
-  Zeiträume (bis 338 Dienste) sperrte das Portal nur Zeilen ohne Eltern-Einheit; nicht sichtbare Eventtage kamen
-  nicht vor, und jede Zeile hatte eine passende Rolle. Bei 338 Diensten: 13 gesperrte Zeilen, Hinweis „13 Dienste“,
-  29 Dienste ohne Personalposition nicht mitgezählt. Abbrechen bei 82 von 296 Einheiten: 86 Abfragen gestartet (die
-  vier laufenden endeten noch), danach keine; Hinweis „fehlen Besetzungen (210 Einheiten)“; der nächste Anlauf fragte
-  204 neue Einheiten ab, keine doppelt, zusammen 296.
-  MA-Dienste, Einstieg über `/rpt/`, angemeldete Person: Juni bis Dezember, 92 Dienste: 73 aufklappbare Zeilen, 11
-  gesperrt wegen nur Leserecht, 3 ohne Eltern-Einheit, 5 ohne Personalposition. „Berechnen“ stellte 73 Abfragen,
-  keine für eine Einheit einer gesperrten Zeile (gegen die Antwort der Dienste und die Rechte nachgerechnet);
-  Hinweis „14 Dienste“. Script erst nach Personenwahl und Zeitraum eingefügt: „Berechnen“ fragte `rpt/api/me` einmal
-  selbst ab, löste einmal „Daten neu laden“ aus und rechnete danach mit demselben Ergebnis; ein zweiter Klick stellte
-  keine Abfrage. Gescheiterte Abfragen lassen sich am Portal nicht ehrlich erzeugen: Wiederholung, Hinweis
-  „konnten nicht geladen werden“, „Erneut versuchen“ und die Fehlermeldung bei lauter Fehlschlägen sind nur in den
-  Verhaltenstests geprüft.
-  Ticket #6, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, Zeitraum März 2026 bis Jänner
-  2027, Ausgaben nur als Farben und Zahlen):
-  Meine Dienste, breite Ansicht: 134 Dienste, 80 Kolleg*innen. Sechs farbige Zeilen (Farben 1 bis 6), darunter
-  „Weitere (74)“ grau; ausgeklappt 74 graue Zeilen direkt unter „Weitere“, in der Sortierung, ihre Summen gleich den
-  Summen in „Weitere“ (Dienste und Stunden); eingeklappt wieder sechs. Bei allen 80 ergaben die Anzahlen in
-  „Einheiten“ die Zahl in „Dienste“. Klick auf „Stunden“ sortierte alle 80 nach Stunden (bei Gleichstand nach
-  Diensten), neue Farben nach Platz, Wert gespeichert; nach Neuladen, Einfügen und „Berechnen“ wieder nach Stunden,
-  „Weitere“ zugeklappt. Klick auf „Dienste“ stellte zurück. Umbruch: Bei 420 px Breite des Inhalts liefen 32 von 81
-  Zellen in „Einheiten“ über mehrere Zeilen, keine Zelle in DNr., Dienste oder Stunden; Name und Anzahl blieben
-  zusammen.
-  MA-Dienste, angemeldete Person: 142 Dienste, 66 Kolleg*innen, „Weitere (60)“, Summen stimmten, alle Einheiten
-  ergaben „Dienste“; Sortierung nach Stunden gespeichert und nach Neuladen wieder eingestellt; Hinweis zu nicht
-  einsehbaren Diensten weiter unter der Tabelle.
-  Dunkle Darstellung: Das Portal schaltet sie über die Klasse `app-dark` am `html`; im Tab gesetzt, blieb der
-  Seitenhintergrund hell (Verlauf), die Schrift wurde hell, beim Bereich „Statistik“ ebenso wie bei „Kolleg*innen“.
-  Die Farbquadrate haben gegen Weiß 3,1 bis 4,2 zu 1 (gemessen). Wie die dunkle Darstellung aussieht, wenn der Nutzer
-  sie im Portal einschaltet, ist nicht gesehen (Bildschirmfotos gingen in dieser Sitzung nicht).
-  Ticket #7, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, März 2026 bis Jänner 2027,
-  Fenster 1920 breit; Prüfung über das DOM und echte Mausbewegungen, Bildschirmfotos gingen wieder nicht):
-  Meine Dienste, breite Ansicht: 80 Kolleg*innen. Ring rechts neben der Tabelle mit sieben Stücken (Farben 1 bis 6
-  und Grau), Mitte „80“; die Winkel wichen höchstens 0,004 Grad von den Werten der sieben Tabellenzeilen ab, nach
-  Diensten wie nach Stunden. Maus über einem Stück: Zeile und Stück desselben Platzes hervorgehoben, Mitte mit
-  Diensten und Stunden; Maus auf „Weitere“: graues Stück hervorgehoben. Blass werden und Hervortreten griffen (der
-  Übergang lief im Tab nicht, weil er keine Bilder zeichnete; mit abgeschaltetem Übergang gemessen: Deckkraft 0,35
-  und Verschiebung um 6). Tabelle und Ring zeigten dieselben sieben Farben. „Balken“: kein Ring, Tabelle über die
-  ganze Breite, sechs Balken (100 % bis 33,3 %), „Weitere“ ohne, ausgeklappt 80 von 80 Personen mit Balken;
-  Umsortieren bemaß neu. Umschalter bei zugeklapptem Bereich nicht zu sehen. Nach Neuladen, Einfügen und
-  „Berechnen“ war „Balken“ wieder eingestellt; zurück auf „Kreis“ gespeichert.
-  Schmale Breite: Das Fenster ließ sich nicht verkleinern; angenähert, indem der Bereich in der Seite schmaler gesetzt
-  wurde: bei 800 px Ring neben, bei 560 px und 360 px unter der Tabelle. Bei 360 px war schon die Tabelle breiter
-  als der Bereich und rollte darin waagrecht, mit Balken mehr; daraufhin engere Spalten unter 600 px Fensterbreite
-  ergänzt (nicht live gesehen, nur mit derselben Regel ohne Bedingung in der Seite nachgemessen: schmaler, rollt
-  aber noch).
-  MA-Dienste, angemeldete Person: 66 Kolleg*innen, sieben Stücke, Zeile ↔ Stück in beide Richtungen, Stunden und
-  Balken wie oben.
-  Dunkle Darstellung: Nur mit `app-dark` am `html` angenähert. Dabei wurden Variablen des Portals ungültig (Strich
-  zwischen den Stücken „none“, kleine Schrift in der Mitte schwarz); seitdem nutzt der Ring keine Variablen des
-  Portals mehr (Lücken gezeichnet, Schrift in der Farbe des Textes). Danach in der Annäherung: Stücke in ihren
-  Farben, Mitte in derselben Schriftfarbe wie „Statistik“. Die echte dunkle Darstellung ist nicht gesehen.
+- Zustand: fertig, getestet (smoke, behaviour), noch nicht veröffentlicht. Live geprüft am 2026-12-03 in Chrome
+  (Build als Seitenscript, angemeldete Person) auf Meine Dienste und MA-Dienste; Protokolle je Ticket in
+  `docs/live-tests/d2.md`. Das Aussehen von Kreis und Balken hat der Nutzer am 2026-12-03 in Chrome (hell, breites
+  Fenster) begutachtet.
 
 ## 3. Gemeinsamer Code
 
@@ -499,19 +411,15 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   Dienste nur in der Seite erzwungen, nicht in einem schmalen Fenster oder am Handy. Hängt an den Klassen
   `bottomborder`/`topborder` und den Überschriften „Personalposition“, „Personalpos.“, „Anzahl“: Ändert das Portal
   sie, bleibt die Statistik unverändert.
-- D2: Seit #5 fragt „Berechnen“ keine Zeilen ab, die das Portal auf der Seite sperrt. Live gesehen wurden gesperrte
-  Zeilen ohne Eltern-Einheit (beide Seiten) und mit nur Leserecht (MA-Dienste). Nicht live gesehen: ein nicht
-  sichtbarer Eventtag in Meine Dienste und eine Zeile ohne passende Rolle in Meine Dienste; diese Regeln stützen sich
-  nur auf den Code des Portals und die Tests. Ebenso nur in Tests: Wiederholung und Hinweise bei gescheiterten
-  Abfragen. Live ungeprüft sind außerdem der Wechsel der
-  Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), die Filter in der schmalen Ansicht von Meine
-  Dienste (nur aus dem Code des Portals und mit dem Fixture der breiten Ansicht), ein wirklich schmales Fenster, der Lauf als
-  installiertes Userscript (Zugriff auf `XMLHttpRequest` der Seite über `unsafeWindow`) und Firefox
-  (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt nur der Hinweis im Bereich.
-- D2, Kreis und Balken (#7): Das Aussehen hat noch niemand angesehen (keine Bildschirmfotos möglich): Größe des
-  Rings, Lücken, Hervortreten, Farben der Hervorhebung, Umschalter in der Titelleiste. Nicht gesehen: die echte
-  dunkle Darstellung des Portals und ein wirklich schmales Fenster bzw. Handy (dort rollt die Tabelle mit Balken
-  vermutlich waagrecht im Bereich).
+- D2, live gesehen wurden gesperrte Zeilen ohne Eltern-Einheit (beide Seiten) und mit nur Leserecht (MA-Dienste).
+  Nur aus dem Code des Portals und den Tests: ein nicht sichtbarer Eventtag und eine Zeile ohne passende Rolle in
+  Meine Dienste, Wiederholung und Hinweise bei gescheiterten Abfragen, die Filter in der schmalen Ansicht von Meine
+  Dienste.
+- D2, live ungeprüft: der Wechsel der Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), die echte
+  dunkle Darstellung des Portals, ein wirklich schmales Fenster bzw. Handy (dort rollt die Tabelle, vor allem mit
+  Balken, vermutlich waagrecht im Bereich), der Lauf als installiertes Userscript (Zugriff auf `XMLHttpRequest` der
+  Seite über `unsafeWindow`) und Firefox (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt
+  nur der Hinweis im Bereich.
 - D2: hängt am Titel „Statistik…“ des Portal-Bereichs, am Symbol `.pi-refresh` für „Daten neu laden“ und an den
   Feldnamen der Antworten (siehe D2). Ändert das Portal sie, fehlt der Bereich oder er zeigt den Hinweis.
 - D2: Das Lesen der Filter hängt an PrimeNG (`p-multiselect`, `.p-multiselect-label`, `p-multiselect-label-empty`,
