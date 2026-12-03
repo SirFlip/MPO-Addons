@@ -130,7 +130,8 @@ Stand: Version 0.5.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
   `td > span.responsiveContent > a` und `.p-column-title` „Nr“. Die Titelzeile (`td.rowHeader`) bleibt ohne Symbol.
 - Nur rein numerische Kursnummern: Anrechnungskurse (Nummer beginnt mit „A“) gibt es im NIU nicht und bekommen kein Symbol.
 - Ein Klick auf das Symbol wird nicht an die Zeile weitergereicht. Tauscht Angular beim Blättern nur den Text der
-  Nummer, zieht das Symbol sein Ziel nach; nach neuem Rendern ist es je Kurs genau einmal da.
+  Kursnummer, zieht das Symbol sein Ziel nach; ersetzt es nur den Link, wandert das Symbol mit. Nach neuem Rendern ist
+  es je Kurs genau einmal da.
 - Farbe und Größe in `css/base.css` per `!important`, aus demselben Grund wie bei K1.
 - Einstellung: `niu_list_link` (Checkbox, Standard an). `niu_base` gilt wie bei K1.
 - Zustand: fertig, getestet (smoke, behaviour). Live-Test steht aus.

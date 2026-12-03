@@ -40,8 +40,15 @@ module.exports = async function (h) {
   tbody.querySelector('tr .responsiveContent a').textContent = '26390009';
   await wait(30);
   ic = icons();
-  t('niu-liste: neue Nummer, neues Ziel, weiter genau ein Symbol', ic.length === numeric(list) && ic[0].href === niu('26390009') &&
+  t('niu-liste: neue Kursnummer, neues Ziel, weiter genau ein Symbol', ic.length === numeric(list) && ic[0].href === niu('26390009') &&
     ic[0].previousSibling.textContent === '26390009');
+  // Angular ersetzt nur den Link, die Zelle bleibt
+  const span = tbody.querySelector('tr .responsiveContent');
+  const fresh = w.document.createElement('a'); fresh.textContent = '26390008';
+  span.replaceChild(fresh, span.querySelector('a:not(.mpo-addons-niu-list-link)'));
+  await wait(30);
+  t('niu-liste: neuer Link in derselben Zelle, genau ein Symbol dahinter', span.querySelectorAll('.mpo-addons-niu-list-link').length === 1 &&
+    span.lastChild.previousSibling === fresh && span.lastChild.href === niu('26390008'));
   // Angular rendert die Zeilen neu
   pages.courseRows(w.document, list);
   await wait(50);

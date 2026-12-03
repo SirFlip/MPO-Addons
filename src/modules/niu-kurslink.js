@@ -1,4 +1,4 @@
-// Module K1 und K4: Links vom MPO-Kurs ins NIU. Die Kursnummer ist in MPO und NIU dieselbe, Ziel ist
+// Funktionen K1 und K4: Links vom MPO-Kurs ins NIU. Die Kursnummer ist in MPO und NIU dieselbe, Ziel ist
 // <NIU>/Kripo/Kufer/CourseDetail.aspx?CourseID=<Kursnummer>. Einstellungen niu_link, niu_list_link und niu_base
 // sind in core/fields.js definiert.
 // K1: Auf /mpo/training/coursedetails?id=<Kursnummer> steht neben dem Feld „Nummer“ ein Button „Im NIU öffnen“.
@@ -25,6 +25,7 @@
   MPO.settings.getAll().then(function (s) {
     var base = s.niu_base || 'https://niu.wrk.at';
     function niuUrl(id) { return base + '/Kripo/Kufer/CourseDetail.aspx?CourseID=' + id; }
+    function niuTitle(id) { return 'Kurs ' + id + ' im NIU öffnen'; }
 
     function insert(strong) {
       if (strong.textContent.trim() !== 'Nummer' || !PATH_RE.test(location.pathname)) return;
@@ -39,19 +40,21 @@
       remove();
       valueCell.appendChild(MPO.el('a', {
         id: BTN_ID, href: href, target: '_blank', rel: 'noopener',
-        class: 'p-button p-component p-button-sm', title: 'Kurs ' + id + ' im NIU öffnen'
+        class: 'p-button p-component p-button-sm', title: niuTitle(id)
       }, [
         MPO.el('span', { class: 'p-button-icon p-button-icon-left pi pi-external-link' }),
         MPO.el('span', { class: 'p-button-label', text: 'Im NIU öffnen' })
       ]));
     }
 
-    // K4: Symbol hinter der Kursnummer. Angular kann beim Blättern die Zeile behalten und nur den Text der Nummer
-    // tauschen: Darum zieht ein Beobachter je Nummer das Ziel nach.
+    // K4: Symbol hinter der Kursnummer. Angular kann beim Blättern die Zeile behalten und nur den Text der Kursnummer
+    // tauschen: Darum zieht ein Beobachter je Kursnummer das Ziel nach. Ersetzt Angular nur den Link und behält die
+    // Zelle, gehört ein vorhandenes Symbol zum alten Link und muss weg.
     function listLink(nrLink) {
       var cell = nrLink.parentNode;
       var title = cell.parentNode && cell.parentNode.querySelector('.p-column-title');
       if (!title || title.textContent.trim() !== 'Nr' || !LIST_RE.test(location.pathname)) return;
+      Array.prototype.forEach.call(cell.querySelectorAll('.' + LIST_CLASS), function (old) { cell.removeChild(old); });
       var icon = null;
       function sync() {
         var id = nrLink.textContent.trim();
@@ -64,7 +67,7 @@
           }, [MPO.el('span', { class: 'p-button-icon pi pi-external-link' })]);
         }
         icon.href = niuUrl(id);
-        icon.title = 'Kurs ' + id + ' im NIU öffnen';
+        icon.title = niuTitle(id);
         icon.setAttribute('aria-label', icon.title);
         if (icon.parentNode !== cell || icon.previousSibling !== nrLink) cell.insertBefore(icon, nrLink.nextSibling);
       }
