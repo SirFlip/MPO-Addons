@@ -42,6 +42,10 @@ gh release create vX.Y.Z dist/mpo-addons.user.js dist/mpo-addons.meta.js --title
 
 CI: `.github/workflows/ci.yml` baut bei jedem Push, prüft, dass `dist/` zum Quellstand passt, und lässt beide Tests laufen.
 
+Live-Test: Was vom echten DOM oder von Portal-Antworten abhängt, gilt erst als geprüft, wenn der Build als
+Seitenscript im eingeloggten Chrome des Nutzers am Portal gelaufen ist. Ablauf, Schutz vor doppelt laufendem A1 und
+Aufräumen: `docs/agents/live-test.md`.
+
 ## Architektur
 
 `build.py` liest `src/manifest.json` und erzeugt eine einzige Datei (eine IIFE, gemeinsamer Scope):
