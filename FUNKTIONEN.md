@@ -191,8 +191,10 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   - Meine Dienste: gesperrt, wenn der Eventtag (`eventDayId`) unter den nicht sichtbaren steht, und ebenso, wenn die
     Person keine Rolle hat, deren Name mit dem Namen des Dienstplans beginnt (irgendein Recht genügt, auch Leserecht;
     Groß- und Kleinschreibung egal). Die zweite Regel steht nicht in der Spec. Fehlt die Antwort zu den Eventtagen, gelten Zeilen mit Eventtag als gesperrt.
-  Ihre Zahl steht leise unter der Übersicht: „n Dienste ohne einsehbare Besetzung nicht berücksichtigt.“ (Zeilen
-  gezählt). Dienste ohne Personalposition zählen dort nicht und nirgends. Sind alle Zeilen gesperrt, steht nur dieser
+  Ihre Zahl steht leise unter der Übersicht, dahinter in Klammern die Tage, an denen diese Dienste beginnen
+  (`startTime` des Dienstes, Ortszeit des Browsers), damit man sie in der Liste des Portals findet: „2 Dienste ohne
+  einsehbare Besetzung nicht berücksichtigt (03.11., 17.11.).“ Aufsteigend, jeder Tag einmal, immer vollständig (der
+  Text bricht um); „TT.MM.JJJJ“ nur, wenn die Tage in mehr als einem Jahr liegen. Die Zahl zählt Zeilen. Dienste ohne Personalposition zählen dort nicht und nirgends. Sind alle Zeilen gesperrt, steht nur dieser
   Hinweis da. Er kann zugleich mit dem zu gescheiterten Diensten erscheinen. Beide Hinweise zählen Zeilen der
   Portal-Tabelle (Personalpositionen) und schreiben „Dienste“; das ist bewusst so entschieden (2026-12-03).
 - Rechte (`GET /rpt/api/me`, `divisionRoles[]` mit `name` und `permissions[]`): Meine Dienste fragt sie bei jedem

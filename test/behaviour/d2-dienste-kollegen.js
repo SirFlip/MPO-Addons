@@ -401,7 +401,7 @@ module.exports = async function (h) {
   await wait(150);
   t('einsehbar: Meine Dienste, nicht sichtbarer Eventtag und Zeile ohne Eltern-Einheit werden nicht abgefragt',
     be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-4,u-5');
-  t('einsehbar: ihre Zahl steht als Hinweis unter der Übersicht', locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' &&
+  t('einsehbar: ihre Zahl steht als Hinweis unter der Übersicht', locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt (05.11., 06.11.).' &&
     ko().querySelector('.mpo-addons-ko-body').lastElementChild === koLocked() && !!ko().querySelector('.mpo-addons-ko-table'));
   t('einsehbar: die Übersicht rechnet ohne sie', koRows().join('\n') === ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00',
     'Demo<i>, Dora | 5001 | 1 | 12,00', 'Probe, Paula | 3001 | 1 | 6,00'].join('\n'));
@@ -415,7 +415,7 @@ module.exports = async function (h) {
   await portalLoads();
   click(koRun());
   await wait(150);
-  t('einsehbar: Meine Dienste, Leserecht genügt, Name vorne gleich, Groß- und Kleinschreibung egal', be.staffingCalls.length === 5 && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.');
+  t('einsehbar: Meine Dienste, Leserecht genügt, Name vorne gleich, Groß- und Kleinschreibung egal', be.staffingCalls.length === 5 && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt (06.11.).');
   be = dutyBackend(pages.duties());
   be.data.me.divisionRoles = [role('Testdienstplan', ['00_LESEN'])];
   w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
@@ -423,7 +423,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: Meine Dienste, ohne Rolle am Dienstplan gesperrt', be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4' &&
-    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt (06.11., 09.11.).');
 
   // Meine Dienste: Antwort zu den Eventtagen nicht mitgelesen: lieber nichts abfragen
   be = dutyBackend(pages.duties());
@@ -433,7 +433,19 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: ohne Antwort zu den Eventtagen gelten alle als nicht einsehbar, nur der Hinweis steht da', be.staffingCalls.length === 0 &&
-    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' && ko().querySelectorAll('.mpo-addons-ko-body > *').length === 1);
+    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt (02.11., 03.11., 05.11., 06.11., 08.11., 09.11.).' && ko().querySelectorAll('.mpo-addons-ko-body > *').length === 1);
+  t('einsehbar: im Hinweis die Tage der Dienste, jeder einmal (zwei Dienste am 08.11.), ohne Jahr in einem Jahr',
+    /\(02\.11\., 03\.11\., 05\.11\., 06\.11\., 08\.11\., 09\.11\.\)\.$/.test(locked()));
+  // Jahreswechsel: ein Dienst liegt im Vorjahr und steht in der Antwort zuletzt
+  be = dutyBackend(pages.duties());
+  be.data.invisible = null;
+  be.data.shifts[7].startTime = '2025-12-30T08:00:00+01:00';
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Tage aufsteigend sortiert, über einen Jahreswechsel mit Jahr', locked() ===
+    '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt (30.12.2025, 02.11.2026, 03.11.2026, 05.11.2026, 06.11.2026, 08.11.2026).');
 
   // Meine Dienste: Rechte nicht mitgelesen (die Seite fragte sie vor dem Script ab): einmal selbst abfragen
   be = dutyBackend(pages.duties());
@@ -460,7 +472,7 @@ module.exports = async function (h) {
   t('einsehbar: MA-Dienste, „Berechnen“ fragt die Rechte einmal ab', be.meCalls === 1);
   t('einsehbar: MA-Dienste, Dienstplan mit nur Leserecht wird nicht abgefragt', be.staffingCalls.join() === 'u-5' &&
     koRows().join('\n') === ['Demo<i>, Dora | 5001 | 1 | 12,00', 'Muster, Max | 2001 | 1 | 12,00'].join('\n'));
-  t('einsehbar: MA-Dienste, Hinweis zählt Leserecht und ohne Eltern-Einheit', locked() === '6 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+  t('einsehbar: MA-Dienste, Hinweis zählt Leserecht und ohne Eltern-Einheit', locked() === '6 Dienste ohne einsehbare Besetzung nicht berücksichtigt (02.11., 03.11., 05.11., 06.11., 08.11.).');
   click(koRun());
   await wait(100);
   t('einsehbar: MA-Dienste, die Rechte werden nicht noch einmal abgefragt', be.meCalls === 1 && be.staffingCalls.length === 1);
@@ -473,7 +485,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: MA-Dienste, Name ohne Rücksicht auf Groß- und Kleinschreibung, aber ganz gleich', be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4' &&
-    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt (06.11., 09.11.).');
   be = dutyBackend(pages.duties());
   be.data.me.divisionRoles = [role('Anderer Testdienstplan', ['ADMIN'])];
   w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
@@ -481,7 +493,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: MA-Dienste, mit ADMIN-Recht ist alles mit Eltern-Einheit einsehbar', be.staffingCalls.length === 5 && koRows().join('\n') === ALL &&
-    locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.');
+    locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt (06.11.).');
 
   // MA-Dienste: Rechte mitgelesen, wenn das Script vor dem Start der App lief
   be = dutyBackend(pages.duties());
@@ -500,7 +512,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: scheitert die Abfrage der Rechte, wird keine Besetzung abgefragt', be.meCalls === 1 && be.staffingCalls.length === 0 &&
-    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' && !koRun().disabled);
+    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt (02.11., 03.11., 05.11., 06.11., 08.11., 09.11.).' && !koRun().disabled);
 
   // Beide Hinweise zugleich: gescheiterte und nicht einsehbare Dienste stehen getrennt
   be = dutyBackend(pages.duties());
@@ -510,7 +522,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('einsehbar: Hinweis zu gescheiterten und zu nicht einsehbaren Diensten getrennt, zugleich', !!koFailed() && !!koLocked() && koFailed() !== koLocked() &&
-    /^1 Dienst konnte nicht geladen werden/.test(koFailed().textContent) && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.' && koRows().length > 0);
+    /^1 Dienst konnte nicht geladen werden/.test(koFailed().textContent) && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt (06.11.).' && koRows().length > 0);
 
   // abgeschaltet: kein Bereich, niemand liest mit
   store['duties_colleagues'] = 'false';

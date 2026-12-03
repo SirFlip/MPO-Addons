@@ -1432,9 +1432,10 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   function rowsOf(selected) {
     var rows = [];
     rows.locked = 0;
+    rows.lockedStarts = []; // Beginn der Dienste der gesperrten Zeilen (ms), für die Daten im Hinweis
     selected.forEach(function (s) {
       s.positions.forEach(function (p) {
-        if (!viewable(p)) { rows.locked++; return; }
+        if (!viewable(p)) { rows.locked++; rows.lockedStarts.push(Date.parse(s.duty.startTime)); return; }
         var a = p.shiftAssignment || {}, person = employeeOf(p);
         var from = Date.parse(a.shiftStartTime || s.duty.startTime), to = Date.parse(a.shiftEndTime || s.duty.endTime);
         if (!(to > from)) return;
@@ -1766,6 +1767,21 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   }
 
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // „ (03.11., 17.11.)“: Tage (Ortszeit) aufsteigend, jeder einmal, vollständig; mit Jahr nur, wenn sie in mehr als
+  // einem Jahr liegen. Damit lassen sich die nicht berücksichtigten Dienste in der Liste des Portals finden.
+  function dayList(times) {
+    var dates = times.filter(function (ms) { return isFinite(ms); }).sort(function (a, b) { return a - b; })
+      .map(function (ms) { return new Date(ms); });
+    if (!dates.length) return '';
+    var years = dates[0].getFullYear() !== dates[dates.length - 1].getFullYear();
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    var days = [];
+    dates.forEach(function (d) {
+      var day = two(d.getDate()) + '.' + two(d.getMonth() + 1) + '.' + (years ? d.getFullYear() : '');
+      if (days[days.length - 1] !== day) days.push(day);
+    });
+    return ' (' + days.join(', ') + ')';
+  }
   function note(message) { return MPO.el('p', { class: 'mpo-addons-ko-note', text: message }); }
 
   function view() { return ui && ui.wrap.closest('app-employee-shift-list, lib-mpo-employee-shift-list'); }
@@ -1777,7 +1793,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     if (!shifts || !set) return { all: shifts, readable: !!set, rows: [] };
     var selected = filtered(shifts, set), portal = portalCount(listView);
     var rows = rowsOf(selected);
-    return { all: shifts, readable: true, rows: rows, locked: rows.locked, count: selected.length, portal: portal,
+    return { all: shifts, readable: true, rows: rows, locked: rows.locked, lockedStarts: rows.lockedStarts, count: selected.length, portal: portal,
       fits: portal === null || (!!portal && portal.shown === selected.length && portal.all === shifts.length) };
   }
 
@@ -1850,7 +1866,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     }
     if (result && state.locked) {
       content.push(el('p', { class: 'mpo-addons-ko-note mpo-addons-ko-locked', text:
-        count(state.locked, 'Dienst', 'Dienste') + ' ohne einsehbare Besetzung nicht berücksichtigt.' }));
+        count(state.locked, 'Dienst', 'Dienste') + ' ohne einsehbare Besetzung nicht berücksichtigt' + dayList(state.lockedStarts) + '.' }));
     }
     ui.body.textContent = '';
     content.forEach(function (c) { ui.body.appendChild(c); });
