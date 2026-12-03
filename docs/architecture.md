@@ -64,4 +64,5 @@ Muster:
 - `modules/kurs-suche.js`: Antwort einer Portal-Abfrage mitlesen statt selbst abfragen.
 - `modules/kurs-zeilen.js`: PrimeNG-Auswahl per Klick bedienen.
 - `modules/dienste-statistik.js`: Zeilen des Portals per Klasse ausblenden, Beobachter je Tabelle.
+- `modules/dienste-scroll.js`: nur ein Attribut am `html`, die Wirkung steht in `css/base.css`.
 - `modules/dienste-kollegen.js`: eigener Bereich neben denen des Portals, Mitlesen im RPT, gedrosselte eigene Abfragen.

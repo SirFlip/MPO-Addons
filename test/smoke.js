@@ -9,12 +9,12 @@ const pages = require('./fixtures/pages.js');
 const ALL = ['modules/badge.js', 'modules/session.js'];
 const COLLEAGUES = ['modules/dienste-kollegen.js']; // startet überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
 const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js'], COLLEAGUES);
-const DUTIES = ['modules/dienste-statistik.js'];
+const DUTIES = ['modules/dienste-statistik.js', 'modules/dienste-scroll.js'];
 const POSITIONS = [{ name: 'Testposition A', hours: 24, count: 2 }, { name: 'Testposition B', hours: 0, count: 0 }, { name: 'Testposition C', hours: 12.5, count: 1 }];
 // Zeile B ist ausgeblendet, A, C und „Gesamt“ nicht, im Raster „Dienst“ nichts; die Klasse blendet per CSS aus
 const dutyCheck = (w) => { const t = pages.positionRows(w.document);
   return [t.rows.map((r) => (r.classList.contains('mpo-addons-ds-hide') ? 'x' : 'o')).join('') === 'oxo', !t.total.classList.contains('mpo-addons-ds-hide'),
-    w.document.querySelectorAll('.mpo-addons-ds-hide').length === 1, /\.mpo-addons-ds-hide\s*\{\s*display:\s*none\s*!important/.test(w.document.head.textContent)]; };
+    w.document.querySelectorAll('.mpo-addons-ds-hide').length === 1, w.document.documentElement.hasAttribute('data-mpo-addons-dsc'), /\.mpo-addons-ds-hide\s*\{\s*display:\s*none\s*!important/.test(w.document.head.textContent)]; };
 // D2: genau ein Bereich „Kolleg*innen“ direkt nach „Statistik“, zugeklappt, mit „Berechnen“ in der Titelleiste
 const colleagueCheck = (w) => { const all = w.document.querySelectorAll('#mpo-addons-ko, .mpo-addons-ko'), ko = all[0];
   return [all.length === 1, !!ko && ko.parentNode.previousElementSibling === pages.statsWrap(w.document),

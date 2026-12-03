@@ -13,7 +13,7 @@ Stand: Version 0.3.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 | RPT, alle Seiten | `/rpt/*` | D2 liest hier schon mit (kein Bereich) |
 | MPO Kursdetails | `/mpo/training/coursedetails?id=…` | K1 Button „Im NIU öffnen“ |
 | MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite |
-| RPT MA-Dienste, MPO Meine Dienste | `/rpt/workingtime/employeeshifts`, `/mpo/rpt/mpoemployeeshifts` | D1 Statistik: Personalpositionen ohne Dienste ausblenden, D2 Bereich „Kolleg*innen“ |
+| RPT MA-Dienste, MPO Meine Dienste | `/rpt/workingtime/employeeshifts`, `/mpo/rpt/mpoemployeeshifts` | D1 Statistik: Personalpositionen ohne Dienste ausblenden, D2 Bereich „Kolleg*innen“, D3 ganze Seite scrollt |
 
 ## 2. Funktionen im Detail
 
@@ -323,6 +323,31 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   `docs/live-tests/d2.md`. Das Aussehen von Kreis und Balken hat der Nutzer am 2026-12-03 in Chrome (hell, breites
   Fenster) begutachtet.
 
+### D3 Ganze Seite scrollt – `modules/dienste-scroll.js`
+
+- Problem im Portal: „MA-Dienste“ und „Meine Dienste“ geben der Liste genau die Fensterhöhe. Die Tabelle ist ein
+  `p-table` mit `p-datatable-flex-scrollable`; ihr Kopf (Zeitraum, „Filter für Personalposition“, „Statistik“,
+  „Kolleg*innen“) nimmt sich den Platz zuerst, die Zeilen rollen im Rest (`.p-datatable-table-container`,
+  `overflow: auto`). Sind die Bereiche aufgeklappt, bleibt für die Zeilen nichts übrig. Im RPT schneidet zudem
+  `.layout-content` (`overflow: hidden`) ab, was übers Fenster ragt. Meine Dienste bei Fenstern bis 990 px Breite
+  (Karten statt Tabelle) hat dasselbe in zwei verschachtelten Kästen mit `overflow-scroll`; dort war die Kartenliste
+  live schon bei zugeklappten Bereichen 0 px hoch.
+- Das Modul setzt auf den beiden Seiten das Attribut `data-mpo-addons-dsc` am `html` (beim Verlassen weg), die Regeln
+  in `css/base.css` (D3) tun den Rest: Vom Inhaltsbereich (`.layout-content-wrapper-inside`, `.layout-content`) bis
+  zur Tabelle bzw. zu den Karten wird alles so hoch wie sein Inhalt, ohne eigene Scrollbalken; gescrollt wird die
+  ganze Seite (`.layout-content-wrapper`, scrollt beim Portal ohnehin). `.layout-content` wird dafür eine Flex-Spalte,
+  damit die Karte des Portals bei wenigen Zeilen weiter bis zum unteren Fensterrand reicht. Der Tabellenkopf ist beim
+  Portal `sticky` und bleibt beim Scrollen oben am Fenster stehen. Die Inhalte von „Statistik“ und „Kolleg*innen“
+  behalten ihre eigene Höchsthöhe. Nur Anzeige: keine Abfrage, keine Änderung am DOM des Portals außer dem Attribut.
+  Braucht `:has()` (Chrome 105, Firefox 121, Safari 15.4).
+- Einstellung: `duties_page_scroll` (Checkbox, Standard an), Gruppe „Dienste“. Aus: Das Portal scrollt wie gewohnt.
+- Zustand: fertig, getestet (smoke, behaviour). Live geprüft am 2026-12-03 in Chrome (Build als Seitenscript,
+  angemeldete Person, Fenster 1920 × 855): MA-Dienste und Meine Dienste breit, alle drei Bereiche zu und auf: Die
+  Tabelle hat keinen eigenen Scrollbalken, die Seite wird länger; mit vervielfachten Zeilen (nur im DOM) klebt der
+  Tabellenkopf oben am Fenster; bei wenigen Zeilen endet die Karte am selben Platz wie ohne D3. Meine Dienste schmal
+  als Näherung (`innerWidth` 800 und `html` 800 px breit, per Menü neu aufgebaut): Kartenliste und Seite wachsen,
+  bei wenigen Karten bleibt alles wie ohne D3. Navigation weg von der Seite nimmt das Attribut weg.
+
 ## 3. Gemeinsamer Code
 
 Siehe `docs/architecture.md`, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `readAlong`,
@@ -377,6 +402,7 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `courses_rows` | Auswahl (0 = Portal-Standard, 20, 50, 100) | 20 | K3 |
 | `duties_stats_hide_empty` | Checkbox | an | D1 |
 | `duties_colleagues` | Checkbox | an | D2 |
+| `duties_page_scroll` | Checkbox | an | D3 |
 
 Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1),
 `duties_colleagues_sort` (Sortierung der Tabelle in D2, `duties` oder `hours`) und `duties_colleagues_chart`
@@ -386,7 +412,7 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_l
 
 `test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, MA-Dienste, Meine Dienste,
 Keycloak-Login) und `test/behaviour.js`, das die Testteile in `test/behaviour/` laufen lässt, je Funktion eine Datei
-mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2 mit fetch-Attrappen; für K3
+mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2, D3 mit fetch-Attrappen; für K3
 eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienste, Eltern-Einheiten, Rechte, nicht
 sichtbare Eventtage und Besetzungen beantwortet (Fehler auch nur für die ersten Versuche), Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
@@ -418,6 +444,10 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   Nur aus dem Code des Portals und den Tests: ein nicht sichtbarer Eventtag und eine Zeile ohne passende Rolle in
   Meine Dienste, Wiederholung und Hinweise bei gescheiterten Abfragen, die Filter in der schmalen Ansicht von Meine
   Dienste.
+- D3: schmale Ansicht von Meine Dienste nur als Näherung im breiten Fenster geprüft, nicht in einem schmalen Fenster
+  oder am Handy; dunkle Darstellung nicht angesehen. Hängt an den Klassen `layout-content-wrapper-inside`,
+  `layout-content`, `p-datatable-flex-scrollable`, `overflow-scroll` und den Komponenten `app-employee-shifts`,
+  `app-mpo-employee-shifts`: Ändert das Portal sie, scrollt es wieder wie vorher.
 - D2, live ungeprüft: die echte dunkle Darstellung des Portals, ein wirklich schmales Fenster bzw. Handy (dort rollt
   die Tabelle, vor allem mit Balken, vermutlich waagrecht im Bereich), der Lauf als installiertes Userscript (Zugriff auf `XMLHttpRequest` der
   Seite über `unsafeWindow`) und Firefox (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt

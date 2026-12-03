@@ -54,5 +54,10 @@
   // D2 Kolleg*innen – modules/dienste-kollegen.js
   { key: 'duties_colleagues', type: 'checkbox', def: true, group: 'Dienste',
     label: 'Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste',
-    hint: 'Zeigt auf Knopfdruck, mit wem man wie oft und wie lange in derselben Einheit eingeteilt war. Erst „Berechnen“ fragt die Besetzungen ab.' }
+    hint: 'Zeigt auf Knopfdruck, mit wem man wie oft und wie lange in derselben Einheit eingeteilt war. Erst „Berechnen“ fragt die Besetzungen ab.' },
+
+  // D3 Seite scrollt – modules/dienste-scroll.js
+  { key: 'duties_page_scroll', type: 'checkbox', def: true, group: 'Dienste',
+    label: 'MA-Dienste und Meine Dienste: ganze Seite scrollen statt nur der Tabelle',
+    hint: 'Die Tabelle wird so lang wie ihre Zeilen, auch wenn Filter, Statistik und Kolleg*innen aufgeklappt sind. Der Tabellenkopf bleibt beim Scrollen oben stehen.' }
 ].forEach(MPO.settings.define);

@@ -33,7 +33,7 @@
     },
     {
       "match": ["https://portal.wrk.at/rpt/workingtime/employeeshifts*", "https://portal.wrk.at/mpo/rpt/mpoemployeeshifts*"],
-      "scripts": ["modules/dienste-statistik.js"]
+      "scripts": ["modules/dienste-statistik.js", "modules/dienste-scroll.js"]
     }
   ]
 }

@@ -243,3 +243,32 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
   .mpo-addons-ko-table .mpo-addons-ko-units { min-width: 5rem; }
   .mpo-addons-ko-table .mpo-addons-ko-bar-cell { min-width: 3rem; padding-right: 0; }
 }
+
+/* D3: MA-Dienste und Meine Dienste scrollen als ganze Seite (Attribut am html setzt modules/dienste-scroll.js).
+   Das Portal gibt der Liste genau die Fensterhöhe (p-table mit scrollHeight "flex"); aufgeklappte Bereiche im Kopf
+   lassen den Zeilen dann keinen Platz. Hier wird die Kette vom Inhaltsbereich bis zur Tabelle so hoch wie ihr
+   Inhalt, mindestens aber so hoch wie bisher (Flex-Spalte ab "layout-content"), und "layout-content-wrapper", der
+   ohnehin scrollt, scrollt die ganze Seite. Der Tabellenkopf ist beim Portal sticky und klebt dann am Fenster.
+   Meine Dienste bei Fenstern bis 990 px Breite hat keine Tabelle, sondern Karten in einem Kasten mit
+   "overflow-scroll", der wiederum in einem solchen Kasten mit Kopf und Bereichen steht: beide wachsen mit. */
+html[data-mpo-addons-dsc] .layout-content-wrapper-inside:has(app-employee-shifts, app-mpo-employee-shifts) {
+  height: auto !important;
+  min-height: 100%;
+  overflow: visible !important;
+}
+html[data-mpo-addons-dsc] .layout-content:has(app-employee-shifts, app-mpo-employee-shifts) {
+  display: flex !important;
+  flex-direction: column;
+  height: auto !important;
+  overflow: visible !important;
+}
+html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts),
+html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :has(p-table.p-datatable-flex-scrollable, .overflow-scroll),
+html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) :is(p-table.p-datatable-flex-scrollable, .overflow-scroll) {
+  height: auto !important;
+  overflow: visible !important;
+}
+html[data-mpo-addons-dsc] :is(app-employee-shifts, app-mpo-employee-shifts) .p-datatable-flex-scrollable > .p-datatable-table-container {
+  flex: none !important;
+  overflow: visible !important;
+}
