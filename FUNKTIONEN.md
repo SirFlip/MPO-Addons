@@ -163,14 +163,14 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 
 ### D2 Bereich „Kolleg*innen“ – `modules/dienste-kollegen.js`
 
-Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Ticket #3 (einfache Übersicht). Noch nicht dabei:
-Filter des Portals und Selbstprüfung (#4), Abbrechen, Fehlerhinweise und nicht einsehbare Dienste (#5), die
+Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Tickets #3 (einfache Übersicht) und #4 (Filter des
+Portals, Selbstprüfung). Noch nicht dabei: Abbrechen, Fehlerhinweise und nicht einsehbare Dienste (#5), die
 häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis und Balken (#7).
 
 - „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) bekommen nach „Filter für Personalposition“ und „Statistik“ einen
   dritten aufklappbaren Bereich „Kolleg*innen einblenden/ausblenden“, zunächst zugeklappt. In der Titelleiste steht
   „Berechnen“. Ohne Klick darauf stellt das Modul keine Abfrage.
-- „Berechnen“ klappt auf und fragt für jede Einheit der geladenen Dienste die Besetzung ab: höchstens vier Abfragen
+- „Berechnen“ klappt auf und fragt für jede Einheit der gefilterten Dienste die Besetzung ab: höchstens vier Abfragen
   gleichzeitig, je Einheit höchstens eine je Seitenladen. Währenddessen steht der Fortschritt in der Titelleiste
   („37 von 160“, gezählt in Einheiten) und „Berechnen“ ist gesperrt. Die Besetzungen bleiben nur im Arbeitsspeicher,
   nichts wird dauerhaft gespeichert.
@@ -186,18 +186,46 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
   vereinigt. Nicht dabei: die Person, deren Dienste angezeigt werden (erkannt an der Einteilung ihrer eigenen
   Personalpositionen), unbesetzte Personalpositionen (`shiftAssignment: null`) und Material (`materialAssignment`
   gesetzt bzw. `baseNormUnit.type` `m`). Zeilen ohne Eltern-Einheit und Dienste ohne Personalposition werden
-  übersprungen. Gerechnet wird über alle geladenen Dienste; die Filter des Portals wirken noch nicht (#4).
-- Die Übersicht steht nur da, wenn für alle Zeilen der geladenen Dienste die Besetzung vorliegt. Sobald das Portal
+  übersprungen. Gerechnet wird über die Zeilen, die nach Zeitraum und Filtern übrig sind, über alle Listenseiten.
+- Welche Dienste das Portal führt (aus seinem Code gelesen und live nachgezählt, 2026-12-03): MA-Dienste führt alle
+  Dienste der Antwort. Meine Dienste lässt Dienste weg, die keine besetzte Personalposition haben (`shiftAssignment`)
+  und schon zu Ende sind (`endTime` vor dem Zeitpunkt der Antwort); ein künftiger Dienst ohne Personalposition bleibt.
+  Das Modul übernimmt diese Regel für Meine Dienste.
+- Filter: Die acht Filter des Portals wirken im Browser, das Modul wendet sie selbst auf die mitgelesenen Dienste an.
+  Dienst-Nr. (`employmentNumber`) und Bereitschaft (`standby`) prüfen den Dienst. Dienstplan
+  (`shiftAssignment.divisionName`), Event-Name (`shiftAssignment.eventName`), Normeinheit (`baseNormUnit.name` der
+  Eltern-Einheit aus `normunitofevent/ids`), Funktion (`baseNormUnit.name`), Pflicht/Optional (`optional`) und
+  Startort (`startLocation.name`) prüfen jede Personalposition: Von einem Dienst bleiben die passenden
+  Personalpositionen (das sind die Zeilen, über die gerechnet wird); ist einer dieser sechs Filter gesetzt, fällt ein
+  Dienst ohne passende Personalposition ganz weg, auch einer ohne Personalposition. Mehrere Werte in einem Filter
+  heißen „oder“, mehrere Filter „und“. So steht es im Code beider Seiten; die schmale Ansicht von Meine Dienste hat
+  sieben Filter (ohne Startort, Beschriftungen „DienstNr.“, „Einheit“ für Normeinheit, „P/O“).
+- Lesen der Filter: Die gewählten Werte stehen nur in der offenen Auswahlliste (`li[role=option]`, `aria-selected`);
+  das Feld selbst zeigt „empty“ (Klasse `p-multiselect-label-empty`), einen Wert oder ab zwei Werten „2 Einträge
+  ausgewählt“ (Dienst-Nr. und Bereitschaft in MA-Dienste: die Werte kommagetrennt). Das Modul merkt sich darum, was es
+  in offenen Listen sieht, und gleicht es mit dem Feld ab. Passt beides nicht zusammen (etwa eine Auswahl, die es
+  nicht gesehen hat), steht ein Hinweis statt einer Übersicht. Pflicht/Optional zeigt in der Liste „P“ und „O“,
+  Bereitschaft „nein“ und „ja“. Leerzeichen am Ende eines Werts zählen nicht (ein Event-Name im Portal endet darauf,
+  die Beschriftung nicht).
+- Eine Filteränderung rechnet sofort aus den Besetzungen im Arbeitsspeicher neu, ohne Abfrage (Beobachter auf der
+  Ansicht, Änderungen im eigenen Bereich zählen nicht).
+- Selbstprüfung: Die Blätterleiste des Portals zählt Dienste („… von X Einträgen, (Y insgesamt)“). X muss die Zahl
+  der gefilterten Dienste des Moduls sein, Y die Zahl der Dienste, die die Seite führt. Sonst steht statt der
+  Übersicht „Die Zahl der Dienste passt nicht zur Liste des Portals …“ mit beiden Zahlen, und „Berechnen“ fragt
+  nichts ab. Die schmale Ansicht von Meine Dienste hat keine Blätterleiste, dort entfällt die Prüfung.
+- Die Übersicht steht nur da, wenn für alle Zeilen der gefilterten Dienste die Besetzung vorliegt. Fehlt etwas (etwa
+  nach einem größeren Zeitraum oder einem gelockerten Filter), steht „Für die gefilterten Dienste fehlen Besetzungen
+  (n Einheiten).“ mit dem Knopf „Nachladen“ da, der nur das Fehlende abfragt (wie „Berechnen“). Sobald das Portal
   Dienste neu abfragt (Zeitraum, andere Mitarbeiter*in, „Daten neu laden“), gelten die alten nicht mehr: Bis zur
   Antwort steht „Die Dienste werden geladen …“ da, scheitert die Abfrage, bleibt ein Hinweis statt alter Zahlen.
   Mit den neuen Diensten rechnet der Bereich sofort, wenn alles Nötige schon im Arbeitsspeicher liegt; sonst steht
-  ein Hinweis da, und „Berechnen“ fragt nur das Fehlende ab. Dasselbe gilt, wenn eine Abfrage der Besetzung
+  der Hinweis mit „Nachladen“ da. Dasselbe gilt, wenn eine Abfrage der Besetzung
   scheitert (Wiederholung und Fehlerhinweise kommen mit #5).
 - Datenquellen, nur lesend:
   Dienste und Eltern-Einheiten liest das Modul mit (`MPO.readAlong`): `GET …/api/shift/self?from&to` (Meine Dienste,
   über `fetch`) bzw. `GET …/api/shift/employee/{id}?from&to` (MA-Dienste, über `XMLHttpRequest`) und
-  `POST …/api/normunitofevent/ids`. Die Eltern-Einheiten werden nur gemerkt; ihren Namen brauchen erst die Spalte
-  „Einheiten“ (#6) und der Filter „Normeinheit“ (#4).
+  `POST …/api/normunitofevent/ids`. Aus den Eltern-Einheiten kommt der Wert für den Filter „Normeinheit“ (später auch
+  die Spalte „Einheiten“, #6).
   Die Besetzung fragt es selbst ab: `GET /rpt/api/normunitofevent/parent/{parentId}`, dieselbe Abfrage, die das
   Portal beim Aufklappen einer Zeile stellt (geht auch von einer MPO-Seite aus, mit der Sitzung des Portals).
 - Mitlesen muss vor der Abfrage laufen, und das Portal fragt die Dienste sofort beim Seitenwechsel ab, bevor das
@@ -233,6 +261,21 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
   danach; der Zeitraum blieb, der Bereich überstand den Neuaufbau. „Daten neu laden“ von Hand nach dem Berechnen:
   kurz „Die Dienste werden geladen …“, dann wieder die Übersicht, ohne neue Abfrage.
   K2 nach der Umstellung auf `MPO.readAlong` auf Meine Kurse gegengeprüft: Suchfeld filtert die mitgelesene Liste.
+  Ticket #4, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, keine gesperrten Zeilen mit
+  Einheit im abgefragten Umfang):
+  Meine Dienste, breite Ansicht: Zählregel nachgezählt (November: 14 Dienste geliefert, einer davon ohne
+  Personalposition und beendet, Portal „13 insgesamt“; September bis November: 43 geliefert, 3 solche, „40
+  insgesamt“; MA-Dienste zeigte für diese Zeiträume 14 bzw. 43). Über September bis November jeden Wert jedes der
+  acht Filter einzeln gewählt (57 Schritte) und mehrere Filter mit mehreren Werten kombiniert: Die Selbstprüfung
+  stimmte jedes Mal mit der Blätterleiste überein, keine Abfrage durch Filteränderungen. Dabei zwei Fehler gefunden
+  und behoben (Pflicht/Optional als „P“/„O“, Event-Name mit Leerzeichen am Ende). Filter vor „Berechnen“ gesetzt:
+  nur die Einheiten der gefilterten Dienste abgefragt (8); Filter geleert: Hinweis mit „Nachladen“, ohne Abfrage;
+  „Nachladen“ fragte genau die 4 fehlenden ab. Zeitraum verkleinert und vergrößert: Meine Dienste behält dabei die
+  Filter, die Übersicht rechnete ohne Abfrage neu bzw. zeigte den Hinweis (39 fehlende Einheiten, „Nachladen“ fragte
+  genau diese 39 ab).
+  MA-Dienste, angemeldete Person: per Filter „Dienstplan“ auf Dienstpläne mit Disponierrecht eingegrenzt, dann
+  „Berechnen“: 11 Abfragen für 11 Zeilen. Jeder Wert der übrigen sieben Filter einzeln (24 Schritte): Selbstprüfung
+  stimmte. Zeitraumwechsel: Das Portal baut den Filterbereich neu auf, alle Filter leer, Übersicht passte (7 von 7).
 
 ## 3. Gemeinsamer Code
 
@@ -297,8 +340,9 @@ eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienst
 beantwortet, Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
 `pages.mpoDuties` (mit den Bereichen „Filter“ und „Statistik“ und dem Knopf „Daten neu laden“), `pages.dutyStats`,
-`pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap` und `pages.duties`
-(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
+`pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap`, `pages.duties`
+(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2, je Filter ein abweichender Dienst), `pages.pager`
+(Blätterleiste) und `pages.filterBox` (ein Filterfeld; die Bedienung einer Auswahlliste spielt der D2-Test nach). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
 zu hängen, wenn eine Prüfung wirft oder der Ablauf stehen bleibt. `npm run lint` (ESLint, `test/eslint.config.js`)
 prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am Portal: `test/live/helpers.js`
 (`__mpoLive`, nur Struktur als Ausgabe), Ablauf in `docs/agents/live-test.md`.
@@ -322,12 +366,16 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   sperrt (Meine Dienste: nicht sichtbarer Eventtag; MA-Dienste: Dienstplan mit nur Leserecht). Die Abfrage liefert
   dort Daten, die das Portal an dieser Stelle nicht zeigt: vor #5 nicht veröffentlichen. Im Live-Test wurde darum
   ein Zeitraum ohne solche Zeilen gewählt. Live ungeprüft sind damit diese Zeilen, außerdem der Wechsel der
-  Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), ein wirklich schmales Fenster, der Lauf als
+  Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), die Filter in der schmalen Ansicht von Meine
+  Dienste (nur aus dem Code des Portals und mit dem Fixture der breiten Ansicht), ein wirklich schmales Fenster, der Lauf als
   installiertes Userscript (Zugriff auf `XMLHttpRequest` der Seite über `unsafeWindow`) und Firefox
   (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt nur der Hinweis im Bereich.
 - D2: hängt am Titel „Statistik…“ des Portal-Bereichs, am Symbol `.pi-refresh` für „Daten neu laden“ und an den
   Feldnamen der Antworten (siehe D2). Ändert das Portal sie, fehlt der Bereich oder er zeigt den Hinweis.
-- D2, für #4 beobachtet (2026-12-03, ein Zeitraum): Die Antwort für Meine Dienste enthielt einen Dienst ohne
-  Personalposition mehr, als Tabelle und Blätterleiste dort zeigten (14 Dienste, 13 Zeilen, „13 insgesamt“);
-  MA-Dienste zeigte für denselben Zeitraum 14 Einträge, den Dienst ohne Personalposition als Zeile ohne Knopf.
+- D2: Das Lesen der Filter hängt an PrimeNG (`p-multiselect`, `.p-multiselect-label`, `p-multiselect-label-empty`,
+  `li[role=option]` mit `aria-selected`, Text „n Einträge ausgewählt“) und an den Beschriftungen der Felder. Ändert
+  sich das, steht der Hinweis „Filter lassen sich nicht sicher lesen“ oder die Selbstprüfung schlägt an; falsche
+  Zahlen erscheinen nicht, solange es eine Blätterleiste gibt. Die schmale Ansicht von Meine Dienste hat keine.
+- D2: Die Regel, welche Dienste Meine Dienste weglässt, hängt an der Uhrzeit der Antwort. Ein Dienst, der zwischen
+  Laden und Rechnen endet, zählt bei Portal und Modul gleich (beide entscheiden beim Laden).
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.

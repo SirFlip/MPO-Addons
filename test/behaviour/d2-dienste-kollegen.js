@@ -296,4 +296,157 @@ module.exports = async function (h) {
   delete store['duties_colleagues'];
   t('settings: Feld für D2 in der Gruppe „Dienste“, Standard an', w.MPO.settings.fields().some((f) => f.key === 'duties_colleagues' && f.group === 'Dienste' && f.def === true &&
     f.label === 'Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste'));
+
+  // ---- #4: Die Übersicht folgt den Filtern des Portals und der Blätterleiste ------------------------------------
+  // Bedienung eines Filters wie im Portal: Auswahlliste öffnen (nur dann stehen die Werte im DOM), Werte wählen, wobei
+  // das Portal sofort filtert und die Blätterleiste setzt, dann die Liste schließen. pager: [X, Y] nach dem Filtern.
+  const chosen = {};
+  const OPTIONS = {
+    Dienstplan: ['Testdienstplan', 'Testdienstplan B'], 'Dienst-Nr.': ['1000', '1001'], Bereitschaft: ['nein', 'ja'],
+    'Event-Name': ['Testevent', 'Testevent B '], Normeinheit: ['Testeinheit u-1', 'Testeinheit u-2', 'Testeinheit u-3', 'Testeinheit u-4', 'Testeinheit u-5'],
+    Funktion: ['Testfunktion', 'Testfunktion B'], 'Pflicht/Optional': ['P', 'O'] /* so beschriftet das Portal */, Startort: ['Testwache', 'Testwache B']
+  };
+  function showPicked(box, picked) {
+    const label = box.querySelector('.p-multiselect-label');
+    label.classList.toggle('p-multiselect-label-empty', !picked.length);
+    label.textContent = !picked.length ? 'empty' : picked.length === 1 ? picked[0] : picked.length + ' Einträge ausgewählt';
+  }
+  async function pick(name, picked, pager) {
+    const box = pages.filterBox(w.document, name), overlay = box.querySelector('p-overlay');
+    const before = chosen[name] || [];
+    overlay.innerHTML = '<div class="p-overlay"><ul>' + OPTIONS[name].map((o) =>
+      '<li role="option" aria-selected="' + (before.indexOf(o) >= 0) + '"><p-checkbox></p-checkbox><span>' + o + '</span></li>').join('') + '</ul></div>';
+    await wait(10);
+    [...overlay.querySelectorAll('li')].forEach((li) => li.setAttribute('aria-selected', String(picked.indexOf(li.textContent) >= 0)));
+    showPicked(box, picked);
+    pages.pager(w.document, pager[0], pager[1]);
+    chosen[name] = picked;
+    await wait(10);
+    overlay.innerHTML = '';
+    await wait(40);
+  }
+  // „Filter leeren“ bzw. neu geladene Dienste im RPT: alle Felder leer
+  async function clearFilters(pager) {
+    Object.keys(OPTIONS).forEach((name) => { showPicked(pages.filterBox(w.document, name), []); delete chosen[name]; });
+    pages.pager(w.document, pager[0], pager[1]);
+    await wait(40);
+  }
+  const ALL = ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00', 'Probe, Paula | 3001 | 2 | 11,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'].join('\n');
+
+  // Meine Dienste: 8 Dienste geladen, das Portal führt 7 (der beendete Dienst ohne Personalposition fällt weg)
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  pages.pager(w.document, 7, 7);
+  click(koRun());
+  await wait(120);
+  t('filter: ohne Filter Übersicht über alle Dienste, Selbstprüfung bestanden (beendeter Dienst ohne Personalposition zählt in Meine Dienste nicht)',
+    koRows().join('\n') === ALL && be.staffingCalls.length === 5);
+
+  await pick('Dienstplan', ['Testdienstplan B'], [1, 7]);
+  t('filter: Dienstplan', koRows().join('\n') === ['Demo<i>, Dora | 5001 | 1 | 12,00', 'Muster, Max | 2001 | 1 | 12,00'].join('\n'));
+  await pick('Dienstplan', ['Testdienstplan', 'Testdienstplan B'], [7, 7]);
+  t('filter: zwei Werte in einem Filter („2 Einträge ausgewählt“)', koRows().join('\n') === ALL);
+  await pick('Dienstplan', [], [7, 7]);
+  await pick('Dienst-Nr.', ['1001'], [1, 7]);
+  t('filter: Dienst-Nr. (Feld des Dienstes)', koRows().join('\n') === 'Probe, Paula | 3001 | 1 | 5,00');
+  await pick('Dienst-Nr.', [], [7, 7]);
+  await pick('Event-Name', ['Testevent B '], [1, 7]);
+  t('filter: Event-Name (Leerzeichen am Ende des Namens zählen nicht)', koRows().join('\n') === ['Muster, Max | 2002 | 1 | 6,00', 'Probe, Paula | 3001 | 1 | 6,00'].join('\n'));
+  await pick('Event-Name', [], [7, 7]);
+  await pick('Normeinheit', ['Testeinheit u-1'], [1, 7]);
+  t('filter: Normeinheit (Name der Eltern-Einheit)', koRows().join('\n') === 'Muster, Max | 2001 | 1 | 12,00');
+  await pick('Normeinheit', [], [7, 7]);
+  await pick('Startort', ['Testwache B'], [1, 7]);
+  t('filter: Startort', koRows().join('\n') === 'Muster, Max | 2001 | 1 | 12,00');
+  await pick('Startort', [], [7, 7]);
+  await pick('Funktion', ['Testfunktion B'], [2, 7]);
+  t('filter: Funktion', koRows().join('\n') === 'Beispiel, Bernd | 4001 | 2 | 12,00');
+  await pick('Pflicht/Optional', ['O'], [2, 7]);
+  t('filter: mehrere Filter zugleich (Funktion und Pflicht/Optional)', koRows().join('\n') === 'Beispiel, Bernd | 4001 | 2 | 12,00');
+  await pick('Pflicht/Optional', ['P'], [0, 7]);
+  t('filter: bleibt kein Dienst übrig, steht ein Hinweis statt einer Tabelle', koRows().length === 0 && /niemand/.test(koText()));
+  await clearFilters([7, 7]);
+  await pick('Pflicht/Optional', ['O'], [2, 7]);
+  t('filter: Pflicht/Optional', koRows().join('\n') === 'Beispiel, Bernd | 4001 | 2 | 12,00');
+  await pick('Pflicht/Optional', [], [7, 7]);
+  await pick('Bereitschaft', ['ja'], [0, 7]);
+  t('filter: Bereitschaft (Feld des Dienstes)', koRows().length === 0 && /niemand/.test(koText()));
+  await pick('Bereitschaft', ['nein'], [7, 7]);
+  t('filter: Bereitschaft „nein“ lässt alle Dienste mit Personalposition', koRows().join('\n') === ALL);
+  t('filter: keine Filteränderung hat eine Abfrage ausgelöst', be.staffingCalls.length === 5 && be.shiftCalls === 1);
+
+  // Selbstprüfung: zeigt das Portal eine andere Zahl, gibt es keine Übersicht
+  await pick('Bereitschaft', [], [6, 7]);
+  t('filter: passt die Zahl der Dienste nicht zur Blätterleiste, steht ein Hinweis statt der Übersicht', koRows().length === 0 && /passt nicht/.test(koText()));
+  pages.pager(w.document, 7, 8);
+  await wait(40);
+  t('filter: ebenso, wenn die Gesamtzahl nicht passt', koRows().length === 0 && /passt nicht/.test(koText()));
+  pages.pager(w.document, 7, 7);
+  await wait(40);
+  t('filter: stimmt die Zahl wieder, ist die Übersicht zurück', koRows().join('\n') === ALL);
+  // ein Filter, dessen Auswahl das Script nicht gesehen hat: lieber kein Ergebnis als ein falsches
+  showPicked(pages.filterBox(w.document, 'Startort'), ['Testwache', 'Testwache B']);
+  await wait(40);
+  t('filter: unbekannte Auswahl in einem Filter: Hinweis statt Übersicht', koRows().length === 0 && /Filter/.test(koText()) && be.staffingCalls.length === 5);
+  showPicked(pages.filterBox(w.document, 'Startort'), []);
+  await wait(40);
+  t('filter: Feld wieder leer, Übersicht zurück', koRows().join('\n') === ALL);
+
+  // Mehrere Personalpositionen in einem Dienst zählen als ein Dienst; ein künftiger Dienst ohne Personalposition zählt
+  be.data = pages.duties();
+  be.data.shifts.push({ id: 's-mehr', startTime: '2026-11-12T07:00:00+01:00', endTime: '2026-11-12T19:00:00+01:00', standby: false, employmentNumber: 1000,
+    employeeName: 'Test, Tina', info: '', normUnitsOfEvent: ['u-1', 'u-5'].map((unit, i) => {
+      const p = JSON.parse(JSON.stringify(be.data.shifts[0].normUnitsOfEvent[0])); // zwölf Stunden ohne Kolleg*innen
+      p.id = 'p-mehr-' + i; p.parentId = unit;
+      p.startTime = p.shiftAssignment.shiftStartTime = '2026-11-12T07:00:00+01:00';
+      p.endTime = p.shiftAssignment.shiftEndTime = '2026-11-12T19:00:00+01:00';
+      return p;
+    }) });
+  be.data.shifts.push({ id: 's-spaeter', startTime: '2099-01-01T07:00:00+01:00', endTime: '2099-01-01T19:00:00+01:00', standby: false, employmentNumber: 1000,
+    employeeName: 'Test, Tina', info: '', normUnitsOfEvent: [] });
+  await portalLoads();
+  pages.pager(w.document, 9, 9);
+  await wait(40);
+  t('filter: Selbstprüfung zählt Dienste, nicht Zeilen; ein noch nicht beendeter Dienst ohne Personalposition zählt mit', koRows().join('\n') === ALL &&
+    be.staffingCalls.length === 5);
+
+  // Besetzungen fehlen für die gefilterten Dienste: Hinweis mit Knopf, der nur das Fehlende abfragt
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  pages.pager(w.document, 7, 7);
+  await pick('Dienstplan', ['Testdienstplan B'], [1, 7]);
+  click(koRun());
+  await wait(120);
+  t('filter: „Berechnen“ fragt nur die Einheiten der gefilterten Dienste ab', be.staffingCalls.join() === 'u-5' &&
+    koRows().join('\n') === ['Demo<i>, Dora | 5001 | 1 | 12,00', 'Muster, Max | 2001 | 1 | 12,00'].join('\n'));
+  await pick('Dienstplan', [], [7, 7]);
+  const reloadButton = () => ko().querySelector('.mpo-addons-ko-body button');
+  t('filter: Filter gelockert, Besetzungen fehlen: keine Übersicht, Hinweis mit Knopf, keine Abfrage', koRows().length === 0 &&
+    /fehlen Besetzungen/.test(koText()) && !!reloadButton() && reloadButton().textContent === 'Nachladen' && be.staffingCalls.length === 1);
+  click(reloadButton());
+  await wait(120);
+  t('filter: „Nachladen“ fragt nur die fehlenden Einheiten ab', be.staffingCalls.length === 5 && be.staffingCalls.slice(1).sort().join() === 'u-1,u-2,u-3,u-4' &&
+    koRows().join('\n') === ALL);
+
+  // MA-Dienste: 8 Dienste, das Portal lässt keinen weg; Filter wirken wie in Meine Dienste
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  pages.pager(w.document, 8, 8);
+  click(koRun());
+  await wait(120);
+  t('filter: MA-Dienste zählt auch den beendeten Dienst ohne Personalposition', koRows().join('\n') === ALL);
+  await pick('Bereitschaft', ['ja'], [1, 8]);
+  t('filter: MA-Dienste, Bereitschaft „ja“ lässt nur den Dienst ohne Personalposition', koRows().length === 0 && /niemand/.test(koText()));
+  await pick('Bereitschaft', ['nein'], [7, 8]);
+  t('filter: MA-Dienste, Bereitschaft „nein“', koRows().join('\n') === ALL);
+  await pick('Funktion', ['Testfunktion B'], [2, 8]);
+  t('filter: MA-Dienste, Filter auf die Personalposition', koRows().join('\n') === 'Beispiel, Bernd | 4001 | 2 | 12,00');
+  // andere Mitarbeiter*in bzw. anderer Zeitraum: das Portal lädt neu und leert die Filter
+  be.data = pages.duties(true);
+  await portalLoads('xhr');
+  await clearFilters([9, 9]);
+  t('filter: MA-Dienste, nach neuem Laden keine Zahlen aus alten Diensten', koRows().length === 0 && /fehlen Besetzungen/.test(koText()) && be.staffingCalls.length === 5);
 };

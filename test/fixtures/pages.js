@@ -76,12 +76,29 @@ function dutyStats(positions, view) {
 // Knopf „Daten neu laden“ (Aktualisieren) in der Kopfzeile der Liste
 var REFRESH = '<span class="p-input-icon-left"><p-button ptooltip="Daten neu laden" icon="pi pi-refresh" class="mr-2">' +
   '<button type="button" class="p-button p-button-icon-only p-component"><span class="p-button-icon pi pi-refresh"></span></button></p-button></span>';
-// Bereich „Filter für Personalposition“, zugeklappt; die Filterfelder selbst braucht noch kein Test
+// Bereich „Filter für Personalposition“, zugeklappt (der Inhalt steht trotzdem im DOM), mit den acht Filterfeldern
+// der breiten Ansicht. Jedes Feld ist ein p-multiselect unter einem label; Dienst-Nr. und Bereitschaft stecken wie
+// im Portal in einem p-column-filter. Ohne Auswahl zeigt das Feld „empty“; die Auswahlliste (li[role=option]) gibt es
+// nur, solange sie offen ist (siehe pickFilter).
+var FILTERS = ['Dienstplan', 'Dienst-Nr.', 'Bereitschaft', 'Event-Name', 'Normeinheit', 'Funktion', 'Pflicht/Optional', 'Startort'];
+function multiselect() {
+  return '<p-multiselect class="p-component p-multiselect"><div class="p-hidden-accessible"><input role="combobox" aria-expanded="false"></div>' +
+    '<div class="p-multiselect-label-container"><div class="p-multiselect-label p-multiselect-label-empty">empty</div></div>' +
+    '<div class="p-multiselect-dropdown"></div><p-overlay></p-overlay></p-multiselect>';
+}
 function dutyFilter() {
+  var fields = FILTERS.map(function (label) {
+    var box = /^(Dienst-Nr\.|Bereitschaft)$/.test(label)
+      ? '<p-column-filter><div class="p-datatable-filter p-datatable-inline-filter"><p-column-filter-form-element class="p-datatable-filter-element-container">' +
+        multiselect() + '</p-column-filter-form-element></div></p-column-filter>'
+      : multiselect();
+    return '<div class="flex flex-col col-span-2"><label><span>' + label + '</span></label>' + box + '</div>';
+  }).join('');
   return '<div class="mt-1"><p-panel toggler="header" class="p-component p-panel p-panel-toggleable">' +
     '<div class="p-panel-header"><span class="font-bold">Filter für Personalposition einblenden</span><div class="p-panel-header-actions p-panel-icons-end">' +
     '<button class="p-panel-toggle-button p-button p-component" aria-expanded="false"></button></div></div>' +
     '<div class="p-panel-content-container" role="region" aria-hidden="true" style="display: none;"><div class="p-panel-content-wrapper"><div class="p-panel-content">' +
+    '<div class="grid grid-cols-12">' + fields + '</div><div><p-button><button type="button" class="p-button">Filter leeren</button></p-button></div>' +
     '</div></div></div></p-panel></div>';
 }
 // Liste der Dienste (p-table#esTable). Filter und Statistik sitzen in deren Kopf; stats = '' heißt: noch nicht da.
@@ -127,6 +144,24 @@ module.exports = {
   },
 
   dutyStats: dutyStats,
+
+  // Blätterleiste der Dienstliste wie im Portal: „1 bis X von X Einträgen, (Y insgesamt)“. X zählt die Dienste nach
+  // den Filtern, Y alle geladenen Dienste.
+  pager: function (document, shown, all) {
+    var span = document.querySelector('p-paginator .p-paginator-current');
+    if (!span) {
+      var pager = document.createElement('p-paginator');
+      pager.innerHTML = '<div class="p-paginator p-component"><span class="p-paginator-current"></span></div>';
+      document.querySelector('p-table#esTable').appendChild(pager);
+      span = pager.querySelector('.p-paginator-current');
+    }
+    span.textContent = (shown ? '1' : '0') + ' bis ' + shown + ' von ' + shown + ' Einträgen, (' + all + ' insgesamt)';
+  },
+  // Das Auswahlfeld des Filters mit dieser Beschriftung (siehe dutyFilter)
+  filterBox: function (document, label) {
+    var labels = [].filter.call(document.querySelectorAll('p-panel label'), function (l) { return l.textContent.trim() === label; });
+    return labels.length ? labels[0].parentNode.querySelector('p-multiselect') : null;
+  },
 
   // Der Bereich „Statistik“ samt seinem Rahmen (div.mt-1), wie ihn das Portal in den Kopf der Liste hängt
   statsWrap: function (document) {
@@ -213,6 +248,17 @@ module.exports = {
     duty('u-5', at('09', '07:00'), at('09', '19:00'), [pos('u-5', at('09', '07:00'), at('09', '19:00'), MAX, 2001),
       pos('u-5', at('09', '07:00'), at('09', '19:00'), DORA, 5001)]);
     if (more) duty('u-6', at('10', '07:00'), at('10', '19:00'), [pos('u-6', at('10', '07:00'), at('10', '13:00'), MAX, 2001)]);
+    // Werte für die Filter des Portals: je Filter weicht genau ein Dienst ab (Normeinheit: jede Einheit heißt anders,
+    // Bereitschaft: nur der Dienst ohne Personalposition)
+    function own(i) { return shifts[i].normUnitsOfEvent[0]; }
+    own(0).startLocation = { id: 'l-2', name: 'Testwache B' };     // u-1
+    own(1).shiftAssignment.eventName = 'Testevent B ';              // u-2; Leerzeichen am Ende wie bei einem Event im Portal
+    shifts[2].employmentNumber = 1001;                              // u-3, zweite Dienstnummer der Testperson
+    [5, 6].forEach(function (i) {                                   // u-4, beide Dienste
+      own(i).baseNormUnit = { id: 'b-q', name: 'Testfunktion B', type: 'p' };
+      own(i).optional = true;
+    });
+    own(7).shiftAssignment.divisionName = 'Testdienstplan B';       // u-5
     return { shifts: shifts, parents: parents, staffing: staffing };
   },
 
