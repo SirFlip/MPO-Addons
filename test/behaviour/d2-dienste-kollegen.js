@@ -12,10 +12,22 @@ module.exports = async function (h) {
   // (Besetzung je Einheit) und zeichnet auf, was gefragt wurde. Besetzungen kommen verzögert, damit sichtbar
   // wird, wie viele Abfragen gleichzeitig laufen.
   function dutyBackend(data, delay) {
-    const b = { data, shiftCalls: 0, staffingCalls: [], active: 0, maxActive: 0, failing: {} }; // failing: Einheit -> Abfrage scheitert
+    // failing: Einheit -> Abfrage scheitert (Zahl: so viele Male, true: immer); failing.me, failing.shifts ebenso
+    const b = { data, shiftCalls: 0, meCalls: 0, staffingCalls: [], active: 0, maxActive: 0, failing: {} };
+    const fails = (key) => {
+      const f = b.failing[key];
+      if (typeof f === 'number') { if (f > 0) b.failing[key] = f - 1; return f > 0; }
+      return !!f;
+    };
     b.answer = async (url) => {
       url = String(url);
       const unit = /\/rpt\/api\/normunitofevent\/parent\/([^/?]+)$/.exec(url);
+      if (/\/rpt\/api\/me$/.test(url)) {
+        b.meCalls++;
+        if (fails('me')) throw new Error('HTTP 401');
+        return b.data.me;
+      }
+      if (/\/api\/eventday\/ids\/invisible$/.test(url)) return b.data.invisible;
       if (/\/api\/shift\/(self|employee\/[^/?]+)\?/.test(url)) {
         b.shiftCalls++;
         if (b.failing.shifts) throw new Error('HTTP 500');
@@ -27,7 +39,7 @@ module.exports = async function (h) {
         b.maxActive = Math.max(b.maxActive, ++b.active);
         await wait(delay || 15);
         b.active--;
-        if (b.failing[unit[1]]) throw new Error('HTTP 500');
+        if (fails(unit[1])) throw new Error('HTTP 500');
         return b.data.staffing[unit[1]] || [];
       }
       return { maxInactiveInterval: 43200 };
@@ -53,15 +65,19 @@ module.exports = async function (h) {
     };
     return b;
   }
-  // Das Portal lädt die Dienste und gleich danach die Eltern-Einheiten: Meine Dienste über fetch, MA-Dienste über XMLHttpRequest
+  // Das Portal lädt die Dienste und gleich danach die Eltern-Einheiten: Meine Dienste über fetch, MA-Dienste über
+  // XMLHttpRequest. Meine Dienste fragt vorher die Rechte (rpt/api/me) und danach die nicht sichtbaren Eventtage ab;
+  // MA-Dienste fragt die Rechte nur beim Start der App ab, also vor dem Script (das fragt sie darum selbst ab).
   const portalLoads = async (how) => {
     if (how === 'xhr') {
       [['GET', '/rpt/api/shift/employee/e-tina?from=2026-11-01&to=2026-11-30'], ['POST', '/rpt/api/normunitofevent/ids/']].forEach((r) => {
         const x = new w.XMLHttpRequest(); x.open(r[0], r[1]); x.send(r[0] === 'POST' ? '[]' : null);
       });
     } else {
+      await w.fetch('/rpt/api/me');
       await w.fetch('/rpt/api/shift/self?from=2026-11-01&to=2026-11-30');
       await w.fetch('/rpt/api/normunitofevent/ids', { method: 'POST', body: '[]' });
+      await w.fetch('/rpt/api/eventday/ids/invisible', { method: 'POST', body: '[]' });
     }
     await wait(30);
   };
@@ -72,6 +88,10 @@ module.exports = async function (h) {
   const koProgress = () => ko().querySelector('.mpo-addons-ko-progress').textContent;
   const koRows = () => [...ko().querySelectorAll('.mpo-addons-ko-table tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent).join(' | '));
   const koText = () => ko().querySelector('.mpo-addons-ko-body').textContent;
+  const koFailed = () => ko().querySelector('.mpo-addons-ko-failed');
+  const koLocked = () => ko().querySelector('.mpo-addons-ko-locked');
+  const koError = () => ko().querySelector('.mpo-addons-ko-error');
+  const ALL = ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00', 'Probe, Paula | 3001 | 2 | 11,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'].join('\n');
   const click = (e) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
 
   // Meine Dienste (MPO), breite Ansicht; das Portal fragt über fetch ab
@@ -90,7 +110,7 @@ module.exports = async function (h) {
   click(koRun());
   await wait(10);
   t('kollegen: „Berechnen“ klappt auf und zeigt den Fortschritt in der Titelleiste', koOpen() && koTitle() === 'Kolleg*innen ausblenden' &&
-    koProgress() === '0 von 5' && !!ko().querySelector('.p-panel-header .mpo-addons-ko-progress') && koRun().disabled);
+    koProgress() === '0 von 5' && !!ko().querySelector('.p-panel-header .mpo-addons-ko-progress') && koRun().textContent === 'Abbrechen');
   await wait(110); // die ersten vier sind nach 80 ms da, die fünfte nach 160 ms
   t('kollegen: Fortschritt zählt die abgefragten Einheiten', koProgress() === '4 von 5');
   await wait(150);
@@ -105,7 +125,7 @@ module.exports = async function (h) {
     be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4,u-5');
   t('kollegen: nie mehr als vier Abfragen gleichzeitig', be.maxActive === 4);
   t('kollegen: die Dienste fragt das Script nicht selbst ab', be.shiftCalls === 1);
-  t('kollegen: nach dem Laden kein Fortschritt mehr, „Berechnen“ wieder bedienbar', koProgress() === '' && !koRun().disabled);
+  t('kollegen: nach dem Laden kein Fortschritt mehr, „Berechnen“ wieder bedienbar', koProgress() === '' && !koRun().disabled && koRun().textContent === 'Berechnen');
   t('kollegen: nichts dauerhaft gespeichert', Object.keys(store).sort().join() === storedBefore && w.localStorage.length === 0);
 
   click(koRun());
@@ -269,18 +289,187 @@ module.exports = async function (h) {
   t('kollegen: scheitert die Abfrage der Dienste, wird „Daten neu laden“ nicht wiederholt', reloads === 1 && be.shiftCalls === 1 &&
     /nicht mitgelesen/.test(koText()) && !koRun().disabled && be.staffingCalls.length === 0);
 
-  // Eine Abfrage scheitert: keine Übersicht mit unvollständigen Zahlen; der nächste Klick fragt nur das Fehlende ab
+  // Fehler: ein einmaliger fällt nicht auf, ein bleibender führt zur Übersicht ohne diesen Dienst und einem Hinweis
+  be = dutyBackend(pages.duties());
+  be.failing['u-1'] = 1;   // scheitert einmal
+  be.failing['u-4'] = true; // scheitert immer; u-4 trägt zwei Dienste der Testperson
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  const count = (id) => be.staffingCalls.filter((u) => u === id).length;
+  t('fehler: eine gescheiterte Abfrage wird genau einmal wiederholt', count('u-1') === 2 && count('u-4') === 2 && be.staffingCalls.length === 7);
+  t('fehler: ein einmaliger Fehler fällt nicht auf', koRows()[0] === 'Muster, Max | 2001, 2002 | 3 | 30,00');
+  t('fehler: bleibt eine Abfrage fehlerhaft, rechnet die Übersicht ohne ihre Dienste', koRows().join('\n') ===
+    ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Probe, Paula | 3001 | 2 | 11,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'].join('\n'));
+  t('fehler: Hinweis mit der Zahl der Dienste und „Erneut versuchen“, über der Tabelle', !!koFailed() && ko().querySelector('.mpo-addons-ko-body').firstElementChild === koFailed() && /^2 Dienste konnten nicht geladen werden/.test(koFailed().textContent) &&
+    !!koFailed().querySelector('button') && koFailed().querySelector('button').textContent === 'Erneut versuchen');
+  be.failing = {};
+  click(koFailed().querySelector('button'));
+  await wait(150);
+  t('fehler: „Erneut versuchen“ fragt nur die gescheiterte Einheit ab', be.staffingCalls.length === 8 && be.staffingCalls[7] === 'u-4');
+  t('fehler: gelingt es, verschwindet der Hinweis und die Übersicht ist vollständig', !koFailed() && koRows().join('\n') === ALL);
+
+  // „Berechnen“ fragt ebenfalls genau die gescheiterten Dienste noch einmal ab
   be = dutyBackend(pages.duties());
   be.failing['u-3'] = true;
   w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
   await portalLoads();
   click(koRun());
-  await wait(120);
-  t('kollegen: scheitert eine Abfrage, gibt es keine unvollständige Übersicht', koRows().length === 0 && /fehlen Besetzungen/.test(koText()) && be.staffingCalls.length === 5 && !koRun().disabled);
+  await wait(150);
+  t('fehler: ein Dienst gescheitert, Einzahl im Hinweis', !!koFailed() && /^1 Dienst konnte nicht geladen werden/.test(koFailed().textContent) && koRows().length === 4);
   be.failing = {};
   click(koRun());
-  await wait(120);
-  t('kollegen: der nächste Klick fragt nur die fehlende Einheit ab', be.staffingCalls.length === 6 && be.staffingCalls[5] === 'u-3' && koRows().length === 4);
+  await wait(150);
+  t('fehler: „Berechnen“ fragt nur die gescheiterte Einheit ab', be.staffingCalls.length === 7 && be.staffingCalls[6] === 'u-3' && !koFailed() && koRows().join('\n') === ALL);
+
+  // Alle Abfragen scheitern (etwa bei abgelaufener Sitzung): nur eine Fehlermeldung, keine leere Übersicht
+  be = dutyBackend(pages.duties());
+  ['u-1', 'u-2', 'u-3', 'u-4', 'u-5'].forEach((u) => { be.failing[u] = true; });
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('fehler: schlagen alle fehl, steht nur die Fehlermeldung da', !!koError() && !ko().querySelector('.mpo-addons-ko-table') && !koFailed() && !koLocked() &&
+    ko().querySelectorAll('.mpo-addons-ko-body > *').length === 1 && !/niemand/.test(koText()) && be.staffingCalls.length === 10);
+  be.failing = {};
+  click(koError().querySelector('button'));
+  await wait(150);
+  t('fehler: „Erneut versuchen“ in der Fehlermeldung holt alles nach', !koError() && koRows().join('\n') === ALL && be.staffingCalls.length === 15);
+
+  // Abbruch während einer Abfrage, die scheitert: keine Wiederholung mehr, der Dienst gilt als nicht geladen
+  be = dutyBackend(pages.duties(), 60);
+  ['u-1', 'u-2', 'u-3', 'u-4'].forEach((u) => { be.failing[u] = true; });
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(10);
+  click(koRun());
+  await wait(200);
+  t('fehler: nach „Abbrechen“ keine Wiederholung', be.staffingCalls.length === 4 && !koFailed() && /fehlen Besetzungen/.test(koText()));
+
+  // ---- Nicht einsehbare Dienste: was das Portal auf der Seite nicht aufklappen lässt, fragt das Script nicht ab ----
+  const role = (name, permissions) => ({ divisionId: 'dv-' + name, name, permissions });
+  const locked = () => koLocked() && koLocked().textContent;
+  // Meine Dienste: Zeile ohne Eltern-Einheit und Eventtag, den das Portal als nicht sichtbar führt
+  be = dutyBackend(pages.duties());
+  be.data.invisible = ['d-u-3'];
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Meine Dienste, nicht sichtbarer Eventtag und Zeile ohne Eltern-Einheit werden nicht abgefragt',
+    be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-4,u-5');
+  t('einsehbar: ihre Zahl steht als Hinweis unter der Übersicht', locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' &&
+    ko().querySelector('.mpo-addons-ko-body').lastElementChild === koLocked() && !!ko().querySelector('.mpo-addons-ko-table'));
+  t('einsehbar: die Übersicht rechnet ohne sie', koRows().join('\n') === ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00',
+    'Demo<i>, Dora | 5001 | 1 | 12,00', 'Probe, Paula | 3001 | 1 | 6,00'].join('\n'));
+  t('einsehbar: Meine Dienste liest die Rechte mit, statt sie abzufragen', be.meCalls === 1);
+  t('einsehbar: Dienste ohne Personalposition zählen nicht in den Hinweis', !/3 Dienste/.test(locked()));
+
+  // Meine Dienste: Rechte wie das Portal dort: irgendeine Rolle an einem Dienstplan, dessen Name so beginnt
+  be = dutyBackend(pages.duties());
+  be.data.me.divisionRoles = [role('TESTDIENSTPLAN B', ['00_LESEN'])];
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Meine Dienste, Leserecht genügt, Name vorne gleich, Groß- und Kleinschreibung egal', be.staffingCalls.length === 5 && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.');
+  be = dutyBackend(pages.duties());
+  be.data.me.divisionRoles = [role('Testdienstplan', ['00_LESEN'])];
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Meine Dienste, ohne Rolle am Dienstplan gesperrt', be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4' &&
+    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+
+  // Meine Dienste: Antwort zu den Eventtagen nicht mitgelesen: lieber nichts abfragen
+  be = dutyBackend(pages.duties());
+  be.data.invisible = null;
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: ohne Antwort zu den Eventtagen gelten alle als nicht einsehbar, nur der Hinweis steht da', be.staffingCalls.length === 0 &&
+    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' && ko().querySelectorAll('.mpo-addons-ko-body > *').length === 1);
+
+  // Meine Dienste: Rechte nicht mitgelesen (die Seite fragte sie vor dem Script ab): einmal selbst abfragen
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await w.fetch('/rpt/api/shift/self?from=2026-11-01&to=2026-11-30');
+  await w.fetch('/rpt/api/normunitofevent/ids', { method: 'POST', body: '[]' });
+  await w.fetch('/rpt/api/eventday/ids/invisible', { method: 'POST', body: '[]' });
+  await wait(30);
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Meine Dienste ohne mitgelesene Rechte fragt sie einmal selbst ab', be.meCalls === 1 && be.staffingCalls.length === 5 && koRows().join('\n') === ALL);
+
+  // MA-Dienste: Rechte lädt das Portal nur beim Start, „Berechnen“ fragt sie einmal selbst ab
+  be = dutyBackend(pages.duties());
+  be.data.me.divisionRoles = [role('Testdienstplan', ['00_LESEN']), role('Testdienstplan B', ['00_LESEN', '01_DISPONIEREN'])];
+  be.data.invisible = ['d-u-5']; // gilt nur in Meine Dienste
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  pages.pager(w.document, 8, 8);
+  await wait(30);
+  t('einsehbar: MA-Dienste, ohne Klick keine Abfrage der Rechte', be.meCalls === 0);
+  click(koRun());
+  await wait(150);
+  t('einsehbar: MA-Dienste, „Berechnen“ fragt die Rechte einmal ab', be.meCalls === 1);
+  t('einsehbar: MA-Dienste, Dienstplan mit nur Leserecht wird nicht abgefragt', be.staffingCalls.join() === 'u-5' &&
+    koRows().join('\n') === ['Demo<i>, Dora | 5001 | 1 | 12,00', 'Muster, Max | 2001 | 1 | 12,00'].join('\n'));
+  t('einsehbar: MA-Dienste, Hinweis zählt Leserecht und ohne Eltern-Einheit', locked() === '6 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+  click(koRun());
+  await wait(100);
+  t('einsehbar: MA-Dienste, die Rechte werden nicht noch einmal abgefragt', be.meCalls === 1 && be.staffingCalls.length === 1);
+
+  // MA-Dienste: Name des Dienstplans gleich bis auf Groß- und Kleinschreibung; ADMIN darf alles
+  be = dutyBackend(pages.duties());
+  be.data.me.divisionRoles = [role('testdienstplan', ['01_DISPONIEREN'])];
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('einsehbar: MA-Dienste, Name ohne Rücksicht auf Groß- und Kleinschreibung, aber ganz gleich', be.staffingCalls.slice().sort().join() === 'u-1,u-2,u-3,u-4' &&
+    locked() === '2 Dienste ohne einsehbare Besetzung nicht berücksichtigt.');
+  be = dutyBackend(pages.duties());
+  be.data.me.divisionRoles = [role('Anderer Testdienstplan', ['ADMIN'])];
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('einsehbar: MA-Dienste, mit ADMIN-Recht ist alles mit Eltern-Einheit einsehbar', be.staffingCalls.length === 5 && koRows().join('\n') === ALL &&
+    locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.');
+
+  // MA-Dienste: Rechte mitgelesen, wenn das Script vor dem Start der App lief
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  const x = new w.XMLHttpRequest(); x.open('GET', '/rpt/api/me'); x.send(null);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('einsehbar: MA-Dienste, mitgelesene Rechte genügen', be.meCalls === 1 && be.staffingCalls.length === 5);
+
+  // MA-Dienste: Abfrage der Rechte scheitert: alle Dienstpläne gelten als nicht einsehbar
+  be = dutyBackend(pages.duties());
+  be.failing.me = true;
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('einsehbar: scheitert die Abfrage der Rechte, wird keine Besetzung abgefragt', be.meCalls === 1 && be.staffingCalls.length === 0 &&
+    locked() === '7 Dienste ohne einsehbare Besetzung nicht berücksichtigt.' && !koRun().disabled);
+
+  // Beide Hinweise zugleich: gescheiterte und nicht einsehbare Dienste stehen getrennt
+  be = dutyBackend(pages.duties());
+  be.failing['u-2'] = true;
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('einsehbar: Hinweis zu gescheiterten und zu nicht einsehbaren Diensten getrennt, zugleich', !!koFailed() && !!koLocked() && koFailed() !== koLocked() &&
+    /^1 Dienst konnte nicht geladen werden/.test(koFailed().textContent) && locked() === '1 Dienst ohne einsehbare Besetzung nicht berücksichtigt.' && koRows().length > 0);
 
   // abgeschaltet: kein Bereich, niemand liest mit
   store['duties_colleagues'] = 'false';
@@ -331,7 +520,6 @@ module.exports = async function (h) {
     pages.pager(w.document, pager[0], pager[1]);
     await wait(40);
   }
-  const ALL = ['Muster, Max | 2001, 2002 | 3 | 30,00', 'Beispiel, Bernd | 4001 | 2 | 12,00', 'Probe, Paula | 3001 | 2 | 11,00', 'Demo<i>, Dora | 5001 | 1 | 12,00'].join('\n');
 
   // Meine Dienste: 8 Dienste geladen, das Portal führt 7 (der beendete Dienst ohne Personalposition fällt weg)
   be = dutyBackend(pages.duties());
@@ -466,4 +654,24 @@ module.exports = async function (h) {
   await portalLoads('xhr');
   await clearFilters([9, 9]);
   t('filter: MA-Dienste, nach neuem Laden keine Zahlen aus alten Diensten', koRows().length === 0 && /fehlen Besetzungen/.test(koText()) && be.staffingCalls.length === 5);
+
+  // ---- #5: Abbrechen, Fehler und nicht einsehbare Dienste ---------------------------------------------------------
+
+  // Abbrechen: Während des Ladens wird „Berechnen“ zu „Abbrechen“; danach startet keine Abfrage mehr
+  be = dutyBackend(pages.duties(), 80);
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(10);
+  t('abbrechen: während des Ladens heißt der Knopf „Abbrechen“ und ist bedienbar', koRun().textContent === 'Abbrechen' && !koRun().disabled);
+  click(koRun());
+  await wait(10);
+  t('abbrechen: danach wieder „Berechnen“, kein Fortschritt', koRun().textContent === 'Berechnen' && koProgress() === '');
+  await wait(250);
+  t('abbrechen: nach dem Abbruch startet keine weitere Abfrage', be.staffingCalls.length === 4);
+  t('abbrechen: was fehlt, sagt der Hinweis mit „Nachladen“', koRows().length === 0 && /fehlen Besetzungen \(1 Einheit\)/.test(koText()) && !koRun().disabled);
+  click(koRun());
+  await wait(150);
+  t('abbrechen: der nächste Anlauf fragt das schon Geholte nicht erneut ab', be.staffingCalls.length === 5 && be.staffingCalls.slice(0, 4).indexOf(be.staffingCalls[4]) < 0 &&
+    koRows().join('\n') === ALL);
 };

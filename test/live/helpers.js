@@ -54,6 +54,9 @@
     // Vor dem Einfügen des Builds: A1 und das Abzeichen der eingefügten Kopie abschalten (live-test.md, Vorbereiten)
     prepare: function () {
       KEYS.forEach(function (k) { localStorage.setItem(k, 'false'); });
+      // requests() zählt über Resource Timing; der Puffer fasst sonst nur 250 Einträge und schluckt dann still
+      // alles Weitere (in #5 bei einem Lauf über 266 Einheiten aufgefallen)
+      performance.setResourceTimingBufferSize(20000);
       return 'gesetzt ' + KEYS.length;
     },
     // Build einfügen; der lokale Server liefert das Repo-Wurzelverzeichnis aus

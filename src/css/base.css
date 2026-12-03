@@ -125,3 +125,16 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
   margin: 0;
   color: var(--p-text-muted-color, #64748b);
 }
+/* D2: gescheiterte Abfragen und Fehlermeldung fallen auf, der Hinweis zu nicht einsehbaren Diensten bleibt leise */
+.mpo-addons-ko-failed,
+.mpo-addons-ko-error {
+  margin: 0 0 .5rem;
+  padding: .4rem .6rem;
+  border-left: 3px solid var(--p-red-500, #ef4444);
+  background: var(--p-red-50, #fef2f2);
+  color: var(--p-red-700, #b91c1c);
+}
+.mpo-addons-ko-error { margin-bottom: 0; }
+.mpo-addons-ko-failed .p-button,
+.mpo-addons-ko-error .p-button { margin-left: .5rem; }
+.mpo-addons-ko-locked { margin-top: .5rem; }

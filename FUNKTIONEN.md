@@ -163,17 +163,43 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 
 ### D2 Bereich „Kolleg*innen“ – `modules/dienste-kollegen.js`
 
-Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Tickets #3 (einfache Übersicht) und #4 (Filter des
-Portals, Selbstprüfung). Noch nicht dabei: Abbrechen, Fehlerhinweise und nicht einsehbare Dienste (#5), die
-häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis und Balken (#7).
+Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Tickets #3 (einfache Übersicht), #4 (Filter des
+Portals, Selbstprüfung) und #5 (Abbrechen, Fehler, nicht einsehbare Dienste). Noch nicht dabei: die häufigsten sechs
+mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis und Balken (#7).
 
 - „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) bekommen nach „Filter für Personalposition“ und „Statistik“ einen
   dritten aufklappbaren Bereich „Kolleg*innen einblenden/ausblenden“, zunächst zugeklappt. In der Titelleiste steht
   „Berechnen“. Ohne Klick darauf stellt das Modul keine Abfrage.
 - „Berechnen“ klappt auf und fragt für jede Einheit der gefilterten Dienste die Besetzung ab: höchstens vier Abfragen
-  gleichzeitig, je Einheit höchstens eine je Seitenladen. Währenddessen steht der Fortschritt in der Titelleiste
-  („37 von 160“, gezählt in Einheiten) und „Berechnen“ ist gesperrt. Die Besetzungen bleiben nur im Arbeitsspeicher,
-  nichts wird dauerhaft gespeichert.
+  gleichzeitig, je Einheit höchstens eine erfolgreiche je Seitenladen. Währenddessen steht der Fortschritt in der
+  Titelleiste („37 von 160“, gezählt in Einheiten) und „Berechnen“ heißt „Abbrechen“. Die Besetzungen bleiben nur im
+  Arbeitsspeicher, nichts wird dauerhaft gespeichert.
+- „Abbrechen“ startet keine weitere Abfrage (auch keine Wiederholung). Laufende enden noch, ihr Ergebnis bleibt; bis
+  dahin ist „Berechnen“ kurz gesperrt (so bleibt es bei höchstens vier zugleich). Danach steht der Hinweis „Für die
+  gefilterten Dienste fehlen Besetzungen …“ mit „Nachladen“; der nächste Anlauf fragt nur das Fehlende ab.
+- Fehler: Eine gescheiterte Abfrage (HTTP-Fehler oder keine Liste) wird sofort einmal wiederholt. Scheitert auch das,
+  rechnet die Übersicht ohne die Zeilen dieser Einheit, und über der Tabelle steht auffällig „n Dienste konnten nicht
+  geladen werden.“ mit „Erneut versuchen“ (gezählt werden Zeilen der Portal-Tabelle, also Dienste im Sinne des
+  Glossars). „Erneut versuchen“ und „Berechnen“ fragen genau diese Einheiten noch einmal ab; gelingt es, verschwindet
+  der Hinweis. Scheitern alle Abfragen für die gefilterten Dienste (etwa bei abgelaufener Sitzung), steht nur eine
+  Fehlermeldung mit „Erneut versuchen“ da, keine leere Übersicht und keine weiteren Hinweise.
+- Nicht einsehbare Dienste: Zeilen, die das Portal auf der Seite nicht aufklappen lässt, fragt das Modul nicht ab. Die
+  Regeln stammen aus dem Code des Portals (2026-12-03) und sind live gegengeprüft (siehe Zustand):
+  - Beide Seiten: ohne Eltern-Einheit (`parentId` fehlt oder nicht in der Antwort von `normunitofevent/ids`).
+  - MA-Dienste: gesperrt, außer die angemeldete Person hat irgendwo das Recht `ADMIN` oder am Dienstplan der Zeile
+    `01_DISPONIEREN` (Name aus `divisionRoles[].name` gleich `shiftAssignment.divisionName`, Groß- und Kleinschreibung
+    egal). Nur Leserecht heißt gesperrt.
+  - Meine Dienste: gesperrt, wenn der Eventtag (`eventDayId`) unter den nicht sichtbaren steht, und ebenso, wenn die
+    Person keine Rolle hat, deren Name mit dem Namen des Dienstplans beginnt (irgendein Recht genügt, auch Leserecht;
+    Groß- und Kleinschreibung egal). Die zweite Regel steht nicht in der Spec; sie sperrte live für die Testperson
+    keine Zeile. Fehlt die Antwort zu den Eventtagen, gelten Zeilen mit Eventtag als gesperrt.
+  Ihre Zahl steht leise unter der Übersicht: „n Dienste ohne einsehbare Besetzung nicht berücksichtigt.“ (Zeilen
+  gezählt). Dienste ohne Personalposition zählen dort nicht und nirgends. Sind alle Zeilen gesperrt, steht nur dieser
+  Hinweis da. Er kann zugleich mit dem zu gescheiterten Diensten erscheinen.
+- Rechte (`GET /rpt/api/me`, `divisionRoles[]` mit `name` und `permissions[]`): Meine Dienste fragt sie bei jedem
+  Aufbau der Ansicht selbst ab (live gesehen), das RPT nur beim Start der App, also meist bevor das Script mitliest.
+  Liegen sie beim Klick auf „Berechnen“ nicht vor, fragt das Modul sie einmal je Seitenladen selbst ab (nur lesend;
+  „Die Rechte werden geladen …“). Scheitert das, gelten alle Dienstpläne als nicht einsehbar.
 - Danach steht eine Tabelle da: Name („Nachname, Vorname“, wie das Portal schreibt), DNr., Dienste (gemeinsame
   Dienste), Stunden (gemeinsame Stunden, zwei Nachkommastellen, Komma). Sortiert nach Diensten, bei Gleichstand nach
   Stunden. Der Inhalt ist höchstens 33vh hoch (wie „Statistik“) und rollt darüber.
@@ -220,20 +246,21 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
   Dienste neu abfragt (Zeitraum, andere Mitarbeiter*in, „Daten neu laden“), gelten die alten nicht mehr: Bis zur
   Antwort steht „Die Dienste werden geladen …“ da, scheitert die Abfrage, bleibt ein Hinweis statt alter Zahlen.
   Mit den neuen Diensten rechnet der Bereich sofort, wenn alles Nötige schon im Arbeitsspeicher liegt; sonst steht
-  der Hinweis mit „Nachladen“ da. Dasselbe gilt, wenn eine Abfrage der Besetzung
-  scheitert (Wiederholung und Fehlerhinweise kommen mit #5).
+  der Hinweis mit „Nachladen“ da.
 - Datenquellen, nur lesend:
   Dienste und Eltern-Einheiten liest das Modul mit (`MPO.readAlong`): `GET …/api/shift/self?from&to` (Meine Dienste,
   über `fetch`) bzw. `GET …/api/shift/employee/{id}?from&to` (MA-Dienste, über `XMLHttpRequest`) und
   `POST …/api/normunitofevent/ids`. Aus den Eltern-Einheiten kommt der Wert für den Filter „Normeinheit“ (später auch
-  die Spalte „Einheiten“, #6).
+  die Spalte „Einheiten“, #6). Ebenso mitgelesen: `POST …/api/eventday/ids/invisible` (Meine Dienste) und
+  `GET /rpt/api/me` (Rechte, siehe oben).
   Die Besetzung fragt es selbst ab: `GET /rpt/api/normunitofevent/parent/{parentId}`, dieselbe Abfrage, die das
   Portal beim Aufklappen einer Zeile stellt (geht auch von einer MPO-Seite aus, mit der Sitzung des Portals).
 - Mitlesen muss vor der Abfrage laufen, und das Portal fragt die Dienste sofort beim Seitenwechsel ab, bevor das
   Script den Wechsel bemerkt. Darum startet das Modul auf allen Seiten von MPO und RPT (Regel in `manifest.json`)
   und zeigt den Bereich nur auf den beiden Seiten. Fehlt die mitgelesene Antwort trotzdem (Seite direkt geladen und
   das Portal war schneller), drückt „Berechnen“ den Knopf „Daten neu laden“ des Portals (`.pi-refresh` in
-  `app-employee-shift-list` bzw. `lib-mpo-employee-shift-list`) und rechnet mit den dabei mitgelesenen Diensten.
+  `app-employee-shift-list` bzw. `lib-mpo-employee-shift-list`) und rechnet mit den dabei mitgelesenen Diensten,
+  sobald auch die Eltern-Einheiten und (Meine Dienste) die Eventtage da sind.
   Eine eigene Abfrage der Dienste gibt es nicht. Fragt das Portal binnen 5 s nicht ab oder scheitert die Abfrage,
   steht ein Hinweis da; es bleibt bei einem Versuch. Nebenwirkung von „Daten neu laden“: Das Portal leert seine Filter.
 - Einbindung: Die Bereiche des Portals sind `p-panel` in je einem Rahmen `div.mt-1` (schmale Ansicht von Meine
@@ -277,6 +304,22 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
   MA-Dienste, angemeldete Person: per Filter „Dienstplan“ auf Dienstpläne mit Disponierrecht eingegrenzt, dann
   „Berechnen“: 11 Abfragen für 11 Zeilen. Jeder Wert der übrigen sieben Filter einzeln (24 Schritte): Selbstprüfung
   stimmte. Zeitraumwechsel: Das Portal baut den Filterbereich neu auf, alle Filter leer, Übersicht passte (7 von 7).
+  Ticket #5, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person):
+  Meine Dienste, breite Ansicht, Einstieg über `/mpo/`: Die Ansicht fragt beim Aufbau `rpt/api/me` und nach den
+  Diensten `eventday/ids/invisible` selbst ab; das Modul las beides mit (keine eigene Abfrage der Rechte). Über drei
+  Zeiträume (bis 338 Dienste) sperrte das Portal nur Zeilen ohne Eltern-Einheit; nicht sichtbare Eventtage kamen
+  nicht vor, und jede Zeile hatte eine passende Rolle. Bei 338 Diensten: 13 gesperrte Zeilen, Hinweis „13 Dienste“,
+  29 Dienste ohne Personalposition nicht mitgezählt. Abbrechen bei 82 von 296 Einheiten: 86 Abfragen gestartet (die
+  vier laufenden endeten noch), danach keine; Hinweis „fehlen Besetzungen (210 Einheiten)“; der nächste Anlauf fragte
+  204 neue Einheiten ab, keine doppelt, zusammen 296.
+  MA-Dienste, Einstieg über `/rpt/`, angemeldete Person: Juni bis Dezember, 92 Dienste: 73 aufklappbare Zeilen, 11
+  gesperrt wegen nur Leserecht, 3 ohne Eltern-Einheit, 5 ohne Personalposition. „Berechnen“ stellte 73 Abfragen,
+  keine für eine Einheit einer gesperrten Zeile (gegen die Antwort der Dienste und die Rechte nachgerechnet);
+  Hinweis „14 Dienste“. Script erst nach Personenwahl und Zeitraum eingefügt: „Berechnen“ fragte `rpt/api/me` einmal
+  selbst ab, löste einmal „Daten neu laden“ aus und rechnete danach mit demselben Ergebnis; ein zweiter Klick stellte
+  keine Abfrage. Gescheiterte Abfragen lassen sich am Portal nicht ehrlich erzeugen: Wiederholung, Hinweis
+  „konnten nicht geladen werden“, „Erneut versuchen“ und die Fehlermeldung bei lauter Fehlschlägen sind nur in den
+  Verhaltenstests geprüft.
 
 ## 3. Gemeinsamer Code
 
@@ -301,6 +344,7 @@ das Login-Portal Bootstrap 4; beides wird nur per Klassenname genutzt.
 |---|---|---|---|
 | `/login/api/session` | GET, PATCH | A1 | Sitzungsdauer lesen und anheben |
 | `/rpt/api/normunitofevent/parent/{parentId}` | GET | D2 | Besetzung einer Einheit, nur nach Klick auf „Berechnen“ |
+| `/rpt/api/me` | GET | D2 | Rechte (`divisionRoles`), nur nach Klick auf „Berechnen“ und nur, wenn nicht mitgelesen; einmal je Seitenladen |
 
 Nur mitgelesen, wenn das Portal selbst sie aufruft (kein eigener Request):
 
@@ -311,6 +355,8 @@ Nur mitgelesen, wenn das Portal selbst sie aufruft (kein eigener Request):
 | `/rpt/api/shift/self?from&to` | GET | D2 | Dienste der angemeldeten Person (Meine Dienste), je Dienst `normUnitsOfEvent` |
 | `/rpt/api/shift/employee/{id}?from&to` | GET | D2 | Dienste der gewählten Mitarbeiter*in (MA-Dienste), gleiche Form |
 | `/rpt/api/normunitofevent/ids` | POST | D2 | Eltern-Einheiten zu den geladenen Diensten (im RPT mit `/` am Ende) |
+| `/rpt/api/eventday/ids/invisible` | POST | D2 | nicht sichtbare Eventtage zu den geladenen Diensten (nur Meine Dienste) |
+| `/rpt/api/me` | GET | D2 | Rechte der angemeldeten Person (Meine Dienste bei jedem Aufbau der Ansicht, RPT beim Start der App) |
 
 Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `menu`, `info`, `rights`, `user`,
 `employee/profileImage`, `employeeMessage`, `employeeMessage/infoMessages`, `courses/courseTypes/searchable`,
@@ -337,8 +383,8 @@ Speicher: GM-Storage des Userscript-Managers, Werte als JSON; `session_last_chec
 `test/smoke.js` (Login-Portal, MPO-Start, Kursdetails, Kurssuche, Meine Kurse, RPT, MA-Dienste, Meine Dienste,
 Keycloak-Login) und `test/behaviour.js`, das die Testteile in `test/behaviour/` laufen lässt, je Funktion eine Datei
 mit dem Rahmen aus `test/harness.js` (Kern und Module A1, A2, A3, K1, K2, K3, D1, D2 mit fetch-Attrappen; für K3
-eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienste, Eltern-Einheiten und Besetzungen
-beantwortet, Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
+eine Attrappe der PrimeNG-Auswahl, für D2 eine Attrappe des Portals, die Dienste, Eltern-Einheiten, Rechte, nicht
+sichtbare Eventtage und Besetzungen beantwortet (Fehler auch nur für die ersten Versuche), Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite ersetzt). Fixtures für die
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
 `pages.mpoDuties` (mit den Bereichen „Filter“ und „Statistik“ und dem Knopf „Daten neu laden“), `pages.dutyStats`,
 `pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap`, `pages.duties`
@@ -363,10 +409,11 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   Dienste nur in der Seite erzwungen, nicht in einem schmalen Fenster oder am Handy. Hängt an den Klassen
   `bottomborder`/`topborder` und den Überschriften „Personalposition“, „Personalpos.“, „Anzahl“: Ändert das Portal
   sie, bleibt die Statistik unverändert.
-- D2: Bis Ticket #5 fragt „Berechnen“ auch die Besetzung von Zeilen ab, die das Portal auf der jeweiligen Seite
-  sperrt (Meine Dienste: nicht sichtbarer Eventtag; MA-Dienste: Dienstplan mit nur Leserecht). Die Abfrage liefert
-  dort Daten, die das Portal an dieser Stelle nicht zeigt: vor #5 nicht veröffentlichen. Im Live-Test wurde darum
-  ein Zeitraum ohne solche Zeilen gewählt. Live ungeprüft sind damit diese Zeilen, außerdem der Wechsel der
+- D2: Seit #5 fragt „Berechnen“ keine Zeilen ab, die das Portal auf der Seite sperrt. Live gesehen wurden gesperrte
+  Zeilen ohne Eltern-Einheit (beide Seiten) und mit nur Leserecht (MA-Dienste). Nicht live gesehen: ein nicht
+  sichtbarer Eventtag in Meine Dienste und eine Zeile ohne passende Rolle in Meine Dienste; diese Regeln stützen sich
+  nur auf den Code des Portals und die Tests. Ebenso nur in Tests: Wiederholung und Hinweise bei gescheiterten
+  Abfragen. Live ungeprüft sind außerdem der Wechsel der
   Mitarbeiter*in in MA-Dienste (nur die angemeldete Person gewählt), die Filter in der schmalen Ansicht von Meine
   Dienste (nur aus dem Code des Portals und mit dem Fixture der breiten Ansicht), ein wirklich schmales Fenster, der Lauf als
   installiertes Userscript (Zugriff auf `XMLHttpRequest` der Seite über `unsafeWindow`) und Firefox

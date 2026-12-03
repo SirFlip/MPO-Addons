@@ -259,7 +259,13 @@ module.exports = {
       own(i).optional = true;
     });
     own(7).shiftAssignment.divisionName = 'Testdienstplan B';       // u-5
-    return { shifts: shifts, parents: parents, staffing: staffing };
+    // me: Rechte der angemeldeten Person wie GET /rpt/api/me; an beiden Dienstplänen darf sie disponieren, also sperrt
+    // das Portal nur die Zeile ohne Eltern-Einheit. invisible: nicht sichtbare Eventtage wie POST
+    // /rpt/api/eventday/ids/invisible (Meine Dienste)
+    var me = { name: 'tina.test', employeeId: 'e-tina', divisionRoles: [
+      { divisionId: 'dv-1', name: 'Testdienstplan', permissions: ['00_LESEN', '01_DISPONIEREN'] },
+      { divisionId: 'dv-2', name: 'Testdienstplan B', permissions: ['01_DISPONIEREN'] }] };
+    return { shifts: shifts, parents: parents, staffing: staffing, me: me, invisible: [] };
   },
 
   // Login-Portal https://portal.wrk.at/login/ (Bootstrap 4, serverseitig gerendert)

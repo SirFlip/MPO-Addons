@@ -52,7 +52,7 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   | `__mpoLive.rows(me)` | je Zeile der Dienstliste: Aufklappknopf (o, X gesperrt, N keiner), Einheit (u, -), mit `me` aus `/rpt/api/me` das Recht am Dienstplan (d, l) |
   | `__mpoLive.panels()` | Titel der Portal-Bereiche, Zahl und Platz des eigenen |
   | `__mpoLive.ko()` | Zustand des Bereichs „Kolleg*innen“, Namen und DNr. maskiert |
-  | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit |
+  | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit (über Resource Timing; `prepare()` hebt den Puffer von 250 Einträgen an, nach einem Neuladen also wieder `prepare()`) |
   | `__mpoLive.blur()` | macht Namen und Tabellen für ein Bildschirmfoto unkenntlich |
   | `__mpoLive.shape(sel, tiefe)` | Gerüst eines Elements: Tags, eigene Klassen, Texte maskiert mit Länge, `_` für Leerzeichen am Rand |
   | `__mpoLive.pickSelf()` | wählt in MA-Dienste die angemeldete Person, geprüft an der `employeeId` der Abfrage |
@@ -98,6 +98,11 @@ Auszügen in Fixtures, Kommentaren oder Issues; dort steht nur, was er tut.
 - **Festgehaltene Elemente veralten.** MA-Dienste baut beim Neuladen der Dienste den Filterbereich neu auf. Ein in
   `window` gemerktes Element zeigt danach auf den alten Bereich und sieht aus wie ein Fehler des Moduls. Elemente bei
   jedem Aufruf neu suchen (die Helfer tun das).
+- **Eigene Abfragen zählen.** Für genaue Zahlen (welche Einheit, doppelt oder nicht) `window.fetch` nach dem
+  Einfügen umhüllen und die Adressen in einem Array im Tab sammeln; ausgeben nur Zahlen. Die IDs nicht für die
+  Ausgabe maskieren und dann vergleichen (in #5 wurden so alle gleich). `pickSelf()` fragt `rpt/api/me` selbst per
+  `fetch` ab, das liest ein schon eingefügtes Script mit: Wer prüfen will, dass das Modul die Rechte selbst abfragt,
+  fügt das Script erst nach `pickSelf()` ein.
 - **Lange Läufe.** Das Browser-Werkzeug bricht nach 45 s ab, der Lauf in der Seite geht weiter. Lange Läufe mit
   `.then(function (x) { window.__x = x; })` starten und `__x` später lesen.
 - **Datumsfelder.** Klick ins Feld, Strg+A, Datum tippen, Tab. Erst „von“, dann „bis“, wenn der Zeitraum nach

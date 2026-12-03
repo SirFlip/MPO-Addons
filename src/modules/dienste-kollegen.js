@@ -2,8 +2,11 @@
 // Dritter aufklappbarer Bereich nach „Filter für Personalposition“ und „Statistik“, im Aufbau der Portal-Bereiche.
 // „Berechnen“ in der Titelleiste fragt für jede Einheit der gefilterten Dienste die Besetzung ab und zeigt je
 // Kolleg*in die gemeinsamen Dienste und Stunden. Ohne Klick stellt das Modul keine Abfrage. Die Übersicht folgt
-// den Filtern des Portals und prüft ihre Zahl der Dienste gegen die Blätterleiste.
-// Einstellung duties_colleagues in core/fields.js. Spec: Issue #2, Tickets #3 (einfache Übersicht) und #4 (Filter).
+// den Filtern des Portals und prüft ihre Zahl der Dienste gegen die Blätterleiste. Während des Ladens wird
+// „Berechnen“ zu „Abbrechen“; eine gescheiterte Abfrage wird einmal wiederholt. Zeilen, die das Portal auf der Seite
+// nicht aufklappen lässt, fragt das Modul nicht ab und nennt ihre Zahl.
+// Einstellung duties_colleagues in core/fields.js. Spec: Issue #2, Tickets #3 (einfache Übersicht), #4 (Filter) und
+// #5 (Abbrechen, Fehler, nicht einsehbare Dienste).
 //
 // Datenquellen (nur lesend):
 // - Dienste: mitgelesen (MPO.readAlong) aus GET …/api/shift/self bzw. …/api/shift/employee/{id}. Je Dienst eine
@@ -12,6 +15,10 @@
 //   Seitenwechsel ab, das Mitlesen muss dann schon laufen. Fehlt die Antwort trotzdem (Seite direkt geladen und das
 //   Portal war schneller), löst „Berechnen“ den Knopf „Daten neu laden“ des Portals aus.
 // - Eltern-Einheiten: mitgelesen aus POST …/api/normunitofevent/ids; ihr Name ist der Wert des Filters „Normeinheit“.
+// - Nicht sichtbare Eventtage (nur Meine Dienste): mitgelesen aus POST …/api/eventday/ids/invisible.
+// - Rechte: GET /rpt/api/me (divisionRoles). Meine Dienste fragt sie bei jedem Aufbau der Ansicht ab, das RPT nur
+//   beim Start der App: Hat das Modul sie nicht mitgelesen, fragt „Berechnen“ sie einmal je Seitenladen selbst ab;
+//   scheitert das, gelten alle Dienstpläne als nicht einsehbar.
 // - Besetzung: eigene Abfrage GET /rpt/api/normunitofevent/parent/{parentId}, dieselbe, die das Portal beim
 //   Aufklappen einer Zeile stellt. Höchstens vier gleichzeitig, je Einheit höchstens einmal je Seitenladen;
 //   das Ergebnis bleibt im Arbeitsspeicher, nichts wird dauerhaft gespeichert.
@@ -31,8 +38,12 @@
 
   var SHIFTS_RE = /(?:^|\/)api\/shift\/(?:self|employee\/[^\/?#]+)(?:[?#]|$)/i;
   var UNITS_RE = /(?:^|\/)api\/normunitofevent\/ids\/?(?:[?#]|$)/i;
+  var ME_RE = /(?:^|\/)api\/me\/?(?:[?#]|$)/i;
+  var HIDDEN_RE = /(?:^|\/)api\/eventday\/ids\/invisible\/?(?:[?#]|$)/i;
   var STAFFING_API = '/rpt/api/normunitofevent/parent/';
+  var ME_API = '/rpt/api/me';
   var PARALLEL = 4;
+  var RUN_TITLE = 'MPO-Addons: fragt die Besetzung jeder Einheit der gefilterten Dienste ab';
   var RELOAD_WAIT = 5000; // so lange darf das Portal nach „Daten neu laden“ brauchen, bis es die Dienste abfragt
 
   var open = false;  // aufgeklappt; bleibt über erneutes Rendern und Navigation ohne Neuladen erhalten
@@ -43,14 +54,20 @@
   var loading = 0;     // laufende Abfragen des Portals nach Diensten
   var waiting = null;  // Zeitgeber, solange „Berechnen“ auf Dienste wartet, die das Portal gerade lädt
   var units = {};      // id -> Eltern-Einheit, mitgelesen
+  var rights;          // Antwort von rpt/api/me (divisionRoles); undefined: unbekannt, null: nicht zu bekommen
+  var asking = false;  // die eigene Abfrage der Rechte läuft
+  var hidden = null;   // eventDayId der nicht sichtbaren Eventtage zu den aktuellen Diensten (Meine Dienste); null: unbekannt
   var staffing = {};   // parentId -> Besetzung der Einheit; nur im Arbeitsspeicher
+  var failed = {};     // parentId -> true: Abfrage auch in der Wiederholung gescheitert; bis zum nächsten Versuch
   var queue = [];      // Einheiten, deren Besetzung noch abzufragen ist
-  var active = 0;      // laufende eigene Abfragen (Besetzungen)
+  var active = 0;      // laufende eigene Abfragen (Besetzungen), auch solche, die ein Abbruch nur noch auslaufen lässt
+  var running = false; // ein Laden läuft, von „Berechnen“ bis zum Ende oder bis „Abbrechen“
   var batch = 0;       // Einheiten des laufenden Ladens, für den Fortschritt
   var picks = [];      // [{ box: p-multiselect, on: { Beschriftung: gewählt } }], gesehen in offenen Auswahllisten
   var pending = null;  // Zeitgeber: nach Änderungen im Portal einmal neu zeichnen
 
   function text(e) { return e ? squash(e.textContent) : ''; }
+  function inRpt() { return /^\/rpt\//i.test(location.pathname); } // MA-Dienste; sonst Meine Dienste (MPO)
 
   // ---- Dienste und Eltern-Einheiten mitlesen ---------------------------------------
   var stopReading = MPO.readAlong(function (url, method) {
@@ -59,25 +76,53 @@
       // Dienste stehen, die das Portal nicht mehr zeigt (anderer Zeitraum, andere Mitarbeiter*in).
       loading++;
       shifts = null;
+      hidden = null;
       update();
       var mine = /\/shift\/self(?:[?#]|$)/i.test(url);
       return function (list) {
         loading--;
         if (Array.isArray(list)) shifts = mine ? list.filter(listedInMine(Date.now())) : list;
-        if (waiting && !loading) {
-          stopWaiting();
-          if (shifts) { calculate(); return; } // sonst bleibt es bei einem Versuch, der Bereich sagt es
-        }
-        update();
+        if (waiting && !loading && !shifts) stopWaiting(); // es bleibt bei einem Versuch, der Bereich sagt es
+        settle();
       };
     }
     if (method === 'POST' && UNITS_RE.test(url)) {
       return function (list) {
         if (Array.isArray(list)) list.forEach(function (u) { if (u && u.id) units[u.id] = u; });
+        settle();
+      };
+    }
+    // Meine Dienste fragt nach den Diensten, welche ihrer Eventtage nicht sichtbar sind
+    if (method === 'POST' && HIDDEN_RE.test(url)) {
+      return function (list) {
+        hidden = Array.isArray(list) ? list.map(String) : null;
+        settle();
+      };
+    }
+    // Rechte: Meine Dienste fragt sie bei jedem Aufbau der Ansicht ab, das RPT nur beim Start der App
+    if (method === 'GET' && ME_RE.test(url)) {
+      return function (me) {
+        if (me && Array.isArray(me.divisionRoles)) { rights = me; update(); }
       };
     }
     return null;
   });
+
+  // Nach den Diensten fragt das Portal die Eltern-Einheiten und (Meine Dienste) die nicht sichtbaren Eventtage ab.
+  // Erst mit beiden steht fest, welche Zeilen es aufklappen lässt: Wartet „Berechnen“ auf das Neuladen, rechnet es
+  // erst dann (oder nach Ablauf der Wartezeit mit dem, was da ist; Fehlendes gilt als gesperrt).
+  function complete() {
+    var rpt = inRpt();
+    return !!shifts && shifts.every(function (duty) {
+      return ((duty && duty.normUnitsOfEvent) || []).every(function (p) {
+        return !p || ((!p.parentId || units[p.parentId]) && (rpt || !p.eventDayId || hidden));
+      });
+    });
+  }
+  function settle() {
+    if (waiting && !loading && complete()) { stopWaiting(); calculate(); return; }
+    update();
+  }
 
   // ---- Rechnung ------------------------------------------------------------------
   function employeeOf(position) {
@@ -202,13 +247,35 @@
     return m ? { shown: number(m[1]), all: number(m[2]) } : false;
   }
 
-  // Eine Zeile der Portal-Tabelle ist eine Personalposition eines Dienstes. Gerechnet wird nur über Zeilen mit
-  // Eltern-Einheit; Dienste ohne Personalposition haben keine Einheit.
+  // Lässt das Portal auf dieser Seite die Zeile aufklappen? Nachgebaut nach seinem Code (2026-12-03), live geprüft:
+  // Beide Seiten brauchen die Eltern-Einheit (aus normunitofevent/ids). MA-Dienste: ADMIN-Recht an irgendeinem
+  // Dienstplan oder 01_DISPONIEREN an dem Dienstplan der Zeile (Name gleich, Groß- und Kleinschreibung egal).
+  // Meine Dienste: Eventtag nicht unter den nicht sichtbaren und irgendeine Rolle, deren Name mit dem Namen des
+  // Dienstplans beginnt (Groß- und Kleinschreibung egal). Fehlt eine Antwort, gilt die Zeile als gesperrt.
+  function lower(s) { return String(s).toLowerCase(); }
+  function viewable(p) {
+    if (!p.parentId || !units[p.parentId]) return false;
+    var plan = p.shiftAssignment && p.shiftAssignment.divisionName;
+    var roles = (rights && rights.divisionRoles) || [];
+    if (inRpt()) {
+      return !!plan && roles.some(function (r) {
+        var can = (r && r.permissions) || [];
+        return can.indexOf('ADMIN') >= 0 || (lower(r.name) === lower(plan) && can.indexOf('01_DISPONIEREN') >= 0);
+      });
+    }
+    if (p.eventDayId && (!hidden || hidden.indexOf(String(p.eventDayId)) >= 0)) return false;
+    return roles.some(function (r) { return r && lower(r.name).indexOf(lower(plan)) === 0; });
+  }
+
+  // Eine Zeile der Portal-Tabelle ist eine Personalposition eines Dienstes. Gerechnet wird nur über Zeilen, die das
+  // Portal aufklappen lässt; die übrigen zählt locked. Dienste ohne Personalposition haben keine Zeile mit Einheit
+  // und zählen nirgends.
   function rowsOf(selected) {
     var rows = [];
+    rows.locked = 0;
     selected.forEach(function (s) {
       s.positions.forEach(function (p) {
-        if (!p.parentId) return;
+        if (!viewable(p)) { rows.locked++; return; }
         var a = p.shiftAssignment || {}, person = employeeOf(p);
         var from = Date.parse(a.shiftStartTime || s.duty.startTime), to = Date.parse(a.shiftEndTime || s.duty.endTime);
         if (!(to > from)) return;
@@ -270,19 +337,34 @@
   }
 
   // ---- Besetzungen abfragen ---------------------------------------------------------
-  function busy() { return active > 0 || queue.length > 0; }
-
   function pump() {
-    while (active < PARALLEL && queue.length) fetchStaffing(queue.shift());
+    while (running && active < PARALLEL && queue.length) fetchStaffing(queue.shift());
+    if (running && !queue.length && !active) running = false;
     update();
   }
+  // „Abbrechen“: keine weitere Abfrage starten. Laufende enden noch, ihr Ergebnis bleibt im Arbeitsspeicher.
+  function cancel() {
+    queue = [];
+    running = false;
+    update();
+  }
+  // Eine Einheit abfragen, bei Fehler einmal wiederholen (nicht mehr nach „Abbrechen“). Scheitert auch die
+  // Wiederholung, gilt die Einheit bis zum nächsten Versuch als gescheitert.
   function fetchStaffing(id) {
+    var tries = 0;
+    function attempt() {
+      tries++;
+      return MPO.api(STAFFING_API + encodeURIComponent(id)).then(function (list) {
+        if (!Array.isArray(list)) throw new Error('unerwartete Antwort');
+        staffing[id] = list;
+      });
+    }
     active++;
-    MPO.api(STAFFING_API + encodeURIComponent(id)).then(function (list) {
-      if (Array.isArray(list)) staffing[id] = list;
-      else MPO.warn('Kolleg*innen: unerwartete Antwort für eine Besetzung');
-    }, function (err) {
+    attempt().then(null, function () {
+      if (running) return attempt();
+    }).then(null, function (err) {
       MPO.warn('Kolleg*innen: Besetzung konnte nicht geladen werden', err);
+      if (tries > 1) failed[id] = true;
     }).then(function () { active--; pump(); });
   }
 
@@ -292,8 +374,8 @@
     var title = el('span', { class: 'font-bold' });
     var progress = el('span', { class: 'mpo-addons-ko-progress', 'aria-live': 'polite' });
     var run = el('button', { type: 'button', class: 'p-button p-component p-button-sm mpo-addons-ko-run', text: 'Berechnen',
-      title: 'MPO-Addons: fragt die Besetzung jeder Einheit der geladenen Dienste ab',
-      onclick: function (ev) { ev.stopPropagation(); calculate(); } });
+      title: RUN_TITLE,
+      onclick: function (ev) { ev.stopPropagation(); if (running) cancel(); else calculate(); } });
     var icon = el('span', { class: 'pi pi-plus' });
     var toggle = el('button', { type: 'button', 'aria-controls': ID + '-content',
       class: 'p-panel-toggle-button p-button p-button-icon-only p-button-rounded p-button-secondary p-button-text p-component' }, [icon]);
@@ -333,7 +415,8 @@
     var listView = view(), set = readFilters(listView);
     if (!shifts || !set) return { all: shifts, readable: !!set, rows: [] };
     var selected = filtered(shifts, set), portal = portalCount(listView);
-    return { all: shifts, readable: true, rows: rowsOf(selected), count: selected.length, portal: portal,
+    var rows = rowsOf(selected);
+    return { all: shifts, readable: true, rows: rows, locked: rows.locked, count: selected.length, portal: portal,
       fits: portal === null || (!!portal && portal.shown === selected.length && portal.all === shifts.length) };
   }
 
@@ -342,35 +425,66 @@
   // sind oder nicht zur Tabelle passen und trotzdem vollständig aussehen.
   function update() {
     if (!ui) return;
-    var el = MPO.el, state = current(), rows = state.fits ? state.rows : [], gaps = missing(rows);
+    var el = MPO.el, state = current(), rows = state.fits ? state.rows : [];
+    var lost = rows.filter(function (r) { return failed[r.unit]; });          // Zeilen, deren Abfrage scheiterte
+    var gaps = missing(rows).filter(function (id) { return !failed[id]; });  // noch nie abgefragt
     ui.title.textContent = 'Kolleg*innen ' + (open ? 'ausblenden' : 'einblenden');
     ui.icon.className = 'pi ' + (open ? 'pi-minus' : 'pi-plus');
     ui.toggle.setAttribute('aria-expanded', String(open));
     ui.content.hidden = !open;
-    ui.run.disabled = busy() || !!waiting;
-    ui.progress.textContent = busy() ? (batch - queue.length - active) + ' von ' + batch : '';
+    // Nach einem Abbruch laufen Abfragen noch aus; bis dahin startet „Berechnen“ nichts Neues (höchstens vier zugleich)
+    var idle = !running && !active && !waiting && !asking;
+    ui.run.textContent = running ? 'Abbrechen' : 'Berechnen';
+    ui.run.title = running ? 'MPO-Addons: startet keine weiteren Abfragen; schon Geholtes bleibt' : RUN_TITLE;
+    ui.run.disabled = !running && !idle;
+    ui.progress.textContent = running ? (batch - queue.length - active) + ' von ' + batch : '';
 
-    var content = null;
-    if (!asked || busy()) content = null;
-    else if (waiting || loading) content = note('Die Dienste werden geladen …');
-    else if (!shifts) content = note('Die Dienste konnten nicht mitgelesen werden. Im Portal „Daten neu laden“ wählen, danach noch einmal „Berechnen“.');
-    else if (!state.readable) content = note('Die gewählten Filter lassen sich nicht sicher lesen. Bitte die Filter im Portal leeren und neu wählen.');
-    else if (state.portal === false) content = note('Die Blätterleiste des Portals lässt sich nicht lesen. Ohne Abgleich mit ihr hier keine Übersicht.');
+    function again(label, hint) {
+      return el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: label, title: hint,
+        disabled: !idle, onclick: function () { calculate(); } });
+    }
+    var content = [], result = false; // result: der Bereich zeigt ein Ergebnis, dazu gehören die Hinweise unten
+    if (!asked || running) content = [];
+    else if (asking) content = [note('Die Rechte werden geladen …')];
+    else if (waiting || loading) content = [note('Die Dienste werden geladen …')];
+    else if (!shifts) content = [note('Die Dienste konnten nicht mitgelesen werden. Im Portal „Daten neu laden“ wählen, danach noch einmal „Berechnen“.')];
+    else if (!state.readable) content = [note('Die gewählten Filter lassen sich nicht sicher lesen. Bitte die Filter im Portal leeren und neu wählen.')];
+    else if (state.portal === false) content = [note('Die Blätterleiste des Portals lässt sich nicht lesen. Ohne Abgleich mit ihr hier keine Übersicht.')];
     else if (!state.fits) {
-      content = note('Die Zahl der Dienste passt nicht zur Liste des Portals (Script ' + state.count + ' von ' + state.all.length +
-        ', Portal ' + state.portal.shown + ' von ' + state.portal.all + '). Darum hier keine Übersicht.');
+      content = [note('Die Zahl der Dienste passt nicht zur Liste des Portals (Script ' + state.count + ' von ' + state.all.length +
+        ', Portal ' + state.portal.shown + ' von ' + state.portal.all + '). Darum hier keine Übersicht.')];
     } else if (gaps.length) {
-      content = el('div', { class: 'mpo-addons-ko-note' }, [
+      result = true;
+      content = [el('div', { class: 'mpo-addons-ko-note' }, [
         el('span', { text: 'Für die gefilterten Dienste fehlen Besetzungen (' + gaps.length + (gaps.length === 1 ? ' Einheit). ' : ' Einheiten). ') }),
-        el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: 'Nachladen',
-          title: 'MPO-Addons: fragt nur die fehlenden Besetzungen ab', onclick: function () { calculate(); } })
-      ]);
+        again('Nachladen', 'MPO-Addons: fragt nur die fehlenden Besetzungen ab')
+      ])];
+    } else if (rows.length && lost.length === rows.length) {
+      // Alles gescheitert (etwa abgelaufene Sitzung): eine leere Übersicht sähe aus wie „niemand“
+      content = [el('div', { class: 'mpo-addons-ko-error', role: 'alert' }, [
+        el('span', { text: 'Die Besetzungen konnten nicht geladen werden. Ist die Sitzung abgelaufen, hilft es, die Seite neu zu laden. ' }),
+        again('Erneut versuchen', 'MPO-Addons: fragt die Besetzungen noch einmal ab')
+      ])];
     } else {
-      var people = overview(rows);
-      content = people.length ? table(people) : note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.');
+      result = true;
+      var kept = rows.filter(function (r) { return !failed[r.unit]; });
+      var people = overview(kept);
+      if (people.length) content = [table(people)];
+      else if (kept.length || !state.locked) content = [note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.')];
+      // über der Tabelle: Der Inhalt rollt, ein Hinweis darunter bliebe bei langen Tabellen ungesehen
+      if (lost.length) {
+        content.unshift(el('div', { class: 'mpo-addons-ko-failed', role: 'alert' }, [
+          el('span', { text: lost.length + (lost.length === 1 ? ' Dienst konnte' : ' Dienste konnten') + ' nicht geladen werden. ' }),
+          again('Erneut versuchen', 'MPO-Addons: fragt nur die gescheiterten Besetzungen noch einmal ab')
+        ]));
+      }
+    }
+    if (result && state.locked) {
+      content.push(el('p', { class: 'mpo-addons-ko-note mpo-addons-ko-locked', text: state.locked +
+        (state.locked === 1 ? ' Dienst' : ' Dienste') + ' ohne einsehbare Besetzung nicht berücksichtigt.' }));
     }
     ui.body.textContent = '';
-    if (content) ui.body.appendChild(content);
+    content.forEach(function (c) { ui.body.appendChild(c); });
   }
 
   // Knopf „Daten neu laden“ des Portals in derselben Ansicht drücken, wie von Hand
@@ -388,12 +502,16 @@
   function calculate() {
     open = true;
     asked = true;
-    if (busy() || waiting) { update(); return; }
+    if (running || active || waiting || asking) { update(); return; }
+    // Ohne Rechte ist unklar, was das Portal aufklappen lässt: einmal je Seitenladen selbst fragen (nur lesend)
+    if (rights === undefined) { askRights(); return; }
     if (shifts) {
       var state = current();
       // Passen die Dienste nicht zur Liste des Portals, ist unklar, welche gemeint sind: nichts abfragen
       queue = state.fits ? missing(state.rows) : [];
+      queue.forEach(function (id) { delete failed[id]; });
       batch = queue.length;
+      running = queue.length > 0;
       pump();
       return;
     }
@@ -402,10 +520,23 @@
     waiting = setTimeout(function () {
       if (loading) return; // die Abfrage läuft noch, ihr Ende meldet sich selbst
       stopWaiting();
-      update();
+      if (shifts) calculate(); else update();
     }, RELOAD_WAIT);
     if (!loading && !reloadPortal()) stopWaiting();
     update();
+  }
+  function askRights() {
+    asking = true;
+    update();
+    MPO.api(ME_API).then(function (me) {
+      if (rights === undefined) rights = me && Array.isArray(me.divisionRoles) ? me : null;
+    }, function (err) {
+      MPO.warn('Kolleg*innen: Rechte konnten nicht geladen werden, alle Dienstpläne gelten als nicht einsehbar', err);
+      if (rights === undefined) rights = null;
+    }).then(function () {
+      asking = false;
+      calculate();
+    });
   }
   function stopWaiting() {
     if (waiting) clearTimeout(waiting);
@@ -475,6 +606,7 @@
         shifts = null;
         stopWaiting();
         queue = [];
+        running = false;
       }
     });
   });
