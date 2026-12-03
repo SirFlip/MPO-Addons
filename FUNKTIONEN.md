@@ -181,7 +181,8 @@ mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis 
   rechnet die Übersicht ohne die Zeilen dieser Einheit, und über der Tabelle steht auffällig „n Dienste konnten nicht
   geladen werden.“ mit „Erneut versuchen“ (gezählt werden Zeilen der Portal-Tabelle, also Dienste im Sinne des
   Glossars). „Erneut versuchen“ und „Berechnen“ fragen genau diese Einheiten noch einmal ab; gelingt es, verschwindet
-  der Hinweis. Scheitern alle Abfragen für die gefilterten Dienste (etwa bei abgelaufener Sitzung), steht nur eine
+  der Hinweis. Fehlen zugleich nie abgefragte Besetzungen, steht der Hinweis über dem zu „Nachladen“ (das auch die
+  gescheiterten noch einmal abfragt). Scheitern alle Abfragen für die gefilterten Dienste (etwa bei abgelaufener Sitzung), steht nur eine
   Fehlermeldung mit „Erneut versuchen“ da, keine leere Übersicht und keine weiteren Hinweise.
 - Nicht einsehbare Dienste: Zeilen, die das Portal auf der Seite nicht aufklappen lässt, fragt das Modul nicht ab. Die
   Regeln stammen aus dem Code des Portals (2026-12-03) und sind live gegengeprüft (siehe Zustand):
@@ -260,7 +261,8 @@ mit „Weitere“, Sortierung umschalten und Spalte „Einheiten“ (#6), Kreis 
   und zeigt den Bereich nur auf den beiden Seiten. Fehlt die mitgelesene Antwort trotzdem (Seite direkt geladen und
   das Portal war schneller), drückt „Berechnen“ den Knopf „Daten neu laden“ des Portals (`.pi-refresh` in
   `app-employee-shift-list` bzw. `lib-mpo-employee-shift-list`) und rechnet mit den dabei mitgelesenen Diensten,
-  sobald auch die Eltern-Einheiten und (Meine Dienste) die Eventtage da sind.
+  sobald auch die Eltern-Einheiten und (Meine Dienste) die Eventtage da sind; kommen die nicht, nach Ablauf der
+  Wartezeit mit dem, was da ist (Zeilen ohne diese Angaben gelten dann als nicht einsehbar).
   Eine eigene Abfrage der Dienste gibt es nicht. Fragt das Portal binnen 5 s nicht ab oder scheitert die Abfrage,
   steht ein Hinweis da; es bleibt bei einem Versuch. Nebenwirkung von „Daten neu laden“: Das Portal leert seine Filter.
 - Einbindung: Die Bereiche des Portals sind `p-panel` in je einem Rahmen `div.mt-1` (schmale Ansicht von Meine

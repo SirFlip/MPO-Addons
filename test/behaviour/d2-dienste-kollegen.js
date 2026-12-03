@@ -30,10 +30,14 @@ module.exports = async function (h) {
       if (/\/api\/eventday\/ids\/invisible$/.test(url)) return b.data.invisible;
       if (/\/api\/shift\/(self|employee\/[^/?]+)\?/.test(url)) {
         b.shiftCalls++;
+        if (b.shiftDelay) await wait(b.shiftDelay);
         if (b.failing.shifts) throw new Error('HTTP 500');
         return b.data.shifts;
       }
-      if (/\/api\/normunitofevent\/ids\/?$/.test(url)) return b.data.parents;
+      if (/\/api\/normunitofevent\/ids\/?$/.test(url)) {
+        if (fails('ids')) throw new Error('HTTP 500');
+        return b.data.parents;
+      }
       if (unit) {
         b.staffingCalls.push(unit[1]);
         b.maxActive = Math.max(b.maxActive, ++b.active);
@@ -277,6 +281,22 @@ module.exports = async function (h) {
   t('kollegen: kommen keine Dienste, steht ein Hinweis da und „Berechnen“ ist wieder bedienbar', /nicht mitgelesen/.test(koText()) && !koRun().disabled &&
     koRows().length === 0 && be.staffingCalls.length === 0);
 
+  // Die Dienste kommen erst nach Ablauf der Wartezeit, und die Eltern-Einheiten scheitern: das Warten endet trotzdem
+  be = dutyBackend(pages.duties());
+  be.shiftDelay = 120;
+  be.failing.ids = true;
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, (win) => {
+    be.xhr(win);
+    const timeout = win.setTimeout;
+    win.setTimeout = (fn, ms) => timeout(fn, ms >= 1000 ? ms / 100 : ms);
+  });
+  await wait(50);
+  w.document.querySelector('.pi-refresh').closest('button').addEventListener('click', () => { portalLoads('xhr'); });
+  click(koRun());
+  await wait(400);
+  t('kollegen: kommen Dienste spät und fehlen die Eltern-Einheiten, bleibt „Berechnen“ nicht gesperrt', be.shiftCalls === 1 && !koRun().disabled &&
+    !/werden geladen/.test(koText()) && be.staffingCalls.length === 0);
+
   // Das Portal lädt neu, aber die Abfrage der Dienste scheitert: ein Versuch, dann der Hinweis
   be = dutyBackend(pages.duties());
   be.failing.shifts = true;
@@ -347,6 +367,17 @@ module.exports = async function (h) {
   click(koRun());
   await wait(200);
   t('fehler: nach „Abbrechen“ keine Wiederholung', be.staffingCalls.length === 4 && !koFailed() && /fehlen Besetzungen/.test(koText()));
+  // gescheiterte und nie abgefragte Einheiten zugleich: beide Hinweise
+  be = dutyBackend(pages.duties());
+  be.failing['u-1'] = true;
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  be.data = pages.duties(true); // größerer Zeitraum, u-6 kommt dazu
+  await portalLoads();
+  t('fehler: gescheiterte und fehlende Einheiten zugleich: Fehlerhinweis und „Nachladen“', !!koFailed() && /^1 Dienst konnte/.test(koFailed().textContent) &&
+    /fehlen Besetzungen \(1 Einheit\)/.test(koText()) && koRows().length === 0);
 
   // ---- Nicht einsehbare Dienste: was das Portal auf der Seite nicht aufklappen lässt, fragt das Script nicht ab ----
   const role = (name, permissions) => ({ divisionId: 'dv-' + name, name, permissions });

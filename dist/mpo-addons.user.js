@@ -1194,7 +1194,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   var units = {};      // id -> Eltern-Einheit, mitgelesen
   var rights;          // Antwort von rpt/api/me (divisionRoles); undefined: unbekannt, null: nicht zu bekommen
   var asking = false;  // die eigene Abfrage der Rechte läuft
-  var hidden = null;   // eventDayId der nicht sichtbaren Eventtage zu den aktuellen Diensten (Meine Dienste); null: unbekannt
+  var hiddenDays = null;   // eventDayId der nicht sichtbaren Eventtage zu den aktuellen Diensten (Meine Dienste); null: unbekannt
   var staffing = {};   // parentId -> Besetzung der Einheit; nur im Arbeitsspeicher
   var failed = {};     // parentId -> true: Abfrage auch in der Wiederholung gescheitert; bis zum nächsten Versuch
   var queue = [];      // Einheiten, deren Besetzung noch abzufragen ist
@@ -1214,7 +1214,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
       // Dienste stehen, die das Portal nicht mehr zeigt (anderer Zeitraum, andere Mitarbeiter*in).
       loading++;
       shifts = null;
-      hidden = null;
+      hiddenDays = null;
       update();
       var mine = /\/shift\/self(?:[?#]|$)/i.test(url);
       return function (list) {
@@ -1233,7 +1233,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     // Meine Dienste fragt nach den Diensten, welche ihrer Eventtage nicht sichtbar sind
     if (method === 'POST' && HIDDEN_RE.test(url)) {
       return function (list) {
-        hidden = Array.isArray(list) ? list.map(String) : null;
+        hiddenDays = Array.isArray(list) ? list.map(String) : null;
         settle();
       };
     }
@@ -1253,7 +1253,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     var rpt = inRpt();
     return !!shifts && shifts.every(function (duty) {
       return ((duty && duty.normUnitsOfEvent) || []).every(function (p) {
-        return !p || ((!p.parentId || units[p.parentId]) && (rpt || !p.eventDayId || hidden));
+        return !p || ((!p.parentId || units[p.parentId]) && (rpt || !p.eventDayId || hiddenDays));
       });
     });
   }
@@ -1396,12 +1396,14 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     var plan = p.shiftAssignment && p.shiftAssignment.divisionName;
     var roles = (rights && rights.divisionRoles) || [];
     if (inRpt()) {
+      // wie im Portal: ohne Dienstplan gesperrt, auch mit ADMIN
       return !!plan && roles.some(function (r) {
         var can = (r && r.permissions) || [];
         return can.indexOf('ADMIN') >= 0 || (lower(r.name) === lower(plan) && can.indexOf('01_DISPONIEREN') >= 0);
       });
     }
-    if (p.eventDayId && (!hidden || hidden.indexOf(String(p.eventDayId)) >= 0)) return false;
+    if (p.eventDayId && (!hiddenDays || hiddenDays.indexOf(String(p.eventDayId)) >= 0)) return false;
+    // wie im Portal: ein leerer Name passt auf jede Rolle, ein fehlender wird als „undefined“ verglichen
     return roles.some(function (r) { return r && lower(r.name).indexOf(lower(plan)) === 0; });
   }
 
@@ -1475,6 +1477,9 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   }
 
   // ---- Besetzungen abfragen ---------------------------------------------------------
+  // Nichts läuft: kein Laden, keine auslaufende Abfrage nach „Abbrechen“, kein Warten auf das Portal oder die Rechte
+  function idle() { return !running && !active && !waiting && !asking; }
+
   function pump() {
     while (running && active < PARALLEL && queue.length) fetchStaffing(queue.shift());
     if (running && !queue.length && !active) running = false;
@@ -1543,6 +1548,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
       }))
     ]);
   }
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function note(message) { return MPO.el('p', { class: 'mpo-addons-ko-note', text: message }); }
 
   function view() { return ui && ui.wrap.closest('app-employee-shift-list, lib-mpo-employee-shift-list'); }
@@ -1571,15 +1577,15 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     ui.toggle.setAttribute('aria-expanded', String(open));
     ui.content.hidden = !open;
     // Nach einem Abbruch laufen Abfragen noch aus; bis dahin startet „Berechnen“ nichts Neues (höchstens vier zugleich)
-    var idle = !running && !active && !waiting && !asking;
+    var free = idle();
     ui.run.textContent = running ? 'Abbrechen' : 'Berechnen';
     ui.run.title = running ? 'MPO-Addons: startet keine weiteren Abfragen; schon Geholtes bleibt' : RUN_TITLE;
-    ui.run.disabled = !running && !idle;
+    ui.run.disabled = !running && !free;
     ui.progress.textContent = running ? (batch - queue.length - active) + ' von ' + batch : '';
 
     function again(label, hint) {
       return el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: label, title: hint,
-        disabled: !idle, onclick: function () { calculate(); } });
+        disabled: !free, onclick: function () { calculate(); } });
     }
     var content = [], result = false; // result: der Bereich zeigt ein Ergebnis, dazu gehören die Hinweise unten
     if (!asked || running) content = [];
@@ -1594,7 +1600,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     } else if (gaps.length) {
       result = true;
       content = [el('div', { class: 'mpo-addons-ko-note' }, [
-        el('span', { text: 'Für die gefilterten Dienste fehlen Besetzungen (' + gaps.length + (gaps.length === 1 ? ' Einheit). ' : ' Einheiten). ') }),
+        el('span', { text: 'Für die gefilterten Dienste fehlen Besetzungen (' + count(gaps.length, 'Einheit', 'Einheiten') + '). ' }),
         again('Nachladen', 'MPO-Addons: fragt nur die fehlenden Besetzungen ab')
       ])];
     } else if (rows.length && lost.length === rows.length) {
@@ -1609,17 +1615,18 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
       var people = overview(kept);
       if (people.length) content = [table(people)];
       else if (kept.length || !state.locked) content = [note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.')];
-      // über der Tabelle: Der Inhalt rollt, ein Hinweis darunter bliebe bei langen Tabellen ungesehen
-      if (lost.length) {
-        content.unshift(el('div', { class: 'mpo-addons-ko-failed', role: 'alert' }, [
-          el('span', { text: lost.length + (lost.length === 1 ? ' Dienst konnte' : ' Dienste konnten') + ' nicht geladen werden. ' }),
-          again('Erneut versuchen', 'MPO-Addons: fragt nur die gescheiterten Besetzungen noch einmal ab')
-        ]));
-      }
+    }
+    // Gescheiterte Abfragen neben der Übersicht oder dem Hinweis „fehlen Besetzungen“, und zwar oben: Der Inhalt
+    // rollt, ein Hinweis darunter bliebe bei langen Tabellen ungesehen
+    if (result && lost.length) {
+      content.unshift(el('div', { class: 'mpo-addons-ko-failed', role: 'alert' }, [
+        el('span', { text: count(lost.length, 'Dienst konnte', 'Dienste konnten') + ' nicht geladen werden. ' }),
+        again('Erneut versuchen', 'MPO-Addons: fragt nur die gescheiterten Besetzungen noch einmal ab')
+      ]));
     }
     if (result && state.locked) {
-      content.push(el('p', { class: 'mpo-addons-ko-note mpo-addons-ko-locked', text: state.locked +
-        (state.locked === 1 ? ' Dienst' : ' Dienste') + ' ohne einsehbare Besetzung nicht berücksichtigt.' }));
+      content.push(el('p', { class: 'mpo-addons-ko-note mpo-addons-ko-locked', text:
+        count(state.locked, 'Dienst', 'Dienste') + ' ohne einsehbare Besetzung nicht berücksichtigt.' }));
     }
     ui.body.textContent = '';
     content.forEach(function (c) { ui.body.appendChild(c); });
@@ -1640,7 +1647,7 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
   function calculate() {
     open = true;
     asked = true;
-    if (running || active || waiting || asking) { update(); return; }
+    if (!idle()) { update(); return; }
     // Ohne Rechte ist unklar, was das Portal aufklappen lässt: einmal je Seitenladen selbst fragen (nur lesend)
     if (rights === undefined) { askRights(); return; }
     if (shifts) {
@@ -1655,11 +1662,14 @@ __SCRIPTS["modules/dienste-kollegen.js"] = function () {
     }
     // Warten, bevor das Portal neu lädt: Seine Abfrage kann schon im Klick enden (etwa wenn sie sofort scheitert).
     // Fragt das Portal in der Wartezeit gar nicht ab (oder ist nichts mitzulesen), endet das Warten mit einem Hinweis.
-    waiting = setTimeout(function () {
-      if (loading) return; // die Abfrage läuft noch, ihr Ende meldet sich selbst
+    // Läuft die Abfrage nach Ablauf noch, beginnt die Wartezeit neu: Nach den Diensten kann noch auf Eltern-Einheiten
+    // und Eventtage gewartet werden, und die kommen nicht immer.
+    function waited() {
+      if (loading) { waiting = setTimeout(waited, RELOAD_WAIT); return; }
       stopWaiting();
       if (shifts) calculate(); else update();
-    }, RELOAD_WAIT);
+    }
+    waiting = setTimeout(waited, RELOAD_WAIT);
     if (!loading && !reloadPortal()) stopWaiting();
     update();
   }
