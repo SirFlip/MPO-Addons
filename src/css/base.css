@@ -117,15 +117,16 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
   vertical-align: top;
 }
 /* D2: feste Farben der Plätze 1 bis 6 und Grau für „Weitere“. Mittlere Helligkeit, damit sie auf hellem wie auf
-   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben (gegen #fff und #18181b nachgerechnet). Die Klasse an
-   der Zeile setzt --mpo-addons-ko-color; Farbquadrat (und später das Diagramm) nehmen die Farbe von dort. */
+   dunklem Hintergrund des Portals mindestens 3:1 Kontrast haben: nachgerechnet gegen #fff und #f1f5f9 (mindestens
+   3,2:1) und gegen #18181b und #27272a (mindestens 3,5:1). Die Klasse an Zeile bzw. Kreisstück setzt
+   --mpo-addons-ko-color; Farbquadrat, Kreisstück und Balken nehmen die Farbe von dort. */
 .mpo-addons-ko-color-1 { --mpo-addons-ko-color: #3b82f6; }   /* Blau */
-.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #d97706; }   /* Orange */
-.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #22a050; }   /* Grün */
+.mpo-addons-ko-color-2 { --mpo-addons-ko-color: #c96f06; }   /* Orange */
+.mpo-addons-ko-color-3 { --mpo-addons-ko-color: #1f9a4c; }   /* Grün */
 .mpo-addons-ko-color-4 { --mpo-addons-ko-color: #e0457b; }   /* Pink */
 .mpo-addons-ko-color-5 { --mpo-addons-ko-color: #8b5cf6; }   /* Violett */
-.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0e9fb5; }   /* Türkis */
-.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #8a94a6; } /* Grau */
+.mpo-addons-ko-color-6 { --mpo-addons-ko-color: #0b93a8; }   /* Türkis */
+.mpo-addons-ko-color-rest { --mpo-addons-ko-color: #7f899b; } /* Grau */
 .mpo-addons-ko-table .mpo-addons-ko-swatch-cell { padding-right: .5rem; }
 .mpo-addons-ko-swatch {
   display: inline-block;
@@ -133,7 +134,7 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
   height: .75rem;
   margin-top: .3rem;
   border-radius: 2px;
-  background: var(--mpo-addons-ko-color, #8a94a6);
+  background: var(--mpo-addons-ko-color, #7f899b);
 }
 /* Einheiten brechen um (schmale Fenster, Handy), Zahlen nicht */
 .mpo-addons-ko-table .mpo-addons-ko-units { min-width: 8rem; white-space: normal; }
@@ -182,3 +183,63 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
 .mpo-addons-ko-failed .p-button,
 .mpo-addons-ko-error .p-button { margin-left: .5rem; }
 .mpo-addons-ko-locked { margin-top: .5rem; }
+/* D2: Umschalter „Kreis/Balken“ in der Titelleiste, nur bei aufgeklapptem Bereich */
+.mpo-addons-ko-views { display: inline-flex; gap: .25rem; }
+.mpo-addons-ko-views[hidden] { display: none !important; }
+.mpo-addons-ko-view-icon { margin-right: .35rem; }
+/* Ring rechts neben der Tabelle; reicht die Breite nicht, rutscht er darunter. Die Tabelle darf schmaler werden als
+   ihr Inhalt (Einheiten brechen um), aber nicht breiter. */
+.mpo-addons-ko-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 2rem;
+}
+.mpo-addons-ko-table-wrap {
+  flex: 1 1 24rem;
+  min-width: 0;
+  max-width: max-content;
+}
+.mpo-addons-ko-chart {
+  flex: none;
+  display: block;
+  width: 11rem;
+  height: 11rem;
+  overflow: visible;
+}
+.mpo-addons-ko-slice {
+  fill: var(--mpo-addons-ko-color, #7f899b);
+  transition: transform .15s ease, opacity .15s ease;
+}
+.mpo-addons-ko-slice.mpo-addons-ko-hot { transform: translate(var(--mpo-addons-ko-dx, 0), var(--mpo-addons-ko-dy, 0)); }
+.mpo-addons-ko-hovering .mpo-addons-ko-slice:not(.mpo-addons-ko-hot) { opacity: .35; }
+.mpo-addons-ko-chart text { fill: currentColor; }
+.mpo-addons-ko-center-main { font-size: 30px; font-weight: 700; }
+.mpo-addons-ko-center-sub { font-size: 13px; }
+.mpo-addons-ko-hovering .mpo-addons-ko-center-main { font-size: 17px; }
+.mpo-addons-ko-hovering .mpo-addons-ko-center-sub { font-size: 15px; }
+/* Ohne Variablen des Portals: mit app-dark am html werden manche davon ungültig (gesehen 2026-12-03) */
+.mpo-addons-ko-chart .mpo-addons-ko-center-sub { opacity: .7; }
+/* Hervorgehobene Zeile: leicht in ihrer Farbe hinterlegt (ohne color-mix: grau) */
+.mpo-addons-ko-table tr.mpo-addons-ko-hot > td {
+  background: rgba(128, 128, 128, .14);
+  background: color-mix(in srgb, var(--mpo-addons-ko-color) 18%, transparent);
+}
+/* Balken: die Tabelle nimmt die ganze Breite, die Balkenspalte den Rest */
+.mpo-addons-ko-table.mpo-addons-ko-wide { width: 100%; }
+.mpo-addons-ko-table .mpo-addons-ko-bar-cell { width: 40%; min-width: 6rem; padding-right: 0; }
+.mpo-addons-ko-bar {
+  display: block;
+  min-width: 2px;
+  height: .75rem;
+  margin-top: .3rem;
+  border-radius: 2px;
+  background: var(--mpo-addons-ko-color, #7f899b);
+}
+/* Handy: engere Spalten, damit Tabelle und Balken möglichst ohne waagrechtes Rollen auskommen */
+@media (max-width: 600px) {
+  .mpo-addons-ko-table th,
+  .mpo-addons-ko-table td { padding-right: .6rem; }
+  .mpo-addons-ko-table .mpo-addons-ko-units { min-width: 5rem; }
+  .mpo-addons-ko-table .mpo-addons-ko-bar-cell { min-width: 3rem; padding-right: 0; }
+}

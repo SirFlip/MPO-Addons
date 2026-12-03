@@ -811,4 +811,147 @@ module.exports = async function (h) {
   click(koRun());
   await wait(150);
   t('sechs: bei sieben Kolleg*innen „Weitere (1)“', koRows().length === 6 && koMore() === ' | Weitere (1) |  |  | 1 | 3,00');
+
+  // ---- #7: Kreis und Balken ----------------------------------------------------------------------------------------
+  const CHART_KEY = 'duties_colleagues_chart';
+  const koChart = () => ko().querySelector('.mpo-addons-ko-chart');
+  const koSlices = () => (koChart() ? [...koChart().querySelectorAll('.mpo-addons-ko-slice')] : []);
+  const placeOf = (e) => e.getAttribute('data-mpo-addons-place');
+  // Winkel eines Stücks in Grad aus seinem Pfad: Anfangspunkt nach „M“, Endpunkt des ersten Bogens; ein voller Ring 360
+  const C = 100;
+  const angleAt = (x, y) => (Math.atan2(x - C, C - y) * 180 / Math.PI + 360) % 360;
+  const sweepOf = (path) => {
+    const d = path.getAttribute('d');
+    if (d.split('M').length > 2) return 360; // zwei Kreise: voller Ring
+    const n = d.match(/-?[\d.]+/g).map(Number); // M x y A R R 0 large 1 x y …
+    let s = angleAt(n[7], n[8]) - angleAt(n[0], n[1]);
+    if (s <= 0) s += 360;
+    return s;
+  };
+  // Zwischen den Stücken liegt eine schmale Lücke: gemessen wird darum von Stückmitte zu Stückmitte bzw. als Abstand
+  // der Anfänge, nicht die gezeichnete Breite
+  const startOf = (path) => { const n = path.getAttribute('d').match(/-?[\d.]+/g).map(Number); return angleAt(n[0], n[1]); };
+  const koSweeps = () => {
+    const sl = koSlices();
+    if (sl.length === 1) return [Math.round(sweepOf(sl[0]))];
+    return sl.map((p, i) => { let s = startOf(sl[(i + 1) % sl.length]) - startOf(p); if (s <= 0) s += 360; return Math.round(s); });
+  };
+  const koSliceColors = () => koSlices().map((sl) => (/mpo-addons-ko-color-(\w+)/.exec(sl.getAttribute('class')) || [])[1]).join(' ');
+  const koCenter = () => [...koChart().querySelectorAll('text')].map((x) => x.textContent).join(' / ');
+  const koViews = () => ko().querySelector('.mpo-addons-ko-views');
+  const koView = (label) => [...koViews().querySelectorAll('button')].filter((b) => b.textContent === label)[0];
+  const koBars = () => koPeople().map((tr) => { const b = tr.querySelector('.mpo-addons-ko-bar'); return b ? b.style.width : '-'; }).join(' ');
+  const hover = (e) => e.dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
+  const hot = () => [...ko().querySelectorAll('.mpo-addons-ko-hot')].map((e) => e.tagName.toLowerCase() + ':' + placeOf(e)).sort().join(' ');
+  // Gemeinsame Dienste der neun: Fritz 4, Max 3, Bernd 2, Paula 2, Jan 2, Dora 1, Weitere 3 (Summe 17)
+  const shares = (values) => values.map((v) => Math.round(v / values.reduce((a, b) => a + b, 0) * 360));
+
+  // Meine Dienste mit neun Kolleg*innen: Kreis als Voreinstellung
+  be = dutyBackend(pages.duties(false, 5));
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  t('umschalter: bei zugeklapptem Bereich nicht zu sehen', !!koViews() && koViews().hidden);
+  click(koRun());
+  await wait(150);
+  t('umschalter: aufgeklappt in der Titelleiste, „Kreis“ gewählt', !koViews().hidden && !!koViews().closest('.p-panel-header') &&
+    koView('Kreis').getAttribute('aria-pressed') === 'true' && koView('Balken').getAttribute('aria-pressed') === 'false');
+  t('kreis: Voreinstellung, neben der Tabelle, keine Balken', !!koChart() && koChart().parentNode === ko().querySelector('.mpo-addons-ko-table').parentNode.parentNode &&
+    !ko().querySelector('.mpo-addons-ko-bar-cell'));
+  t('kreis: so viele Stücke wie die eingeklappte Tabelle Zeilen, sechs farbige und ein graues', koSlices().length === 7 &&
+    koSliceColors() === SIX + ' rest' && koSlices().map(placeOf).join(' ') === '1 2 3 4 5 6 rest');
+  t('kreis: Größen nach gemeinsamen Diensten', koSweeps().join(' ') === shares([4, 3, 2, 2, 2, 1, 3]).join(' '));
+  t('kreis: in der Mitte die Zahl der Kolleg*innen', koCenter() === '9 / Kolleg*innen');
+  t('kreis: keine Prozentwerte', !/%/.test(koChart().textContent));
+  t('kreis: echte Dienste und Stunden als Hinweis am Stück', koSlices()[1].querySelector('title').textContent === 'Muster, Max: 3 Dienste, 30,00 Stunden' &&
+    koSlices()[6].querySelector('title').textContent === 'Weitere (3): 3 Dienste, 15,00 Stunden');
+
+  hover(koPeople()[1].querySelector('.mpo-addons-ko-units'));
+  t('abstimmung: Überfahren einer Zeile hebt ihr Stück hervor', hot() === 'path:2 tr:2' && koChart().classList.contains('mpo-addons-ko-hovering'));
+  t('abstimmung: in der Mitte dann Dienste und Stunden dieser Zeile', koCenter() === '3 Dienste / 30,00 Stunden');
+  hover(koSlices()[3]);
+  t('abstimmung: Überfahren eines Stücks hebt seine Zeile hervor', hot() === 'path:4 tr:4');
+  hover(koSlices()[6]);
+  t('abstimmung: das graue Stück hebt „Weitere“ hervor', hot() === 'path:rest tr:rest' && koCenter() === '3 Dienste / 15,00 Stunden');
+  click(koMoreRow().querySelector('button'));
+  t('abstimmung: ausgeklappt gehören die übrigen zum grauen Stück, die Hervorhebung bleibt', hot() === 'path:rest tr:rest tr:rest tr:rest tr:rest');
+  hover(koPeople()[7].querySelector('.mpo-addons-ko-name'));
+  t('abstimmung: eine ausgeklappte Zeile hebt das graue Stück hervor, die Mitte zeigt dessen Summen', /path:rest/.test(hot()) && koCenter() === '3 Dienste / 15,00 Stunden');
+  t('kreis: ausgeklappte Zeilen ändern die Stücke nicht', koSlices().length === 7);
+  ko().querySelector('.mpo-addons-ko-body').dispatchEvent(new w.MouseEvent('mouseleave'));
+  t('abstimmung: Verlassen hebt nichts mehr hervor', hot() === '' && koCenter() === '9 / Kolleg*innen' && !koChart().classList.contains('mpo-addons-ko-hovering'));
+  click(koMoreRow().querySelector('button'));
+
+  sortBy('Stunden');
+  await wait(20);
+  // Stunden: Max 30, Bernd 12, Dora 12, Paula 11, Gina 10, Fritz 8, Weitere 6
+  t('kreis: folgt der Sortierung nach Stunden', koSlices().length === 7 && koSweeps().join(' ') === shares([30, 12, 12, 11, 10, 8, 6]).join(' ') &&
+    koSlices()[0].querySelector('title').textContent === 'Muster, Max: 3 Dienste, 30,00 Stunden');
+  hover(koPeople()[2]);
+  t('abstimmung: nach dem Umsortieren nach den neuen Plätzen', hot() === 'path:3 tr:3');
+  sortBy('Dienste');
+  await wait(20);
+  t('abstimmung: die Hervorhebung übersteht das Neuzeichnen', hot() === 'path:3 tr:3');
+  ko().querySelector('.mpo-addons-ko-body').dispatchEvent(new w.MouseEvent('mouseleave'));
+
+  // Balken
+  const headerClicks = koOpen();
+  click(koView('Balken'));
+  await wait(20);
+  t('umschalter: ein Klick darauf klappt den Bereich nicht zu', headerClicks && koOpen());
+  t('balken: kein Kreis, Tabelle über die ganze Breite', !koChart() && ko().querySelector('.mpo-addons-ko-table').classList.contains('mpo-addons-ko-wide') &&
+    koView('Balken').getAttribute('aria-pressed') === 'true' && koView('Kreis').getAttribute('aria-pressed') === 'false');
+  t('balken: gemerkt, ohne Abfrage und ohne Eintrag im Einstellungsdialog', store[CHART_KEY] === JSON.stringify('bars') && be.staffingCalls.length === 9 &&
+    !w.MPO.settings.fields().some((f) => f.key === CHART_KEY));
+  // nach Diensten: 4, 3, 2, 2, 2, 1 am größten Wert 4
+  t('balken: jede Personenzeile hat einen Balken, bemessen am größten Wert', koBars() === '100% 75% 50% 50% 50% 25%');
+  t('balken: in der Farbe der Zeile', koPeople().every((tr) => tr.querySelector('.mpo-addons-ko-bar').closest('tr') === tr));
+  t('balken: die Zeile „Weitere“ hat keinen', !!koMoreRow().querySelector('.mpo-addons-ko-bar-cell') && !koMoreRow().querySelector('.mpo-addons-ko-bar'));
+  click(koMoreRow().querySelector('button'));
+  t('balken: ausgeklappt hat jede Person ihren eigenen', koBars() === '100% 75% 50% 50% 50% 25% 25% 25% 25%');
+  sortBy('Stunden');
+  await wait(20);
+  t('balken: Umsortieren bemisst neu nach Stunden', koBars() === '100% 40% 40% 36.7% 33.3% 26.7% 10% 6.7% 3.3%');
+  click(koMoreRow().querySelector('button'));
+  click(ko().querySelector('.p-panel-header'));
+  t('umschalter: zugeklappt nicht zu sehen', !koOpen() && koViews().hidden);
+  click(ko().querySelector('.p-panel-header'));
+
+  // neu laden: Balken wieder eingestellt
+  be = dutyBackend(pages.duties(false, 5));
+  w = load('https://portal.wrk.at/rpt/workingtime/employeeshifts', pages.rptDuties(POS), be.fetch, be.xhr);
+  await portalLoads('xhr');
+  click(koRun());
+  await wait(150);
+  t('balken: nach erneutem Laden der Seite wieder eingestellt (MA-Dienste)', !koChart() && koBars() === '100% 40% 40% 36.7% 33.3% 26.7%' &&
+    koView('Balken').getAttribute('aria-pressed') === 'true');
+  click(koView('Kreis'));
+  await wait(20);
+  t('umschalter: zurück auf „Kreis“, gemerkt', koSlices().length === 7 && !ko().querySelector('.mpo-addons-ko-bar-cell') && store[CHART_KEY] === JSON.stringify('pie'));
+  // das Portal zeichnet neu: Kreis bleibt, genau einmal
+  pages.statsWrap(w.document).outerHTML = pages.dutyStats(POS, 'rpt');
+  await wait(60);
+  t('kreis: nach erneutem Rendern des Portals genau einmal da', w.document.querySelectorAll('.mpo-addons-ko-chart').length === 1 && koSlices().length === 7);
+  delete store[SORT_KEY];
+
+  // ein unbekannter gespeicherter Wert gilt als „Kreis“; ohne „Weitere“ und mit einer einzigen Kolleg*in
+  store[CHART_KEY] = JSON.stringify('irgendwas');
+  be = dutyBackend(pages.duties());
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('kreis: unbekannter gespeicherter Wert: Kreis', !!koChart());
+  t('kreis: ohne „Weitere“ nur die farbigen Stücke', koSlices().length === 4 && koSliceColors() === '1 2 3 4' && koSweeps().join(' ') === shares([3, 2, 2, 1]).join(' ') &&
+    koCenter() === '4 / Kolleg*innen');
+  delete store[CHART_KEY];
+  const one = pages.duties();
+  Object.keys(one.staffing).forEach((u) => { if (u !== 'u-3') delete one.staffing[u]; else one.staffing[u] = one.staffing[u].filter((p) => !p.shiftAssignment || /Paula|Tina/.test(JSON.stringify(p))); });
+  be = dutyBackend(one);
+  w = load('https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', pages.mpoDuties(POS), be.fetch);
+  await portalLoads();
+  click(koRun());
+  await wait(150);
+  t('kreis: bei nur einer Kolleg*in ein voller Ring, fehlerfrei', koRows().length === 1 && koSlices().length === 1 && koSweeps()[0] === 360 &&
+    !/NaN|Infinity/.test(koSlices()[0].getAttribute('d')) && koCenter() === '1 / Kolleg*in' &&
+    koSlices()[0].querySelector('title').textContent === 'Probe, Paula: 1 Dienst, 5,00 Stunden');
 };

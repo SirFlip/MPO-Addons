@@ -163,9 +163,9 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 
 ### D2 Bereich „Kolleg*innen“ – `modules/dienste-kollegen.js`
 
-Spec: Issue #2, umgesetzt in fünf Tickets (#3 bis #7). Stand: Tickets #3 (einfache Übersicht), #4 (Filter des
-Portals, Selbstprüfung), #5 (Abbrechen, Fehler, nicht einsehbare Dienste) und #6 (die häufigsten sechs mit
-„Weitere“, Sortierung, Spalte „Einheiten“). Noch nicht dabei: Kreis und Balken (#7).
+Spec: Issue #2, umgesetzt in fünf Tickets: #3 (einfache Übersicht), #4 (Filter des Portals, Selbstprüfung), #5
+(Abbrechen, Fehler, nicht einsehbare Dienste), #6 (die häufigsten sechs mit „Weitere“, Sortierung, Spalte
+„Einheiten“) und #7 (Kreis und Balken). Damit ist D2 vollständig.
 
 - „MA-Dienste“ (RPT) und „Meine Dienste“ (MPO) bekommen nach „Filter für Personalposition“ und „Statistik“ einen
   dritten aufklappbaren Bereich „Kolleg*innen einblenden/ausblenden“, zunächst zugeklappt. In der Titelleiste steht
@@ -220,9 +220,33 @@ Portals, Selbstprüfung), #5 (Abbrechen, Fehler, nicht einsehbare Dienste) und #
   (`baseNormUnit.name` der Eltern-Einheit); Einheiten mit gleichem Namen zählen zusammen. Die Anzahlen ergeben je
   Kolleg*in die Zahl in „Dienste“. Lange Listen brechen um (Name und Anzahl bleiben zusammen), die übrigen Spalten nicht.
 - Farben: fest, in `css/base.css` als Klassen `mpo-addons-ko-color-1` bis `-6` und `-rest` (Grau), die
-  `--mpo-addons-ko-color` setzen; die Klasse hängt an der Tabellenzeile, das Farbquadrat nimmt die Farbe von dort.
-  Blau, Orange, Grün, Pink, Violett, Türkis, Grau, alle mit mindestens 3:1 Kontrast gegen Weiß und gegen
-  `#18181b` (helle und dunkle Darstellung).
+  `--mpo-addons-ko-color` setzen; die Klasse hängt an Tabellenzeile bzw. Kreisstück, Farbquadrat, Stück und Balken
+  nehmen die Farbe von dort (Tabelle und Diagramm zeigen also immer dieselben Farben). Blau `#3b82f6`, Orange
+  `#c96f06`, Grün `#1f9a4c`, Pink `#e0457b`, Violett `#8b5cf6`, Türkis `#0b93a8`, Grau `#7f899b`: gegen Weiß und
+  `#f1f5f9` mindestens 3,2:1, gegen `#18181b` und `#27272a` mindestens 3,5:1 (nachgerechnet). In #7 wurden Orange,
+  Grün, Türkis und Grau etwas dunkler, weil sie vorher gegen helles Grau unter 3:1 lagen.
+- Kreis (Voreinstellung): Rechts neben der Tabelle ein Ring, vom Script als SVG gezeichnet (keine Bibliothek). Ein
+  Stück je Zeile der eingeklappten Tabelle, also die ersten sechs in ihren Farben und, wenn es „Weitere“ gibt, ein
+  graues Stück mit deren Summe; im Uhrzeigersinn ab zwölf Uhr, in der Reihenfolge der Tabelle. Die Größe folgt der
+  Sortierung (gemeinsame Dienste bzw. Stunden), Umsortieren zeichnet den Ring neu. Zwischen den Stücken liegt eine
+  schmale Lücke (gezeichnet, nicht als Strich in Hintergrundfarbe). In der Mitte steht die Zahl der Kolleg*innen.
+  Keine Prozentwerte: Am Stück steht als Hinweis (`title`) „Name: n Dienste, h Stunden“ (bei Grau „Weitere (n): …“).
+  Eine einzige Kolleg*in ergibt einen vollen Ring.
+- Abstimmung: Überfährt die Maus eine Zeile (oder hat ein Knopf darin den Fokus), tritt das Stück desselben Platzes
+  ein wenig nach außen, die anderen werden blass, und in der Mitte stehen Dienste und Stunden dieses Stücks; die
+  Zeile ist leicht in ihrer Farbe hinterlegt. Umgekehrt hebt das Überfahren eines Stücks seine Zeile hervor. „Weitere“
+  und die ausgeklappten Zeilen darunter gehören zum grauen Stück (die Mitte zeigt dann die Summe von „Weitere“). Die
+  Hervorhebung übersteht das Neuzeichnen (Sortierung, „Weitere“, Änderungen im Portal).
+- Balken: Der Ring entfällt, die Tabelle nimmt die ganze Breite und bekommt rechts eine Balkenspalte. Jeder Balken
+  hat die Farbe seiner Zeile und ist am größten Wert der aktuellen Sortierung bemessen (der erste Platz 100 %). Die
+  Zeile „Weitere“ hat keinen Balken, ausgeklappt hat jede Person ihren eigenen (grau).
+- Umschalter „Kreis“/„Balken“ in der Titelleiste, nur bei aufgeklapptem Bereich zu sehen (`aria-pressed` zeigt die
+  Wahl). Ein Klick darauf klappt den Bereich nicht um. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
+  (`duties_colleagues_chart`, `pie` oder `bars`; kein Eintrag im Einstellungsdialog; unbekannte Werte gelten als
+  Kreis).
+- Schmale Fenster: Reicht die Breite nicht für Tabelle (mindestens 24rem) und Ring nebeneinander, rutscht der Ring
+  unter die Tabelle. Unter 600 px Fensterbreite werden die Spalten enger. Ist die Tabelle dann immer noch breiter als
+  der Bereich, rollt sie im Bereich waagrecht (die Seite selbst nicht).
 - Rechnung: Grundlage ist eine Zeile der Portal-Tabelle, also eine Personalposition eines Dienstes, mit ihrer
   Eltern-Einheit (`parentId`). Je Zeile zählt, wer in derselben Einheit eingeteilt ist und dessen Einteilung
   (`shiftAssignment.shiftStartTime` bis `shiftEndTime`) sich mit der eigenen überschneidet; die Überschneidung sind
@@ -358,6 +382,28 @@ Portals, Selbstprüfung), #5 (Abbrechen, Fehler, nicht einsehbare Dienste) und #
   Seitenhintergrund hell (Verlauf), die Schrift wurde hell, beim Bereich „Statistik“ ebenso wie bei „Kolleg*innen“.
   Die Farbquadrate haben gegen Weiß 3,1 bis 4,2 zu 1 (gemessen). Wie die dunkle Darstellung aussieht, wenn der Nutzer
   sie im Portal einschaltet, ist nicht gesehen (Bildschirmfotos gingen in dieser Sitzung nicht).
+  Ticket #7, live geprüft am 2026-12-03 (Build als Seitenscript, angemeldete Person, März 2026 bis Jänner 2027,
+  Fenster 1920 breit; Prüfung über das DOM und echte Mausbewegungen, Bildschirmfotos gingen wieder nicht):
+  Meine Dienste, breite Ansicht: 80 Kolleg*innen. Ring rechts neben der Tabelle mit sieben Stücken (Farben 1 bis 6
+  und Grau), Mitte „80“; die Winkel wichen höchstens 0,004 Grad von den Werten der sieben Tabellenzeilen ab, nach
+  Diensten wie nach Stunden. Maus über einem Stück: Zeile und Stück desselben Platzes hervorgehoben, Mitte mit
+  Diensten und Stunden; Maus auf „Weitere“: graues Stück hervorgehoben. Blass werden und Hervortreten griffen (der
+  Übergang lief im Tab nicht, weil er keine Bilder zeichnete; mit abgeschaltetem Übergang gemessen: Deckkraft 0,35
+  und Verschiebung um 6). Tabelle und Ring zeigten dieselben sieben Farben. „Balken“: kein Ring, Tabelle über die
+  ganze Breite, sechs Balken (100 % bis 33,3 %), „Weitere“ ohne, ausgeklappt 80 von 80 Personen mit Balken;
+  Umsortieren bemaß neu. Umschalter bei zugeklapptem Bereich nicht zu sehen. Nach Neuladen, Einfügen und
+  „Berechnen“ war „Balken“ wieder eingestellt; zurück auf „Kreis“ gespeichert.
+  Schmale Breite: Das Fenster ließ sich nicht verkleinern; angenähert, indem der Bereich in der Seite schmaler gesetzt
+  wurde: bei 800 px Ring neben, bei 560 px und 360 px unter der Tabelle. Bei 360 px war schon die Tabelle breiter
+  als der Bereich und rollte darin waagrecht, mit Balken mehr; daraufhin engere Spalten unter 600 px Fensterbreite
+  ergänzt (nicht live gesehen, nur mit derselben Regel ohne Bedingung in der Seite nachgemessen: schmaler, rollt
+  aber noch).
+  MA-Dienste, angemeldete Person: 66 Kolleg*innen, sieben Stücke, Zeile ↔ Stück in beide Richtungen, Stunden und
+  Balken wie oben.
+  Dunkle Darstellung: Nur mit `app-dark` am `html` angenähert. Dabei wurden Variablen des Portals ungültig (Strich
+  zwischen den Stücken „none“, kleine Schrift in der Mitte schwarz); seitdem nutzt der Ring keine Variablen des
+  Portals mehr (Lücken gezeichnet, Schrift in der Farbe des Textes). Danach in der Annäherung: Stücke in ihren
+  Farben, Mitte in derselben Schriftfarbe wie „Statistik“. Die echte dunkle Darstellung ist nicht gesehen.
 
 ## 3. Gemeinsamer Code
 
@@ -414,8 +460,9 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `duties_stats_hide_empty` | Checkbox | an | D1 |
 | `duties_colleagues` | Checkbox | an | D2 |
 
-Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1) und
-`duties_colleagues_sort` (Sortierung der Tabelle in D2, `duties` oder `hours`), beide ohne Eintrag im Dialog.
+Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1),
+`duties_colleagues_sort` (Sortierung der Tabelle in D2, `duties` oder `hours`) und `duties_colleagues_chart`
+(Ansicht in D2, `pie` oder `bars`), alle ohne Eintrag im Dialog.
 
 ## 7. Tests
 
@@ -428,7 +475,7 @@ Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Die
 `pages.mpoDuties` (mit den Bereichen „Filter“ und „Statistik“ und dem Knopf „Daten neu laden“), `pages.dutyStats`,
 `pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap`, `pages.duties`
 (erfundene Dienste, Eltern-Einheiten und Besetzungen für D2, je Filter ein abweichender Dienst; mit `crowd` bis zu
-fünf weitere Kolleg*innen für „Weitere“ und die Sortierung), `pages.pager`
+fünf weitere Kolleg*innen für „Weitere“, die Sortierung, Kreis und Balken), `pages.pager`
 (Blätterleiste) und `pages.filterBox` (ein Filterfeld; die Bedienung einer Auswahlliste spielt der D2-Test nach). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
 zu hängen, wenn eine Prüfung wirft oder der Ablauf stehen bleibt. `npm run lint` (ESLint, `test/eslint.config.js`)
 prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am Portal: `test/live/helpers.js`
@@ -458,6 +505,10 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   Dienste (nur aus dem Code des Portals und mit dem Fixture der breiten Ansicht), ein wirklich schmales Fenster, der Lauf als
   installiertes Userscript (Zugriff auf `XMLHttpRequest` der Seite über `unsafeWindow`) und Firefox
   (`exportFunction`, `wrappedJSObject`). Kann nicht mitgelesen werden, bleibt nur der Hinweis im Bereich.
+- D2, Kreis und Balken (#7): Das Aussehen hat noch niemand angesehen (keine Bildschirmfotos möglich): Größe des
+  Rings, Lücken, Hervortreten, Farben der Hervorhebung, Umschalter in der Titelleiste. Nicht gesehen: die echte
+  dunkle Darstellung des Portals und ein wirklich schmales Fenster bzw. Handy (dort rollt die Tabelle mit Balken
+  vermutlich waagrecht im Bereich).
 - D2: hängt am Titel „Statistik…“ des Portal-Bereichs, am Symbol `.pi-refresh` für „Daten neu laden“ und an den
   Feldnamen der Antworten (siehe D2). Ändert das Portal sie, fehlt der Bereich oder er zeigt den Hinweis.
 - D2: Das Lesen der Filter hängt an PrimeNG (`p-multiselect`, `.p-multiselect-label`, `p-multiselect-label-empty`,

@@ -6,10 +6,12 @@
 // „Berechnen“ zu „Abbrechen“; eine gescheiterte Abfrage wird einmal wiederholt. Zeilen, die das Portal auf der Seite
 // nicht aufklappen lässt, fragt das Modul nicht ab und nennt ihre Zahl. Die Tabelle zeigt die ersten sechs
 // Kolleg*innen mit Farbquadrat, darunter „Weitere“ zum Ausklappen, je Kolleg*in auch die Einheiten; ein Klick auf
-// „Dienste“ oder „Stunden“ sortiert um.
-// Einstellung duties_colleagues in core/fields.js, gespeicherte Sortierung duties_colleagues_sort (ohne Eintrag im
-// Einstellungsdialog). Spec: Issue #2, Tickets #3 (einfache Übersicht), #4 (Filter), #5 (Abbrechen, Fehler, nicht
-// einsehbare Dienste) und #6 (die ersten sechs, „Weitere“, Sortierung, Einheiten).
+// „Dienste“ oder „Stunden“ sortiert um. Daneben ein Ring mit den sechs Farben und Grau für „Weitere“ (selbst als SVG
+// gezeichnet), umschaltbar auf Balken als Spalte der Tabelle; Zeile und Stück heben beim Überfahren einander hervor.
+// Einstellung duties_colleagues in core/fields.js, gespeicherte Sortierung duties_colleagues_sort und Ansicht
+// duties_colleagues_chart (beide ohne Eintrag im Einstellungsdialog). Spec: Issue #2, Tickets #3 (einfache
+// Übersicht), #4 (Filter), #5 (Abbrechen, Fehler, nicht einsehbare Dienste), #6 (die ersten sechs, „Weitere“,
+// Sortierung, Einheiten) und #7 (Kreis und Balken).
 //
 // Datenquellen (nur lesend):
 // - Dienste: mitgelesen (MPO.readAlong) aus GET …/api/shift/self bzw. …/api/shift/employee/{id}. Je Dienst eine
@@ -37,6 +39,8 @@
 //   Filterbereich neu auf (alle Felder leer), Meine Dienste behält die Filter beim Zeitraumwechsel.
 // - Dunkle Darstellung: das Portal setzt die Klasse app-dark am html; die Farben der Plätze sind darum fest und von
 //   mittlerer Helligkeit statt an das Thema gebunden.
+//   Nur mit app-dark am html werden manche Variablen des Portals ungültig: Der Ring nutzt darum keine (Lücken zwischen
+//   den Stücken gezeichnet, Schrift in der Textfarbe).
 (function () {
   var PATH_RE = /^\/(rpt\/workingtime\/employeeshifts|mpo\/rpt\/mpoemployeeshifts)(\/|$)/i;
   var ID = 'mpo-addons-ko';
@@ -51,6 +55,7 @@
   var RUN_TITLE = 'MPO-Addons: fragt die Besetzung jeder Einheit der gefilterten Dienste ab';
   var RELOAD_WAIT = 5000; // so lange darf das Portal nach „Daten neu laden“ brauchen, bis es die Dienste abfragt
   var SORT_KEY = 'duties_colleagues_sort'; // gespeicherte Sortierung: 'duties' oder 'hours'
+  var CHART_KEY = 'duties_colleagues_chart'; // gespeicherte Ansicht: 'pie' (Kreis) oder 'bars' (Balken)
   // Plätze mit eigener Farbe; die übrigen stehen unter „Weitere“ und sind grau. Die Farben selbst stehen in
   // css/base.css (Klassen mpo-addons-ko-color-1 bis -6 und -rest setzen --mpo-addons-ko-color).
   var COLORED = 6;
@@ -76,6 +81,9 @@
   var pending = null;  // Zeitgeber: nach Änderungen im Portal einmal neu zeichnen
   var sortKey = 'duties'; // Spalte, nach der die Tabelle sortiert ist: 'duties' (gemeinsame Dienste) oder 'hours'
   var restOpen = false;   // „Weitere“ ausgeklappt; im Modul, weil update() den Inhalt bei jeder Portal-Änderung neu baut
+  var chart = 'pie';      // Ansicht: 'pie' (Ring neben der Tabelle) oder 'bars' (Balkenspalte in der Tabelle)
+  var hovered = null;     // Platz ('1' … '6', 'rest') unter der Maus; übersteht das Neuzeichnen wie restOpen
+  var centers = {};       // Platz -> Text in der Mitte des Rings, solange er überfahren wird
 
   function text(e) { return e ? squash(e.textContent) : ''; }
   function inRpt() { return /^\/rpt\//i.test(location.pathname); } // MA-Dienste; sonst Meine Dienste (MPO)
@@ -413,21 +421,37 @@
     var run = el('button', { type: 'button', class: 'p-button p-component p-button-sm mpo-addons-ko-run', text: 'Berechnen',
       title: RUN_TITLE,
       onclick: function (ev) { ev.stopPropagation(); if (running) cancel(); else calculate(); } });
+    // Umschalter „Kreis/Balken“: ein Klick darauf soll nicht zugleich den Bereich umklappen
+    function viewButton(key, label, symbol) {
+      return el('button', { type: 'button', class: 'p-button p-component p-button-sm p-button-secondary mpo-addons-ko-view',
+        'data-mpo-addons-view': key, title: label + ' zeigen', onclick: function (ev) { ev.stopPropagation(); showAs(key); } }, [
+        el('span', { class: 'pi ' + symbol + ' mpo-addons-ko-view-icon', 'aria-hidden': 'true' }), label]);
+    }
+    var views = el('span', { class: 'mpo-addons-ko-views', role: 'group', 'aria-label': 'Ansicht' }, [
+      viewButton('pie', 'Kreis', 'pi-chart-pie'), viewButton('bars', 'Balken', 'pi-chart-bar')]);
     var icon = el('span', { class: 'pi pi-plus' });
     var toggle = el('button', { type: 'button', 'aria-controls': ID + '-content',
       class: 'p-panel-toggle-button p-button p-button-icon-only p-button-rounded p-button-secondary p-button-text p-component' }, [icon]);
     // wie im Portal (toggler="header"): ein Klick irgendwo in der Titelleiste klappt um
     var header = el('div', { class: 'p-panel-header mpo-addons-ko-header', onclick: function () { open = !open; update(); } }, [
-      title, el('div', { class: 'p-panel-header-actions p-panel-icons-end mpo-addons-ko-actions' }, [progress, run, toggle])
+      title, el('div', { class: 'p-panel-header-actions p-panel-icons-end mpo-addons-ko-actions' }, [progress, views, run, toggle])
     ]);
     var body = el('div', { class: 'p-panel-content mpo-addons-ko-body' });
+    // Abstimmung Zeile <-> Kreisstück: ein Zuhörer für den ganzen Inhalt, weil update() Zeilen und Stücke neu baut
+    function follow(ev) {
+      var at = ev.target && ev.target.closest ? ev.target.closest('[data-mpo-addons-place]') : null;
+      highlight(at ? at.getAttribute('data-mpo-addons-place') : null);
+    }
+    body.addEventListener('mouseover', follow);
+    body.addEventListener('focusin', follow);
+    body.addEventListener('mouseleave', function () { highlight(null); });
     var content = el('div', { class: 'mpo-addons-ko-content', id: ID + '-content', role: 'region' }, [body]);
     var panel = el('div', { class: 'p-panel p-component p-panel-toggleable mpo-addons-ko', id: ID }, [header, content]);
-    return { wrap: el('div', { class: 'mpo-addons-ko-wrap' }, [panel]), title: title, progress: progress, run: run,
+    return { wrap: el('div', { class: 'mpo-addons-ko-wrap' }, [panel]), title: title, progress: progress, run: run, views: views,
       icon: icon, toggle: toggle, content: content, body: body, anchor: null, watch: null, watchView: null };
   }
 
-  // Nur die ersten sechs Plätze bekommen eine Farbe, damit Tabelle und Diagramm (#7) dieselbe Legende haben; der Rest
+  // Nur die ersten sechs Plätze bekommen eine Farbe, damit Tabelle und Ring dieselbe Legende haben; der Rest
   // steckt in „Weitere“. Die Farbe hängt als Klasse an der Zeile (setzt --mpo-addons-ko-color), damit Quadrat und
   // Diagramm sie von dort nehmen, ohne die Farbwerte im Script zu kennen.
   function table(people) {
@@ -436,11 +460,20 @@
       return el('td', { class: 'mpo-addons-ko-' + kind + (numeric ? ' mpo-addons-ko-num' : ''), text: String(value) });
     }
     function swatch() { return el('td', { class: 'mpo-addons-ko-swatch-cell' }, [el('span', { class: 'mpo-addons-ko-swatch', 'aria-hidden': 'true' })]); }
+    // Balken: bemessen am größten Wert der aktuellen Sortierung (bei „Weitere“ ohne Balken, darum leer)
+    var bars = chart === 'bars', most = Math.max.apply(null, people.map(measure));
+    function bar(p) {
+      if (!bars) return null;
+      var share = p ? Math.round(measure(p) / most * 1000) / 10 : 0;
+      return el('td', { class: 'mpo-addons-ko-bar-cell', 'aria-hidden': 'true' },
+        p ? [el('span', { class: 'mpo-addons-ko-bar', style: 'width:' + share + '%' })] : []);
+    }
     function row(p, place) {
       var numbers = p.numbers.slice().sort(function (a, b) { return a - b; }).join(', ');
-      return el('tr', { class: 'mpo-addons-ko-person mpo-addons-ko-color-' + (place < COLORED ? place + 1 : 'rest') }, [
+      var key = placeKey(place);
+      return el('tr', { class: 'mpo-addons-ko-person mpo-addons-ko-color-' + key, 'data-mpo-addons-place': key }, [
         swatch(), cell('name', p.name), cell('numbers', numbers), cell('units', unitList(p.units)),
-        cell('duties', grouped(p.duties), true), cell('hours', hours(p.ms), true)]);
+        cell('duties', grouped(p.duties), true), cell('hours', hours(p.ms), true), bar(p)]);
     }
     // Spaltenüberschrift, nach der sortiert werden kann: ein Knopf, aria-sort sagt, ob gerade nach ihr sortiert ist
     function sortable(key, label, hint) {
@@ -454,23 +487,24 @@
     var top = people.slice(0, COLORED), rest = people.slice(COLORED);
     var body = top.map(row);
     if (rest.length) {
-      var sum = { duties: 0, ms: 0 };
-      rest.forEach(function (p) { sum.duties += p.duties; sum.ms += p.ms; });
+      var sum = summed(rest);
       var flip = el('button', { type: 'button', class: 'mpo-addons-ko-flip', 'aria-expanded': String(restOpen),
         title: restOpen ? 'Weitere Kolleg*innen ausblenden' : 'Weitere Kolleg*innen einblenden' }, [
         el('span', { class: 'pi ' + (restOpen ? 'pi-chevron-down' : 'pi-chevron-right'), 'aria-hidden': 'true' }),
         'Weitere (' + rest.length + ')']);
       // die ganze Zeile klappt um; der Knopf darin ist für Tastatur und Vorleser
-      body.push(el('tr', { class: 'mpo-addons-ko-more mpo-addons-ko-color-rest', onclick: function () { restOpen = !restOpen; update(); } }, [
+      body.push(el('tr', { class: 'mpo-addons-ko-more mpo-addons-ko-color-rest', 'data-mpo-addons-place': 'rest',
+        onclick: function () { restOpen = !restOpen; update(); } }, [
         swatch(), el('td', { class: 'mpo-addons-ko-name' }, [flip]), cell('numbers', ''), cell('units', ''),
-        cell('duties', grouped(sum.duties), true), cell('hours', hours(sum.ms), true)]));
+        cell('duties', grouped(sum.duties), true), cell('hours', hours(sum.ms), true), bar(null)]));
       if (restOpen) rest.forEach(function (p, i) { body.push(row(p, COLORED + i)); });
     }
-    return el('table', { class: 'mpo-addons-ko-table' }, [
+    return el('table', { class: 'mpo-addons-ko-table' + (bars ? ' mpo-addons-ko-wide' : '') }, [
       el('thead', null, [el('tr', null, [
         el('th', { class: 'mpo-addons-ko-swatch-cell' }), el('th', { text: 'Name' }), el('th', { text: 'DNr.' }),
         el('th', { text: 'Einheiten', title: 'Einheiten der gemeinsamen Dienste, mit Anzahl' }),
-        sortable('duties', 'Dienste', 'Gemeinsame Dienste'), sortable('hours', 'Stunden', 'Gemeinsame Stunden')
+        sortable('duties', 'Dienste', 'Gemeinsame Dienste'), sortable('hours', 'Stunden', 'Gemeinsame Stunden'),
+        bars ? el('th', { class: 'mpo-addons-ko-bar-cell', 'aria-hidden': 'true' }) : null
       ])]),
       el('tbody', null, body)
     ]);
@@ -482,6 +516,104 @@
     MPO.store.set(SORT_KEY, key);
     update();
   }
+  function showAs(key) {
+    if (chart === key) return;
+    chart = key;
+    MPO.store.set(CHART_KEY, key);
+    update();
+  }
+  // Wert der aktuellen Sortierung: danach richten sich Kreisstücke und Balken
+  function measure(p) { return sortKey === 'hours' ? p.ms : p.duties; }
+  function summed(list) {
+    var sum = { duties: 0, ms: 0 };
+    list.forEach(function (p) { sum.duties += p.duties; sum.ms += p.ms; });
+    return sum;
+  }
+  // Platz 0 … 5 hat eine Farbe ('1' … '6'), alle weiteren gehören zu „Weitere“ ('rest'); so heißen auch die Klassen
+  function placeKey(place) { return place < COLORED ? String(place + 1) : 'rest'; }
+  function dutiesText(n) { return grouped(n) + (n === 1 ? ' Dienst' : ' Dienste'); }
+
+  // ---- Kreis (Ring) ---------------------------------------------------------------------
+  // Selbst gezeichnet als SVG, ohne Bibliothek. Ein Stück je Zeile der eingeklappten Tabelle (die ersten sechs und
+  // „Weitere“), im Uhrzeigersinn ab zwölf Uhr, Größe nach dem Wert der aktuellen Sortierung. Keine Prozentwerte: Der
+  // Ring ist kein Ganzes (mehrere Kolleg*innen teilen sich dieselben Dienste); die echten Zahlen stehen im Hinweis am
+  // Stück und, solange es überfahren wird, in der Mitte.
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var MID = 100, OUTER = 88, INNER = 56, POP = 6; // in Einheiten der viewBox 0 0 200 200; POP: Hervortreten
+  // Lücke zwischen den Stücken (Bogenmaß), gezeichnet statt als Strich in Hintergrundfarbe: Die Farben des Portals
+  // sind in der dunklen Darstellung nicht verlässlich zu lesen. Ein Stück schrumpft höchstens auf ein Drittel.
+  var GAP = 0.025;
+  function svg(tag, attrs, children) {
+    var e = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    (children || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function point(radius, angle) {
+    function round(n) { return Math.round(n * 100) / 100; }
+    return round(MID + radius * Math.sin(angle)) + ' ' + round(MID - radius * Math.cos(angle));
+  }
+  // Ringstück von Winkel a bis b (Bogenmaß, 0 = zwölf Uhr). Ein voller Ring sind zwei Kreise (evenodd), weil ein
+  // Bogen mit gleichem Anfang und Ende nichts zeichnet.
+  function sector(a, b) {
+    if (b - a >= 2 * Math.PI - 1e-9) {
+      return ['M', point(OUTER, 0), 'A', OUTER, OUTER, 0, 1, 1, point(OUTER, Math.PI), 'A', OUTER, OUTER, 0, 1, 1, point(OUTER, 0), 'Z',
+        'M', point(INNER, 0), 'A', INNER, INNER, 0, 1, 0, point(INNER, Math.PI), 'A', INNER, INNER, 0, 1, 0, point(INNER, 0), 'Z'].join(' ');
+    }
+    var large = b - a > Math.PI ? 1 : 0;
+    return ['M', point(OUTER, a), 'A', OUTER, OUTER, 0, large, 1, point(OUTER, b),
+      'L', point(INNER, b), 'A', INNER, INNER, 0, large, 0, point(INNER, a), 'Z'].join(' ');
+  }
+  function ring(people) {
+    var slices = people.slice(0, COLORED).map(function (p, i) {
+      return { place: placeKey(i), label: p.name, duties: p.duties, ms: p.ms, value: measure(p) };
+    });
+    var rest = people.slice(COLORED);
+    if (rest.length) {
+      var sum = summed(rest);
+      slices.push({ place: 'rest', label: 'Weitere (' + rest.length + ')', duties: sum.duties, ms: sum.ms,
+        value: sortKey === 'hours' ? sum.ms : sum.duties });
+    }
+    var total = slices.reduce(function (n, s) { return n + s.value; }, 0), angle = 0;
+    centers = {};
+    var paths = slices.map(function (s) {
+      var sweep = total ? s.value / total * 2 * Math.PI : 0, middle = angle + sweep / 2;
+      var gap = slices.length > 1 ? Math.min(GAP, sweep / 3) / 2 : 0;
+      var path = svg('path', { class: 'mpo-addons-ko-slice mpo-addons-ko-color-' + s.place, d: sector(angle + gap, angle + sweep - gap),
+        'fill-rule': 'evenodd', 'data-mpo-addons-place': s.place,
+        style: '--mpo-addons-ko-dx:' + (POP * Math.sin(middle)).toFixed(2) + 'px;--mpo-addons-ko-dy:' + (-POP * Math.cos(middle)).toFixed(2) + 'px' },
+        [svg('title', null, [s.label + ': ' + dutiesText(s.duties) + ', ' + hours(s.ms) + ' Stunden'])]);
+      centers[s.place] = [dutiesText(s.duties), hours(s.ms) + ' Stunden'];
+      angle += sweep;
+      return path;
+    });
+    centers[''] = [grouped(people.length), people.length === 1 ? 'Kolleg*in' : 'Kolleg*innen'];
+    var lines = [svg('text', { x: MID, y: MID - 2, class: 'mpo-addons-ko-center-main', 'text-anchor': 'middle' }, [centers[''][0]]),
+      svg('text', { x: MID, y: MID + 18, class: 'mpo-addons-ko-center-sub', 'text-anchor': 'middle' }, [centers[''][1]])];
+    return svg('svg', { class: 'mpo-addons-ko-chart', viewBox: '0 0 ' + 2 * MID + ' ' + 2 * MID, role: 'img',
+      'aria-label': 'Kreis der Kolleg*innen nach ' + (sortKey === 'hours' ? 'Stunden' : 'Diensten') }, paths.concat(lines));
+  }
+  // Zeile und Stück desselben Platzes hervorheben; in der Mitte stehen dann dessen Dienste und Stunden
+  function highlight(place) {
+    hovered = place;
+    if (!ui) return;
+    [].forEach.call(ui.body.querySelectorAll('[data-mpo-addons-place]'), function (e) {
+      e.classList.toggle('mpo-addons-ko-hot', e.getAttribute('data-mpo-addons-place') === place);
+    });
+    var ringView = ui.body.querySelector('.mpo-addons-ko-chart');
+    if (!ringView) return;
+    var on = !!place && !!centers[place], lines = ringView.querySelectorAll('text');
+    ringView.classList.toggle('mpo-addons-ko-hovering', on);
+    lines[0].textContent = centers[on ? place : ''][0];
+    lines[1].textContent = centers[on ? place : ''][1];
+  }
+  // Tabelle mit Ring daneben (bricht bei schmalem Fenster darunter um) oder, bei „Balken“, die Tabelle allein
+  function overviewView(people) {
+    var list = table(people);
+    if (chart === 'bars') return list;
+    return MPO.el('div', { class: 'mpo-addons-ko-layout' }, [MPO.el('div', { class: 'mpo-addons-ko-table-wrap' }, [list]), ring(people)]);
+  }
+
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function note(message) { return MPO.el('p', { class: 'mpo-addons-ko-note', text: message }); }
 
@@ -516,6 +648,12 @@
     ui.run.title = running ? 'MPO-Addons: startet keine weiteren Abfragen; schon Geholtes bleibt' : RUN_TITLE;
     ui.run.disabled = !running && !free;
     ui.progress.textContent = running ? (batch - queue.length - active) + ' von ' + batch : '';
+    ui.views.hidden = !open;
+    [].forEach.call(ui.views.querySelectorAll('button'), function (b) {
+      var on = b.getAttribute('data-mpo-addons-view') === chart;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('p-button-text', !on);
+    });
 
     function again(label, hint) {
       return el('button', { type: 'button', class: 'p-button p-component p-button-sm', text: label, title: hint,
@@ -547,7 +685,7 @@
       result = true;
       var kept = rows.filter(function (r) { return !failed[r.unit]; });
       var people = ranked(overview(kept), sortKey);
-      if (people.length) content = [table(people)];
+      if (people.length) content = [overviewView(people)];
       else if (kept.length || !state.locked) content = [note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.')];
     }
     // Gescheiterte Abfragen neben der Übersicht oder dem Hinweis „fehlen Besetzungen“, und zwar oben: Der Inhalt
@@ -564,6 +702,7 @@
     }
     ui.body.textContent = '';
     content.forEach(function (c) { ui.body.appendChild(c); });
+    highlight(hovered);
   }
 
   // Knopf „Daten neu laden“ des Portals in derselben Ansicht drücken, wie von Hand
@@ -674,10 +813,11 @@
     update();
   }
 
-  Promise.all([MPO.settings.get('duties_colleagues'), MPO.store.get(SORT_KEY, 'duties')]).then(function (values) {
-    var on = values[0], stored = values[1];
+  Promise.all([MPO.settings.get('duties_colleagues'), MPO.store.get(SORT_KEY, 'duties'), MPO.store.get(CHART_KEY, 'pie')]).then(function (values) {
+    var on = values[0];
     if (!on) { stopReading(); return; }
-    if (stored === 'hours') sortKey = 'hours';
+    if (values[1] === 'hours') sortKey = 'hours';
+    if (values[2] === 'bars') chart = 'bars';
     var stop = null;
     MPO.route(function () {
       if (PATH_RE.test(location.pathname)) {
