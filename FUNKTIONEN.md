@@ -137,8 +137,8 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
   `topborder`. Zahlen im Format de-AT, Anzahl ganzzahlig. Welche Zelle die Anzahl enthält, liest das Modul aus der
   Kopfzeile, weil die Zellbreiten je Ansicht verschieden sind.
 - Drei Ausprägungen:
-  MA-Dienste (`app-employee-shift-list`): Zeilen mit Nullen stehen da (laut Template des RPT, das die Zeilen ohne
-  Bedingung ausgibt); den Bereich gibt es erst, wenn eine Mitarbeiter*in gewählt ist.
+  MA-Dienste (`app-employee-shift-list`): Zeilen mit Nullen stehen da, auch bei breitem Fenster (das Template des
+  RPT gibt die Zeilen ohne Bedingung aus); den Bereich gibt es erst, wenn eine Mitarbeiter*in gewählt ist.
   Meine Dienste (`lib-mpo-employee-shift-list`) bei Fenstern über 990 px Breite: Das Portal lässt solche Zeilen
   schon selbst leer (Zeile ohne Zellen, Höhe 0); das Modul lässt sie in Ruhe.
   Meine Dienste bei Fenstern bis 990 px Breite (eigene Ansicht ohne Tabelle, Überschrift „Personalpos.“, Bereich
@@ -155,9 +155,10 @@ Stand: Version 0.2.1 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 - Zustand: fertig, getestet (smoke, behaviour). Live geprüft am 2026-12-03 in Chrome mit dem Build als Seitenscript:
   Meine Dienste in der Ansicht für schmale Fenster (in der Seite erzwungen, das Fenster selbst blieb breit; Filter
   „Einheit“, „Bereitschaft“, „Event-Name“: Zeilen mit Anzahl 0 verschwinden, nach dem Leeren sind sie wieder da,
-  Raster „Dienst“ und „Gesamt“ bleiben) und in der breiten Ansicht (Filter „Startort“: nichts zu tun, nichts kaputt). MA-Dienste: Start des Moduls nach Navigation im RPT live geprüft;
-  die Statistik dort nicht, weil dafür eine Mitarbeiter*in gewählt sein muss. Ihr Aufbau ist aus dem Template des
-  RPT abgelesen.
+  Raster „Dienst“ und „Gesamt“ bleiben) und in der breiten Ansicht (Filter „Startort“: nichts zu tun, nichts
+  kaputt). MA-Dienste: Start des Moduls nach Navigation im RPT und, mit einer gewählten Mitarbeiter*in bei breitem
+  Fenster, die Statistik: Die Tabelle „Personalposition“ wird erkannt, die Zeilen mit Anzahl 0 sind ausgeblendet.
+  Der Aufbau dort war zuvor nur aus dem Template des RPT abgelesen und hat sich bestätigt.
 
 ## 3. Gemeinsamer Code
 
@@ -219,7 +220,8 @@ für die Statistik der Dienste: `pages.rptDuties`, `pages.mpoDuties`, `pages.dut
   Falls das stört: eigene Sortierung per Klick auf die Spaltenköpfe nachrüsten.
 - K3: hängt an Details von PrimeNG (Klassen `p-select-label`, `p-disabled`, `aria-controls`, Animationsdauer).
   Findet das Modul den Eintrag nicht, bleibt der Portal-Standard und in der Konsole steht eine Warnung.
-- D1: Statistik in MA-Dienste noch nicht live gesehen (nur das Template des RPT und der Start des Moduls dort);
-  mit einer gewählten Mitarbeiter*in und einem Filter gegenprüfen. Hängt an den Klassen `bottomborder`/`topborder` und den Überschriften „Personalposition“,
-  „Personalpos.“, „Anzahl“: Ändert das Portal sie, bleibt die Statistik unverändert.
+- D1: noch nicht als installiertes Userscript geprüft (nur als Seitenscript), und die schmale Ansicht von Meine
+  Dienste nur in der Seite erzwungen, nicht in einem schmalen Fenster oder am Handy. Hängt an den Klassen
+  `bottomborder`/`topborder` und den Überschriften „Personalposition“, „Personalpos.“, „Anzahl“: Ändert das Portal
+  sie, bleibt die Statistik unverändert.
 - K1: Kursdetails ohne `?id=` (falls es solche Routen gibt) nur über das Feld „Nummer“ geprüft, in echt noch nicht gesehen.

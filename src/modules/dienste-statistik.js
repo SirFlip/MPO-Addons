@@ -5,7 +5,7 @@
 // und zeigt sie wieder, sobald ihre Anzahl größer als 0 ist. Nur Anzeige: keine Abfrage, nichts wird entfernt.
 // Einstellung duties_stats_hide_empty in core/fields.js.
 //
-// Am Live-System angesehen (2026-12-03; MA-Dienste nur im Template des RPT, siehe FUNKTIONEN.md), darum so gebaut:
+// Am Live-System angesehen (2026-12-03, beide Seiten; siehe FUNKTIONEN.md), darum so gebaut:
 // - Keine PrimeNG-Tabelle, sondern Zeilen aus div.flex mit je einer Zelle pro Spalte. Die Kopfzeile trägt die
 //   Klasse „bottomborder“, ihre erste Zelle heißt „Personalposition“ (Meine Dienste bei Fenstern bis 990 px
 //   Breite: „Personalpos.“), die Zeile „Gesamt“ trägt „topborder“. Die Zellen sind je nach Ansicht verschieden

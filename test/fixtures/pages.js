@@ -93,7 +93,7 @@ module.exports = {
   },
 
   // MA-Dienste /rpt/workingtime/employeeshifts. Ohne positions: noch keine Mitarbeiter*in gewählt, dann fehlt
-  // der Bereich „Statistik“ (live nur so gesehen; der Bereich selbst ist nach dem Template des RPT gebaut).
+  // der Bereich „Statistik“ (der Bereich selbst ist nach dem Template des RPT gebaut, live bestätigt).
   rptDuties: function (positions) {
     return module.exports.rpt('<app-employee-shifts><div class="w-full flex items-center justify-between">' +
       '<p-autocomplete class="p-autocomplete p-component"><input class="p-autocomplete-input" placeholder="Angestellten auswählen"' +
