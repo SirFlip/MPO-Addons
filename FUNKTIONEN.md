@@ -1,6 +1,6 @@
 # MPO-Addons – Funktionsinventar
 
-Stand: Version 0.5.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten oder Login-Portal),
+Stand: Version 0.6.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten oder Login-Portal),
 **K** = Kurse (MPO Ausbildung), weitere Buchstaben nach Bedarf (**D** Dienste, **E** Events, **R** RPT …).
 
 ## 1. Überblick nach Seite
