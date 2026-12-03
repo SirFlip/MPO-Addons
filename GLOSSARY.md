@@ -119,6 +119,41 @@ Die zweite Zeile unter dem Titel, die die Kursliste nur bei Anrechnungskursen ze
 **Beschreibung**:
 Der längere Text zu einem Kurs, den die Kursliste nicht zeigt.
 
+### Dienste
+
+**Dienst**:
+Eine Zeitspanne, für die eine Mitarbeiter*in auf eine Personalposition eingeteilt ist.
+_Avoid_: Schicht, Shift
+
+**MA-Dienste**:
+Die Seite im RPT, die die Dienste einer ausgewählten Mitarbeiter*in zeigt.
+_Avoid_: Mitarbeiterdienste
+
+**Meine Dienste**:
+Die Seite in MPO, die die Dienste der angemeldeten Person zeigt; dieselbe Ansicht wie MA-Dienste.
+
+**Einheit**:
+Die Gruppe von Personalpositionen, die gemeinsam einen Auftrag besetzt, etwa die Besatzung eines Fahrzeugs oder ein Trupp.
+_Avoid_: Normeinheit (außer als Filterbeschriftung des Portals), Team
+
+**Personalposition**:
+Ein Platz in einer Einheit, auf den genau eine Person eingeteilt wird.
+_Avoid_: Slot, Stelle
+
+**Besetzung**:
+Die Personen, die auf die Personalpositionen einer Einheit eingeteilt sind.
+_Avoid_: Besatzung (außer für ein Fahrzeug), Crew, Team
+
+**Kolleg\*in**:
+Eine Person, die in derselben Einheit eingeteilt ist wie die Person, deren Dienste gerade angezeigt werden. Gemeint ist der Mensch, nicht die Dienstnummer, unter der er eingeteilt ist.
+_Avoid_: Mitarbeiter*in (wenn die gemeinsame Einteilung gemeint ist)
+
+**Gemeinsamer Dienst**:
+Ein Dienst, in dem sich die eigene Einteilung mit der einer Kolleg*in zeitlich überschneidet.
+
+**Gemeinsame Stunden**:
+Die Dauer der zeitlichen Überschneidung mit einer Kolleg*in, über alle gemeinsamen Dienste summiert.
+
 ### Das Script
 
 **Funktion**:
