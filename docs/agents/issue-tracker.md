@@ -14,6 +14,23 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
+## Privacy: the tracker is public
+
+This repo and its issues are public. Nothing that identifies a real person at the Wiener Rotes Kreuz may appear in an
+issue title, body, comment, label, PR description, commit message or release note. That covers:
+
+- names of colleagues, user names, Dienstnummern, e-mail addresses, phone numbers and other contact data;
+- Kursnummern, dates and places of real courses, and anything that shows who attended what;
+- raw material from the Portal: page dumps, copied table rows, API responses, HAR files, console output with data,
+  and screenshots that show any of the above (crop or blur is not enough if the data stays readable).
+
+Describe the problem in words and with invented values, as the fixtures do (`Test Tina`, user `t.test`,
+Kursnummern `2639000x`). Before every `gh issue create`, `gh issue comment` or `gh issue edit`, reread the text for
+such data. When triaging, check what others posted too: if an issue or comment contains personal data, tell the
+user at once instead of quoting it further. If a case cannot be described without real data, ask the user first.
+
+## Repo
+
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.

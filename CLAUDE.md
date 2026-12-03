@@ -96,7 +96,8 @@ auf iOS ohne Transpiler laufen. Neuere Syntax ist möglich, wenn alle Ziel-Manag
 ### Issue tracker
 
 Issues und Specs liegen als GitHub Issues in SirFlip/MPO-Addons (`gh`-CLI). Das Repo ist öffentlich: keine
-persönlichen Daten in Issues. Siehe `docs/agents/issue-tracker.md`.
+persönlichen Daten in Issues, Kommentaren, PR-Texten, Commit-Messages und Release-Notizen (auch nicht in Screenshots
+oder kopierten Portal-Antworten), und fremde Beiträge darauf prüfen. Siehe `docs/agents/issue-tracker.md`, Abschnitt „Privacy“.
 
 ### Triage labels
 
