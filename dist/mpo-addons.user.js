@@ -2,7 +2,7 @@
 // @name         MPO-Addons
 // @namespace    mpo.hannes
 // @version      0.2.0
-// @description  Erweiterungen für das MPO-Portal des Wiener Roten Kreuzes (portal.wrk.at).
+// @description  Erweiterungen für das Portal des Wiener Roten Kreuzes (portal.wrk.at).
 // @author       Hannes
 // @license      MIT
 // @homepageURL  https://github.com/SirFlip/MPO-Addons
@@ -13,11 +13,12 @@
 // @run-at       document-end
 // @grant        GM.getValue
 // @grant        GM.setValue
+// @grant        GM.deleteValue
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_deleteValue
 // @grant        GM_addStyle
 // @grant        GM_registerMenuCommand
-// @grant        GM_openInTab
 // @grant        unsafeWindow
 // ==/UserScript==
 
@@ -404,7 +405,7 @@ MPO.settings = (function () {
   // K2 Live-Suche – modules/kurs-suche.js
   { key: 'courses_search', type: 'checkbox', def: true, group: 'Kurse',
     label: 'Suchfeld über der Kursliste („Kurse suchen“, „Meine Kurse“)',
-    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Seiten der Liste hinweg.' },
+    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Listenseiten hinweg.' },
 
   // K3 Zeilen pro Seite – modules/kurs-zeilen.js
   { key: 'courses_rows', type: 'select', def: '20', group: 'Kurse',
@@ -451,6 +452,7 @@ __SCRIPTS["modules/session.js"] = function () {
 // Das Login-Portal meldet nach einer einstellbaren Inaktivität ab (30 min bis 12 h, Auswahl auf /login/).
 // Beim Laden einer Portal-Seite wird die Sitzung per /login/api/session geprüft und bei Bedarf auf den
 // gewünschten Wert angehoben. Höchstens alle 5 Minuten, damit die API nicht bei jedem Klick befragt wird.
+// Schlägt die Prüfung fehl, gilt sie als nicht gemacht: die nächste Portal-Seite prüft wieder.
 // Einstellungen session_extend und session_target sind in core/fields.js definiert.
 (function () {
   var API = '/login/api/session';
@@ -463,17 +465,23 @@ __SCRIPTS["modules/session.js"] = function () {
       var on = v[0], target = parseInt(v[1], 10), last = v[2];
       if (!on || !target) return;
       if (Date.now() - last < THROTTLE_MS) return;
+      // Zeitstempel schon vor der Abfrage setzen, damit ein zweiter Tab nicht gleichzeitig prüft;
+      // bei einem Fehler wird er zurückgenommen.
+      function undo() { return MPO.store.set('session_last_check', last); }
       return MPO.store.set('session_last_check', Date.now()).then(function () {
         return MPO.api(API);
       }).then(function (session) {
         var current = session && session.maxInactiveInterval;
-        if (typeof current !== 'number') { MPO.warn('Sitzung: unerwartete Antwort', session); return; }
+        if (typeof current !== 'number') { MPO.warn('Sitzung: unerwartete Antwort', session); return undo(); }
         if (current >= target) { MPO.log('Sitzung: ' + current + ' s, nichts zu tun'); return; }
         return MPO.api(API, { method: 'PATCH', body: { maxInactiveInterval: target } }).then(function () {
           MPO.log('Sitzung: von ' + current + ' s auf ' + target + ' s angehoben');
           var sel = document.getElementById('maxInactiveInterval'); // Auswahl auf der Login-Portal-Seite nachziehen
           if (sel && sel.querySelector('option[value="' + target + '"]')) sel.value = String(target);
         });
+      }).catch(function (err) {
+        MPO.warn('Sitzung: Prüfung fehlgeschlagen, nächster Versuch auf der nächsten Portal-Seite', err);
+        return undo();
       });
     })
     .catch(function (err) { MPO.warn('Sitzung: Prüfung fehlgeschlagen', err); });
@@ -653,7 +661,7 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
     try {
       tap = typeof exportFunction === 'function' ? exportFunction(tapped, pw) : tapped; // Firefox: Funktion an die Seite übergeben
       pw.fetch = tap;
-    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Seite gefiltert', err); }
+    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Listenseite gefiltert', err); }
   }
 
   // ---- Vergleich ---------------------------------------------------------------
@@ -788,7 +796,7 @@ __SCRIPTS["modules/kurs-suche.js"] = function () {
       if (tr) tr.classList.toggle(HIDE, !hit);
       if (hit) shown++;
     });
-    return shown + ' von ' + heads.length + ' Kursen auf dieser Seite (übrige Seiten werden nicht durchsucht)';
+    return shown + ' von ' + heads.length + ' Kursen auf dieser Listenseite (die übrigen werden nicht durchsucht)';
   }
 
   // ---- Zustand anwenden ----------------------------------------------------------
@@ -897,7 +905,7 @@ __SCRIPTS["modules/kurs-zeilen.js"] = function () {
 (function () {
   var PATH_RE = /^\/mpo\/training\/(courses|mycourses)\/?$/i;
   var BUSY = 'mpo-addons-rows-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
-  var ANIMATION_MS = 400;
+  var ANIMATION_MS = 400; // Wartezeit: Animation des Portals (300 ms) plus Reserve
 
   function label(sel) {
     var l = sel.querySelector('.p-select-label');

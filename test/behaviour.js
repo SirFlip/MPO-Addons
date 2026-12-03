@@ -11,7 +11,7 @@ function load(url, html, fetchImpl) {
   const dom = new JSDOM('<!doctype html><html><head></head><body>' + html + '</body></html>',
     { url, runScripts: 'outside-only', virtualConsole: new VirtualConsole(), pretendToBeVisual: true });
   const w = dom.window;
-  w.GM = { getValue: async (k) => store[k], setValue: async (k, v) => { store[k] = v; } };
+  w.GM = { getValue: async (k) => store[k], setValue: async (k, v) => { store[k] = v; }, deleteValue: async (k) => { delete store[k]; } };
   w.fetch = fetchImpl || (async () => okJson({ maxInactiveInterval: 43200 }));
   w.__MPO_ADDONS_TEST__ = (ev) => { w.__scope = ev; };
   w.eval(code);
@@ -46,6 +46,10 @@ function sessionFetch(current) {
   t('store: Objekt gespeichert als JSON', store['t_obj'] === '{"a":1,"b":"x"}');
   t('store: Objekt gelesen', JSON.stringify(await w.MPO.store.get('t_obj')) === '{"a":1,"b":"x"}');
   t('store: Default bei fehlendem Wert', (await w.MPO.store.get('t_missing', 42)) === 42);
+  await w.MPO.store.remove('t_obj');
+  t('store: remove löscht den Wert', !('t_obj' in store) && (await w.MPO.store.get('t_obj', 7)) === 7);
+  t('kopf: Löschen im Speicher angefordert, Ungenutztes nicht', /@grant\s+GM\.deleteValue/.test(code) && /@grant\s+GM_deleteValue/.test(code) && !/GM_openInTab/.test(code));
+  t('kopf: Beschreibung nennt das Portal, nicht das „MPO-Portal“', /@description\s+.*das Portal des Wiener Roten Kreuzes/.test(code) && !/MPO-Portal/.test(code));
 
   // ---- Einstellungen ---------------------------------------------------------
   await wait(50);
@@ -150,6 +154,21 @@ function sessionFetch(current) {
   w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), sf); windows.push(w);
   await wait(80);
   t('session: nur anheben, nie senken', sf.calls.length === 1);
+  // Prüfung schlägt fehl: die nächste Portal-Seite prüft wieder, nicht erst nach 5 Minuten
+  delete store['session_last_check']; store['session_target'] = '"43200"';
+  w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), async () => ({ ok: false, status: 503, headers: { get: () => '' } })); windows.push(w);
+  await wait(80);
+  sf = sessionFetch(21600);
+  w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), sf); windows.push(w);
+  await wait(80);
+  t('session: nach HTTP-Fehler prüft die nächste Portal-Seite erneut', sf.calls.length === 2);
+  delete store['session_last_check'];
+  w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), async () => okJson({ unerwartet: true })); windows.push(w);
+  await wait(80);
+  sf = sessionFetch(21600);
+  w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), sf); windows.push(w);
+  await wait(80);
+  t('session: nach unerwarteter Antwort prüft die nächste Portal-Seite erneut', sf.calls.length === 2);
   delete store['session_last_check']; store['session_extend'] = 'false';
   sf = sessionFetch(1800);
   w = load('https://portal.wrk.at/mpo/', pages.mpoStart([]), sf); windows.push(w);
@@ -308,7 +327,7 @@ function sessionFetch(current) {
   let tb = pages.courseRows(w.document, pages.courses());
   await type('bls');
   const hidden = () => [...tb.children].map((e) => (e.classList.contains('mpo-addons-ks-hide') ? 'x' : 'o')).join('');
-  t('kurs-suche: ohne Daten werden die sichtbaren Zeilen gefiltert', !ksOn() && hidden() === 'xxooxxxx' && /^1 von 4 Kursen auf dieser Seite/.test(ksCount()));
+  t('kurs-suche: ohne Daten werden die sichtbaren Zeilen gefiltert', !ksOn() && hidden() === 'xxooxxxx' && /^1 von 4 Kursen auf dieser Listenseite/.test(ksCount()));
   pages.courseRows(w.document, pages.courses().slice(2)); // Angular blättert
   await wait(200);
   t('kurs-suche: ohne Daten, nach dem Blättern nachgezogen', hidden() === 'xxxx' && /^0 von 2 Kursen/.test(ksCount()));

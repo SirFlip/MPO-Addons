@@ -29,6 +29,8 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
 - Beim Laden einer Portal-Seite (höchstens alle 5 Minuten, Zeitstempel `session_last_check` im Speicher):
   `GET /login/api/session` liefert `{ id, creationTime, maxInactiveInterval }` (Sekunden).
   Ist `maxInactiveInterval` kleiner als der Zielwert: `PATCH /login/api/session` mit `{ "maxInactiveInterval": <Ziel> }`.
+- Schlägt die Prüfung fehl (HTTP-Fehler, unerwartete Antwort), wird der Zeitstempel zurückgenommen: die nächste
+  Portal-Seite prüft wieder, nicht erst nach 5 Minuten.
 - Nur anheben, nie senken. Auf der Login-Portal-Seite wird die Auswahl `#maxInactiveInterval` nachgezogen.
 - Werte, die das Portal selbst anbietet: 1800, 3600, 21600, 43200 Sekunden.
 - Einstellungen: `session_extend` (Checkbox, Standard an), `session_target` (Auswahl, Standard 43200 = 12 h).
@@ -95,7 +97,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
   Angular-Router); mit Strg/Mittelklick wie gewohnt im neuen Tab. Die Eingabe bleibt je Seite erhalten, solange
   das Portal nicht neu geladen wird: nach „Zurück“ steht der Filter wieder da.
 - Ersatzmodus, wenn Mitlesen nicht möglich ist (Userscript-Manager ohne Zugriff auf `fetch` der Seite): gefiltert werden nur die
-  sichtbaren Zeilen des Portals, der Zähler sagt das dazu („… auf dieser Seite“).
+  sichtbaren Zeilen des Portals, der Zähler sagt das dazu („… auf dieser Listenseite“).
 - Einstellung: `courses_search` (Checkbox, Standard an). Aus: kein Suchfeld, `fetch` der Seite wird zurückgesetzt.
 - Zustand: fertig, getestet (smoke, behaviour), live geprüft am 2026-11-30 in Chrome mit dem Build als Seitenscript
   (271 Kurse, „bls“ → 42 Treffer; Tabs, Klick in die Details und zurück). Noch nicht über Tampermonkey installiert geprüft.
@@ -108,7 +110,7 @@ Stand: Version 0.2.0 (2026-11-30). IDs: **A** = allgemein (alle Portal-Seiten od
 - Am Live-System ausgemessen (PrimeNG mit `p-motion`), darum so gebaut:
   bei leerer Tabelle ist die Auswahl deaktiviert (`p-disabled`), das Modul wartet darauf, dass sie bedienbar wird;
   der Fokus wird vorher mit `preventScroll` in die Auswahl gesetzt, sonst scrollt der Browser beim Aufklappen hin;
-  die Einträge werden über `aria-controls` gesucht; geklickt wird erst nach der Einblend-Animation (400 ms), sonst
+  die Einträge werden über `aria-controls` gesucht; geklickt wird erst nach der Einblend-Animation (300 ms, gewartet wird 400 ms), sonst
   bleibt die Auswahl im Zustand „aufgeklappt“ hängen; danach scrollt das Portal zum Tabellenanfang, die
   Scroll-Position wird solange festgehalten. Währenddessen ist die aufgeklappte Liste unsichtbar
   (`html.mpo-addons-rows-busy`). Dauer etwa 0,8 s nach dem Laden der Liste.

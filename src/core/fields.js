@@ -34,7 +34,7 @@
   // K2 Live-Suche – modules/kurs-suche.js
   { key: 'courses_search', type: 'checkbox', def: true, group: 'Kurse',
     label: 'Suchfeld über der Kursliste („Kurse suchen“, „Meine Kurse“)',
-    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Seiten der Liste hinweg.' },
+    hint: 'Filtert beim Tippen alle geladenen Kurse nach Titel, Untertitel, Beschreibung und Nummer, über alle Listenseiten hinweg.' },
 
   // K3 Zeilen pro Seite – modules/kurs-zeilen.js
   { key: 'courses_rows', type: 'select', def: '20', group: 'Kurse',

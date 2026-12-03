@@ -2,7 +2,7 @@
 // @name         MPO-Addons
 // @namespace    mpo.hannes
 // @version      0.2.0
-// @description  Erweiterungen für das MPO-Portal des Wiener Roten Kreuzes (portal.wrk.at).
+// @description  Erweiterungen für das Portal des Wiener Roten Kreuzes (portal.wrk.at).
 // @author       Hannes
 // @license      MIT
 // @homepageURL  https://github.com/SirFlip/MPO-Addons
@@ -13,10 +13,11 @@
 // @run-at       document-end
 // @grant        GM.getValue
 // @grant        GM.setValue
+// @grant        GM.deleteValue
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_deleteValue
 // @grant        GM_addStyle
 // @grant        GM_registerMenuCommand
-// @grant        GM_openInTab
 // @grant        unsafeWindow
 // ==/UserScript==

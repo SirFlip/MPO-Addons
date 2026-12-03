@@ -61,7 +61,7 @@
     try {
       tap = typeof exportFunction === 'function' ? exportFunction(tapped, pw) : tapped; // Firefox: Funktion an die Seite übergeben
       pw.fetch = tap;
-    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Seite gefiltert', err); }
+    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Listenseite gefiltert', err); }
   }
 
   // ---- Vergleich ---------------------------------------------------------------
@@ -196,7 +196,7 @@
       if (tr) tr.classList.toggle(HIDE, !hit);
       if (hit) shown++;
     });
-    return shown + ' von ' + heads.length + ' Kursen auf dieser Seite (übrige Seiten werden nicht durchsucht)';
+    return shown + ' von ' + heads.length + ' Kursen auf dieser Listenseite (die übrigen werden nicht durchsucht)';
   }
 
   // ---- Zustand anwenden ----------------------------------------------------------

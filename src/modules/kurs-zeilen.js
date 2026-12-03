@@ -15,7 +15,7 @@
 (function () {
   var PATH_RE = /^\/mpo\/training\/(courses|mycourses)\/?$/i;
   var BUSY = 'mpo-addons-rows-busy'; // an <html>: aufgeklappte Auswahl bleibt unsichtbar, solange das Script klickt (base.css)
-  var ANIMATION_MS = 400;
+  var ANIMATION_MS = 400; // Wartezeit: Animation des Portals (300 ms) plus Reserve
 
   function label(sel) {
     var l = sel.querySelector('.p-select-label');
