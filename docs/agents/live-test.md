@@ -22,15 +22,20 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
 
    ```js
    await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'http://127.0.0.1:8765/test/live/helpers.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-   __mpoLive.prepare();
+   await __mpoLive.start();
    ```
+
+   `start()` ist `prepare()` und `inject()` in einem (siehe „Einfügen“). Nach jedem Neuladen des Tabs beide Zeilen
+   in einem Aufruf wiederholen.
 
 ## Einfügen
 
 - `await __mpoLive.inject()` hängt `dist/mpo-addons.user.js` an `document.head`. Das Portal blockiert das nicht
   (kein CSP-Block).
-- Module, die Portal-Abfragen mitlesen (K2, D2), müssen vor diesen Abfragen laufen: über `/mpo/` (für das RPT über
-  `/rpt/`) einsteigen, dort einfügen und per Menüklick zur Zielseite gehen. Module, die nur das DOM beobachten (D1),
+- Module, die Portal-Abfragen mitlesen (K2, D2, E1), müssen vor diesen Abfragen laufen: über `/mpo/` (für das RPT
+  über `/rpt/`) einsteigen, dort einfügen und per Menüklick zur Zielseite gehen. Hat die Zielseite keinen
+  Menüeintrag (Event-Seite), führt `await __mpoLive.go('/rpt/planning/event/detail/…')` ohne Neuladen hin. Die
+  Seite direkt laden und dann einfügen prüft dagegen den Rückweg ohne mitgelesene Antwort. Module, die nur das DOM beobachten (D1),
   können auch in die schon geladene Zielseite eingefügt werden.
 - Die Kopie und die Helfer leben bis zum nächsten Neuladen des Tabs. Navigation innerhalb der SPA überstehen sie;
   der Wechsel zwischen `/mpo/` und `/rpt/` ist ein Neuladen.
@@ -56,6 +61,10 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   | `__mpoLive.koChart()` | Kreis bzw. Balken von „Kolleg*innen“: Ansicht und Umschalter, Lage und Größe von Tabelle und Ring, Stücke mit Farbnummern, Abweichung der Winkel von den Tabellenwerten, Mitte, Deckkraft und Hervortreten je Stück, Balkenbreiten, Hervorgehobenes |
   | `__mpoLive.koPoint(platz)` | Fensterkoordinaten der Mitte eines Kreisstücks (`'1'` … `'6'`, `'rest'`), für eine echte Mausbewegung |
   | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit (über Resource Timing; `prepare()` hebt den Puffer von 250 Einträgen an, nach einem Neuladen also wieder `prepare()`) |
+  | `__mpoLive.start()` | `prepare()` und `inject()` in einem |
+  | `__mpoLive.go(pfad)` | Navigation innerhalb der App ohne Neuladen (Angular folgt `popstate`), liefert den Pfad |
+  | `__mpoLive.timeline(fn, ms, n)` | löst `fn` aus und hält n-mal fest, ob eine Auswahl unsichtbar bedient wird (`B`) und eine Liste im DOM ist (`O`); „sichtbar“ zählt `O` ohne `B` |
+  | `__mpoLive.look(sel, vergleich)` | Ersatz fürs Bildschirmfoto: was unter der Maus getroffen wird, ob dort ein Tooltip hängt, Höhe, Farbe, Deckkraft, neben einem Vergleichselement |
   | `__mpoLive.blur()` | macht Namen und Tabellen für ein Bildschirmfoto unkenntlich |
   | `__mpoLive.shape(sel, tiefe)` | Gerüst eines Elements: Tags, eigene Klassen, Texte maskiert mit Länge, `_` für Leerzeichen am Rand |
   | `__mpoLive.pickSelf()` | wählt in MA-Dienste die angemeldete Person, geprüft an der `employeeId` der Abfrage |
@@ -104,7 +113,11 @@ Auszügen in Fixtures, Kommentaren oder Issues; dort steht nur, was er tut.
   läuft aber. Dann laufen auch CSS-Übergänge nicht: `getComputedStyle` liefert ihren Startwert, Hervorhebungen sehen
   aus, als fehlten sie. Werte mit `transition: none` am Element messen (`koChart()` tut das). Für ein Bild den
   Nutzer bitten, das Chrome-Fenster mit Claudes Tab nach vorn zu holen; geht es dann noch nicht, beurteilt der Nutzer
-  das Aussehen selbst im Tab.
+  das Aussehen selbst im Tab. Was ohne Bild geht: `look()` (Treffer unter der Maus, Tooltip, Maße und Farben im
+  Vergleich zum Vorbild daneben).
+- **Kurz sichtbar oder nicht.** Bedient ein Modul eine Auswahl des Portals, kann die Liste nach dem Klick noch über
+  1 s im DOM bleiben (Portal lädt nach). Der Endzustand zeigt das nicht: mit `timeline()` den Verlauf messen,
+  „sichtbar 0“ ist das Ziel.
 - **Ausgaben des Browser-Werkzeugs.** Zeichenketten mit `=`, `?`/`&` oder langen Zufallsfolgen werden geschwärzt
   („BLOCKED“), Ausgaben über etwa 1000 Zeichen abgeschnitten. Kurz ausgeben, Trennzeichen `:` und `|`, große
   Ergebnisse in `window.__x` ablegen und stückweise lesen. Die Abfrage läuft trotzdem: nicht blind wiederholen.

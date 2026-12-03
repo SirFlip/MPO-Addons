@@ -79,6 +79,50 @@
         document.head.appendChild(s);
       });
     },
+    // prepare() und inject() in einem: nach jedem Neuladen des Tabs der eine Aufruf nach dem Laden der Helfer
+    start: function (base) {
+      var prepared = live.prepare();
+      return live.inject(base).then(function (msg) { return prepared + ' | ' + msg; });
+    },
+    // Navigation innerhalb der App ohne Neuladen, für Seiten ohne Menüeintrag (etwa die Event-Seite): Angular folgt
+    // popstate. So läuft ein eingefügtes Script schon, wenn die Zielseite ihre Abfragen stellt (Mitlesen prüfen).
+    go: function (path) {
+      history.pushState({}, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+      return wait(1500).then(function () { return 'auf ' + location.pathname; });
+    },
+    // Zeitverlauf rund um eine Handlung: fn() auslösen, dann n-mal alle ms Millisekunden festhalten, ob eine Auswahl
+    // gerade unsichtbar bedient wird (B, Klasse mpo-addons-select-busy) und ob eine Liste im DOM ist (O). Ein
+    // Endzustand allein zeigt nicht, ob eine Liste kurz sichtbar war: „sichtbar“ zählt die Ticks mit O ohne B.
+    timeline: function (fn, ms, n) {
+      ms = ms || 100; n = n || 30;
+      var ticks = [], seen = 0, t0 = performance.now();
+      if (fn) fn();
+      var i = 0;
+      return new Promise(function (resolve) {
+        (function tick() {
+          var b = document.documentElement.classList.contains('mpo-addons-select-busy');
+          var o = !!document.querySelector('.p-select-overlay');
+          if (o && !b) seen++;
+          ticks.push(Math.round((performance.now() - t0) / 100) + ':' + (b ? 'B' : '-') + (o ? 'O' : ''));
+          if (++i >= n) { resolve('sichtbar ' + seen + ' | ' + ticks.join(' ')); return; }
+          setTimeout(tick, ms);
+        })();
+      });
+    },
+    // Wie ein Element unter der Maus wirkt, wenn kein Bildschirmfoto geht (Tab zeichnet nicht): was dort getroffen
+    // wird (für den Tooltip: title am getroffenen Element oder einem Vorfahren), Höhe, Farbe, Deckkraft; mit like
+    // als Vergleich (etwa der Pfeilknopf daneben).
+    look: function (sel, like) {
+      var e = typeof sel === 'string' ? document.querySelector(sel) : sel;
+      if (!e) return 'nicht gefunden';
+      var r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      var tipAt = hit; while (tipAt && !tipAt.title) tipAt = tipAt.parentElement;
+      function style(x) { var c = getComputedStyle(x), b = x.getBoundingClientRect(); return 'h' + Math.round(b.height) + ' ' + c.color + ' op' + c.opacity; }
+      return 'Treffer ' + (hit === e ? 'selbst' : hit && e.contains(hit) ? 'innen' : hit && hit.contains(e) ? 'Rahmen' : 'anderes') +
+        ' | Tooltip ' + (tipAt ? 'ja' : 'keiner') + ' | ' + style(e) +
+        (like ? ' | Vergleich ' + style(typeof like === 'string' ? document.querySelector(like) : like) : '');
+    },
     // Nach dem Test: alle Schlüssel mpo-addons:* entfernen und nachzählen
     cleanup: function () {
       var removed = 0, i, left = 0;
