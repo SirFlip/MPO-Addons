@@ -50,7 +50,7 @@
   var PARALLEL = 4;
   var RUN_TITLE = 'MPO-Addons: fragt die Besetzung jeder Einheit der gefilterten Dienste ab';
   var RELOAD_WAIT = 5000; // so lange darf das Portal nach „Daten neu laden“ brauchen, bis es die Dienste abfragt
-  var SORT_KEY = 'duties_colleagues_sort'; // gespeicherte Sortierung: 'shifts' oder 'hours'
+  var SORT_KEY = 'duties_colleagues_sort'; // gespeicherte Sortierung: 'duties' oder 'hours'
   // Plätze mit eigener Farbe; die übrigen stehen unter „Weitere“ und sind grau. Die Farben selbst stehen in
   // css/base.css (Klassen mpo-addons-ko-color-1 bis -6 und -rest setzen --mpo-addons-ko-color).
   var COLORED = 6;
@@ -74,8 +74,8 @@
   var batch = 0;       // Einheiten des laufenden Ladens, für den Fortschritt
   var picks = [];      // [{ box: p-multiselect, on: { Beschriftung: gewählt } }], gesehen in offenen Auswahllisten
   var pending = null;  // Zeitgeber: nach Änderungen im Portal einmal neu zeichnen
-  var order = 'shifts'; // Sortierung der Tabelle: 'shifts' (gemeinsame Dienste) oder 'hours' (gemeinsame Stunden)
-  var more = false;     // „Weitere“ ausgeklappt; im Modul, weil update() den Inhalt bei jeder Portal-Änderung neu baut
+  var sortKey = 'duties'; // Spalte, nach der die Tabelle sortiert ist: 'duties' (gemeinsame Dienste) oder 'hours'
+  var restOpen = false;   // „Weitere“ ausgeklappt; im Modul, weil update() den Inhalt bei jeder Portal-Änderung neu baut
 
   function text(e) { return e ? squash(e.textContent) : ''; }
   function inRpt() { return /^\/rpt\//i.test(location.pathname); } // MA-Dienste; sonst Meine Dienste (MPO)
@@ -334,21 +334,26 @@
         var a = p.shiftAssignment;
         var from = Math.max(r.from, Date.parse(a.shiftStartTime)), to = Math.min(r.to, Date.parse(a.shiftEndTime));
         if (!(to > from)) return;
-        var who = people[e.id] || (people[e.id] = { name: [e.lastName, e.firstName].filter(Boolean).join(', '), numbers: [], shifts: 0, ms: 0, units: {} });
+        var who = people[e.id] || (people[e.id] = { name: [e.lastName, e.firstName].filter(Boolean).join(', '), numbers: [], duties: 0, ms: 0, units: {} });
         var number = a.employment.employmentNumber;
         if (number !== null && number !== undefined && who.numbers.indexOf(number) < 0) who.numbers.push(number);
         (spans[e.id] || (spans[e.id] = [])).push([from, to]);
       });
       Object.keys(spans).forEach(function (id) {
         var who = people[id], name = unitName(r.unit);
-        who.shifts++;
+        who.duties++;
         who.ms += unionLength(spans[id]);
         who.units[name] = (who.units[name] || 0) + 1;
       });
     });
-    return Object.keys(people).map(function (id) { return people[id]; }).sort(function (a, b) {
-      var shifts = b.shifts - a.shifts, ms = b.ms - a.ms;
-      return (order === 'hours' ? ms || shifts : shifts || ms) || compare(a.name, b.name);
+    return Object.keys(people).map(function (id) { return people[id]; });
+  }
+  // Nach gemeinsamen Diensten, bei Gleichstand nach Stunden; nach Stunden umgekehrt; zuletzt nach Name, damit die
+  // Plätze und damit die Farben bei jedem Neuzeichnen gleich bleiben
+  function ranked(people, key) {
+    return people.slice().sort(function (a, b) {
+      var duties = b.duties - a.duties, ms = b.ms - a.ms;
+      return (key === 'hours' ? ms || duties : duties || ms) || compare(a.name, b.name);
     });
   }
   function compare(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
@@ -360,8 +365,10 @@
   // Stunden wie in der Statistik des Portals: zwei Nachkommastellen, Komma, Punkt als Tausendertrennzeichen
   function hours(ms) {
     var parts = (ms / 3600000).toFixed(2).split('.');
-    return parts[0].replace(/\B(?=(\d{3})+$)/g, '.') + ',' + parts[1];
+    return grouped(parts[0]) + ',' + parts[1];
   }
+  // ganze Zahl mit Punkt als Tausendertrennzeichen, wie im Portal
+  function grouped(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.'); }
 
   // ---- Besetzungen abfragen ---------------------------------------------------------
   // Nichts läuft: kein Laden, keine auslaufende Abfrage nach „Abbrechen“, kein Warten auf das Portal oder die Rechte
@@ -420,9 +427,9 @@
       icon: icon, toggle: toggle, content: content, body: body, anchor: null, watch: null, watchView: null };
   }
 
-  // Tabelle: Farbquadrat, Name, DNr., Einheiten, Dienste, Stunden. Die ersten sechs farbig, dann „Weitere (n)“ mit
-  // den Summen; ausgeklappt folgen darunter die übrigen, grau. Die Farbe hängt als Klasse an der Zeile (setzt
-  // --mpo-addons-ko-color), das Quadrat nimmt sie von dort.
+  // Nur die ersten sechs Plätze bekommen eine Farbe, damit Tabelle und Diagramm (#7) dieselbe Legende haben; der Rest
+  // steckt in „Weitere“. Die Farbe hängt als Klasse an der Zeile (setzt --mpo-addons-ko-color), damit Quadrat und
+  // Diagramm sie von dort nehmen, ohne die Farbwerte im Script zu kennen.
   function table(people) {
     var el = MPO.el;
     function cell(kind, value, numeric) {
@@ -433,11 +440,11 @@
       var numbers = p.numbers.slice().sort(function (a, b) { return a - b; }).join(', ');
       return el('tr', { class: 'mpo-addons-ko-person mpo-addons-ko-color-' + (place < COLORED ? place + 1 : 'rest') }, [
         swatch(), cell('name', p.name), cell('numbers', numbers), cell('units', unitList(p.units)),
-        cell('shifts', p.shifts, true), cell('hours', hours(p.ms), true)]);
+        cell('duties', grouped(p.duties), true), cell('hours', hours(p.ms), true)]);
     }
     // Spaltenüberschrift, nach der sortiert werden kann: ein Knopf, aria-sort sagt, ob gerade nach ihr sortiert ist
     function sortable(key, label, hint) {
-      var on = order === key;
+      var on = sortKey === key;
       return el('th', { class: 'mpo-addons-ko-num', 'aria-sort': on ? 'descending' : 'none' }, [
         el('button', { type: 'button', class: 'mpo-addons-ko-sort' + (on ? ' mpo-addons-ko-sorted' : ''), title: hint + ', absteigend sortieren',
           onclick: function () { sortBy(key); } }, [
@@ -447,31 +454,31 @@
     var top = people.slice(0, COLORED), rest = people.slice(COLORED);
     var body = top.map(row);
     if (rest.length) {
-      var sum = { shifts: 0, ms: 0 };
-      rest.forEach(function (p) { sum.shifts += p.shifts; sum.ms += p.ms; });
-      var flip = el('button', { type: 'button', class: 'mpo-addons-ko-flip', 'aria-expanded': String(more),
-        title: more ? 'Weitere Kolleg*innen ausblenden' : 'Weitere Kolleg*innen einblenden' }, [
-        el('span', { class: 'pi ' + (more ? 'pi-chevron-down' : 'pi-chevron-right'), 'aria-hidden': 'true' }),
+      var sum = { duties: 0, ms: 0 };
+      rest.forEach(function (p) { sum.duties += p.duties; sum.ms += p.ms; });
+      var flip = el('button', { type: 'button', class: 'mpo-addons-ko-flip', 'aria-expanded': String(restOpen),
+        title: restOpen ? 'Weitere Kolleg*innen ausblenden' : 'Weitere Kolleg*innen einblenden' }, [
+        el('span', { class: 'pi ' + (restOpen ? 'pi-chevron-down' : 'pi-chevron-right'), 'aria-hidden': 'true' }),
         'Weitere (' + rest.length + ')']);
       // die ganze Zeile klappt um; der Knopf darin ist für Tastatur und Vorleser
-      body.push(el('tr', { class: 'mpo-addons-ko-more mpo-addons-ko-color-rest', onclick: function () { more = !more; update(); } }, [
+      body.push(el('tr', { class: 'mpo-addons-ko-more mpo-addons-ko-color-rest', onclick: function () { restOpen = !restOpen; update(); } }, [
         swatch(), el('td', { class: 'mpo-addons-ko-name' }, [flip]), cell('numbers', ''), cell('units', ''),
-        cell('shifts', sum.shifts, true), cell('hours', hours(sum.ms), true)]));
-      if (more) rest.forEach(function (p, i) { body.push(row(p, COLORED + i)); });
+        cell('duties', grouped(sum.duties), true), cell('hours', hours(sum.ms), true)]));
+      if (restOpen) rest.forEach(function (p, i) { body.push(row(p, COLORED + i)); });
     }
     return el('table', { class: 'mpo-addons-ko-table' }, [
       el('thead', null, [el('tr', null, [
         el('th', { class: 'mpo-addons-ko-swatch-cell' }), el('th', { text: 'Name' }), el('th', { text: 'DNr.' }),
         el('th', { text: 'Einheiten', title: 'Einheiten der gemeinsamen Dienste, mit Anzahl' }),
-        sortable('shifts', 'Dienste', 'Gemeinsame Dienste'), sortable('hours', 'Stunden', 'Gemeinsame Stunden')
+        sortable('duties', 'Dienste', 'Gemeinsame Dienste'), sortable('hours', 'Stunden', 'Gemeinsame Stunden')
       ])]),
       el('tbody', null, body)
     ]);
   }
-  // Sortierung umschalten und merken (ohne Eintrag im Einstellungsdialog)
+  // Gemerkt wird ohne Eintrag im Einstellungsdialog: die Wahl fällt in der Tabelle, nicht dort
   function sortBy(key) {
-    if (order === key) return;
-    order = key;
+    if (sortKey === key) return;
+    sortKey = key;
     MPO.store.set(SORT_KEY, key);
     update();
   }
@@ -539,7 +546,7 @@
     } else {
       result = true;
       var kept = rows.filter(function (r) { return !failed[r.unit]; });
-      var people = overview(kept);
+      var people = ranked(overview(kept), sortKey);
       if (people.length) content = [table(people)];
       else if (kept.length || !state.locked) content = [note('In den gefilterten Diensten war niemand in derselben Einheit eingeteilt.')];
     }
@@ -667,9 +674,10 @@
     update();
   }
 
-  Promise.all([MPO.settings.get('duties_colleagues'), MPO.store.get(SORT_KEY, 'shifts')]).then(function (got) {
-    if (!got[0]) { stopReading(); return; }
-    if (got[1] === 'hours') order = 'hours';
+  Promise.all([MPO.settings.get('duties_colleagues'), MPO.store.get(SORT_KEY, 'duties')]).then(function (values) {
+    var on = values[0], stored = values[1];
+    if (!on) { stopReading(); return; }
+    if (stored === 'hours') sortKey = 'hours';
     var stop = null;
     MPO.route(function () {
       if (PATH_RE.test(location.pathname)) {

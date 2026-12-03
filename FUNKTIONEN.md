@@ -214,7 +214,7 @@ Portals, Selbstprüfung), #5 (Abbrechen, Fehler, nicht einsehbare Dienste) und #
   „Stunden“ sortiert nach Stunden, bei Gleichstand nach Diensten, ein Klick auf „Dienste“ wieder zurück (danach
   jeweils nach Name). Die Spalte, nach der sortiert ist, trägt ein Sortiersymbol (`aria-sort`). Die Farben richten
   sich nach dem Platz in der aktuellen Sortierung. Die Wahl bleibt über Seitenbesuche hinweg gespeichert
-  (`duties_colleagues_sort`, `shifts` oder `hours`; kein Eintrag im Einstellungsdialog).
+  (`duties_colleagues_sort`, `duties` oder `hours`; kein Eintrag im Einstellungsdialog).
 - Einheiten: je Kolleg*in die Einheiten der gemeinsamen Dienste mit Anzahl, etwa „RTW (9), KTW (2)“, nach Häufigkeit
   und bei Gleichstand nach Name. Name der Einheit ist der, den die Spalte „Einheit“ des Portals zeigt
   (`baseNormUnit.name` der Eltern-Einheit); Einheiten mit gleichem Namen zählen zusammen. Die Anzahlen ergeben je
@@ -415,7 +415,7 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `duties_colleagues` | Checkbox | an | D2 |
 
 Speicher: GM-Storage des Userscript-Managers, Werte als JSON; daneben `session_last_check` (Zeitstempel, A1) und
-`duties_colleagues_sort` (Sortierung der Tabelle in D2, `shifts` oder `hours`), beide ohne Eintrag im Dialog.
+`duties_colleagues_sort` (Sortierung der Tabelle in D2, `duties` oder `hours`), beide ohne Eintrag im Dialog.
 
 ## 7. Tests
 

@@ -91,7 +91,7 @@ module.exports = async function (h) {
   const koRun = () => ko().querySelector('button.mpo-addons-ko-run');
   const koProgress = () => ko().querySelector('.mpo-addons-ko-progress').textContent;
   // Zeilen der Kolleg*innen (ohne „Weitere“) als „Name | DNr. | Dienste | Stunden“; Einheiten und Farben eigens
-  const COLS = ['name', 'numbers', 'shifts', 'hours'];
+  const COLS = ['name', 'numbers', 'duties', 'hours'];
   const koPeople = () => [...ko().querySelectorAll('.mpo-addons-ko-table tbody tr.mpo-addons-ko-person')];
   const koRows = () => koPeople().map((tr) => COLS.map((c) => tr.querySelector('.mpo-addons-ko-' + c).textContent).join(' | '));
   const koUnits = () => koPeople().map((tr) => tr.querySelector('.mpo-addons-ko-units').textContent.replace(/\u00a0/g, ' '));
@@ -744,7 +744,7 @@ module.exports = async function (h) {
     'Testeinheit u-2 (1), Testeinheit u-3 (1)', 'Test-KTW (1), Test-RTW (1)', 'Testeinheit u-5 (1)'].join('\n'));
   const unitSum = (text) => text.split(', ').reduce((n, part) => n + +/\((\d+)\)$/.exec(part)[1], 0);
   t('einheiten: die Anzahlen ergeben je Kolleg*in die Zahl der Dienste', koPeople().every((tr) =>
-    unitSum(tr.querySelector('.mpo-addons-ko-units').textContent.replace(/\u00a0/g, ' ')) === +tr.querySelector('.mpo-addons-ko-shifts').textContent));
+    unitSum(tr.querySelector('.mpo-addons-ko-units').textContent.replace(/\u00a0/g, ' ')) === +tr.querySelector('.mpo-addons-ko-duties').textContent));
 
   click(koMoreRow().querySelector('button'));
   t('weitere: Ausklappen zeigt die übrigen in der Sortierung, unter „Weitere“, mit grauem Quadrat', koRows().join('\n') === BY_SHIFTS.concat(REST_BY_SHIFTS).join('\n') &&
@@ -782,7 +782,7 @@ module.exports = async function (h) {
     koHead('Stunden').getAttribute('aria-sort') === 'descending');
   sortBy('Dienste');
   await wait(20);
-  t('sortierung: Klick auf „Dienste“ sortiert wieder nach Diensten und merkt es', koRows().join('\n') === BY_SHIFTS.join('\n') && store[SORT_KEY] === JSON.stringify('shifts'));
+  t('sortierung: Klick auf „Dienste“ sortiert wieder nach Diensten und merkt es', koRows().join('\n') === BY_SHIFTS.join('\n') && store[SORT_KEY] === JSON.stringify('duties'));
   sortBy('Dienste');
   await wait(20);
   t('sortierung: noch ein Klick auf dieselbe Spalte ändert nichts', koRows().join('\n') === BY_SHIFTS.join('\n'));

@@ -51,10 +51,10 @@
   function koRow(tr) {
     var color = (/mpo-addons-ko-color-(\w+)/.exec(tr.className) || [])[1] || '?';
     var cell = function (c) { return text(tr.querySelector('.mpo-addons-ko-' + c)); };
-    if (tr.classList.contains('mpo-addons-ko-more')) return color + ' Weitere ' + cell('name').replace(/\D/g, '') + ' | ' + cell('shifts') + ' | ' + cell('hours');
+    if (tr.classList.contains('mpo-addons-ko-more')) return color + ' Weitere ' + cell('name').replace(/\D/g, '') + ' | ' + cell('duties') + ' | ' + cell('hours');
     var counts = (cell('units').match(/\((\d+)\)/g) || []).map(function (n) { return +n.replace(/\D/g, ''); });
     var sum = counts.reduce(function (a, b) { return a + b; }, 0);
-    return color + ' | ' + cell('shifts') + ' | ' + cell('hours') + ' | E' + counts.join('+') + (sum === +cell('shifts') ? '=' : '!');
+    return color + ' | ' + cell('duties') + ' | ' + cell('hours') + ' | E' + counts.join('+') + (sum === +cell('duties') ? '=' : '!');
   }
 
   var live = {
