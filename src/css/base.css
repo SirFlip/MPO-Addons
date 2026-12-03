@@ -90,3 +90,38 @@ html.mpo-addons-rows-busy .p-select-overlay { visibility: hidden !important; }
 /* D1: Zeilen der Tabelle „Personalposition“ in der Statistik, deren Anzahl 0 ist. Die Zeilen bleiben im DOM
    (Angular verwaltet sie), !important schlägt die Klasse „flex“ des Portals. */
 .mpo-addons-ds-hide { display: none !important; }
+
+/* D2: Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste. Rahmen, Titelleiste und Innenabstand kommen von den
+   PrimeNG-Klassen des Portals (p-panel …), hier steht nur, was der Bereich darüber hinaus braucht. */
+.mpo-addons-ko-header { cursor: pointer; }
+.mpo-addons-ko-actions {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.mpo-addons-ko-progress {
+  font-size: .875rem;
+  color: var(--p-text-muted-color, #64748b);
+}
+.mpo-addons-ko-content[hidden] { display: none !important; }
+/* so hoch wie der Inhalt von „Statistik“ im Portal, damit die Liste der Dienste sichtbar bleibt */
+.mpo-addons-ko-body {
+  max-height: 33vh;
+  overflow-y: auto;
+}
+.mpo-addons-ko-table { border-collapse: collapse; }
+.mpo-addons-ko-table th,
+.mpo-addons-ko-table td {
+  padding: .2rem 1.5rem .2rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+.mpo-addons-ko-table th { border-bottom: 1px solid var(--p-content-border-color, #cbd5e1); }
+.mpo-addons-ko-table .mpo-addons-ko-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mpo-addons-ko-note {
+  margin: 0;
+  color: var(--p-text-muted-color, #64748b);
+}

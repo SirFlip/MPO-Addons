@@ -7,6 +7,7 @@
   ],
   "core": [
     "core/util.js",
+    "core/readalong.js",
     "core/store.js",
     "core/settings.js",
     "core/fields.js"
@@ -25,6 +26,10 @@
     {
       "match": ["https://portal.wrk.at/mpo/*"],
       "scripts": ["modules/mpo-menu.js", "modules/niu-kurslink.js", "modules/kurs-suche.js", "modules/kurs-zeilen.js"]
+    },
+    {
+      "match": ["https://portal.wrk.at/mpo/*", "https://portal.wrk.at/rpt/*"],
+      "scripts": ["modules/dienste-kollegen.js"]
     },
     {
       "match": ["https://portal.wrk.at/rpt/workingtime/employeeshifts*", "https://portal.wrk.at/mpo/rpt/mpoemployeeshifts*"],

@@ -67,17 +67,29 @@ function dutyStats(positions, view) {
       '<div class="flex flex-col w-4/12' + gutter + '">' + dienst + '</div><div class="flex flex-col w-1/12' + gutter + '"></div>' +
       '<div class="flex flex-col w-4/12' + gutter + '">' + pos + '</div></div>';
   // zugeklappt, wie das Portal beginnt: der Inhalt steht trotzdem im DOM
-  return '<div class="mt-1"><p-panel toggler="header" class="p-component p-panel p-panel-toggleable">' +
+  return '<div class="' + (mobile ? 'w-full mt-1' : 'mt-1') + '"><p-panel toggler="header" class="p-component p-panel p-panel-toggleable">' +
     '<div class="p-panel-header"><span class="font-bold">Statistik einblenden</span><div class="p-panel-header-actions p-panel-icons-end">' +
     '<button class="p-panel-toggle-button p-button p-component" aria-expanded="false"></button></div></div>' +
     '<div class="p-panel-content-container" role="region" aria-hidden="true"><div class="p-panel-content-wrapper"><div class="p-panel-content">' +
     content + '</div></div></div></p-panel></div>';
 }
+// Knopf „Daten neu laden“ (Aktualisieren) in der Kopfzeile der Liste
+var REFRESH = '<span class="p-input-icon-left"><p-button ptooltip="Daten neu laden" icon="pi pi-refresh" class="mr-2">' +
+  '<button type="button" class="p-button p-button-icon-only p-component"><span class="p-button-icon pi pi-refresh"></span></button></p-button></span>';
+// Bereich „Filter für Personalposition“, zugeklappt; die Filterfelder selbst braucht noch kein Test
+function dutyFilter() {
+  return '<div class="mt-1"><p-panel toggler="header" class="p-component p-panel p-panel-toggleable">' +
+    '<div class="p-panel-header"><span class="font-bold">Filter für Personalposition einblenden</span><div class="p-panel-header-actions p-panel-icons-end">' +
+    '<button class="p-panel-toggle-button p-button p-component" aria-expanded="false"></button></div></div>' +
+    '<div class="p-panel-content-container" role="region" aria-hidden="true" style="display: none;"><div class="p-panel-content-wrapper"><div class="p-panel-content">' +
+    '</div></div></div></p-panel></div>';
+}
 // Liste der Dienste (p-table#esTable). Filter und Statistik sitzen in deren Kopf; stats = '' heißt: noch nicht da.
 function dutyTable(title, stats) {
   var heads = ['', 'Eb.', 'Ende', 'DP', 'Event/Info', 'Eventtag', 'DNr.', 'BS', 'P/O', 'Funktion', 'Bezeichnung', 'Einheit', 'Startort', 'Link'];
   return '<p-table id="esTable" class="text-ellipsis w-full p-component p-datatable"><div class="p-datatable-header">' +
-    '<div class="flex flex-row justify-between"><span class="font-semibold text-2xl">' + title + '</span></div>' + (stats || '') + '</div>' +
+    '<div class="flex flex-row justify-between"><span class="font-semibold text-2xl">' + title + '</span>' + REFRESH + '</div>' +
+    (stats ? dutyFilter() + stats : '') + '</div>' +
     '<div class="p-datatable-table-container"><table class="p-datatable-table"><thead class="p-datatable-thead"><tr>' +
     heads.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody class="p-datatable-tbody"></tbody></table></div></p-table>';
 }
@@ -116,6 +128,12 @@ module.exports = {
 
   dutyStats: dutyStats,
 
+  // Der Bereich „Statistik“ samt seinem Rahmen (div.mt-1), wie ihn das Portal in den Kopf der Liste hängt
+  statsWrap: function (document) {
+    var panel = [].filter.call(document.querySelectorAll('p-panel'), function (p) { return /^Statistik/.test(p.querySelector('.p-panel-header').textContent); })[0];
+    return panel ? panel.parentNode : null;
+  },
+
   // Kopfzeile, Zeilen und „Gesamt“ der Tabelle „Personalposition“ im Dokument
   positionRows: function (document) {
     var head = [].filter.call(document.querySelectorAll('.bottomborder'), function (h) { return /^Personalpos/.test(h.textContent); })[0];
@@ -135,6 +153,67 @@ module.exports = {
     var spans = t.total.querySelectorAll('span');
     spans[1].firstChild.data = num(total.hours, 2);
     spans[2].firstChild.data = String(total.count);
+  },
+
+  // ---- Antworten des Portals für den Bereich „Kolleg*innen“ (D2), alles erfunden -------------------------------
+  // shifts:  Dienste der angezeigten Person (Test Tina), wie GET /rpt/api/shift/self bzw. shift/employee/{id}
+  // parents: die Eltern-Einheiten, wie POST /rpt/api/normunitofevent/ids
+  // staffing: Besetzung je Einheit, wie GET /rpt/api/normunitofevent/parent/{parentId}
+  // Fünf Einheiten u-1 bis u-5 (mit more = true eine sechste, wie nach einem größeren Zeitraum). Darin:
+  // Muster Max mit zwei Dienstnummern, Probe Paula als Ablöse und mit zwei Einteilungen in einer Einheit,
+  // Beispiel Bernd einmal vor Dienstbeginn abgelöst und in u-4 über zwei Dienste der Testperson hinweg,
+  // Demo Dora mit HTML im Namen; dazu eine unbesetzte Personalposition, Material, ein Dienst ohne Eltern-Einheit
+  // und einer ohne Personalposition.
+  duties: function (more) {
+    function at(day, time) { return '2026-11-' + day + 'T' + time + ':00+01:00'; }
+    function emp(id, first, last) { return { id: id, firstName: first, lastName: last, picture: '' }; }
+    var TINA = emp('e-tina', 'Tina', 'Test'), MAX = emp('e-max', 'Max', 'Muster'), PAULA = emp('e-paula', 'Paula', 'Probe'),
+      BERND = emp('e-bernd', 'Bernd', 'Beispiel'), DORA = emp('e-dora', 'Dora', 'Demo<i>');
+    var seq = 0;
+    // Personalposition in der Einheit unit; who = null heißt unbesetzt
+    function pos(unit, from, to, who, number) {
+      var id = 'p-' + (++seq);
+      return { id: id, name: 'Testbezeichnung', optional: false, standby: false, parentId: unit, level: unit ? 1 : 0, startTime: from, endTime: to,
+        startLocation: { id: 'l-1', name: 'Testwache' }, eventDayId: 'd-' + (unit || id), baseNormUnit: { id: 'b-p', name: 'Testfunktion', type: 'p' },
+        shiftAssignment: who ? { normUnitOfEventId: id, shiftId: 's-' + id, employment: { id: 'm-' + number, employmentNumber: number, employee: who },
+          eventId: 'v-1', eventName: 'Testevent', eventDayNumber: '1', divisionName: 'Testdienstplan', shiftStartTime: from, shiftEndTime: to } : null,
+        materialAssignment: null };
+    }
+    // Material trägt im Portal keine Einteilung; hier bekommt es eine, damit sichtbar wird, dass Material nie zählt
+    function material(unit, from, to) {
+      var m = pos(unit, from, to, emp('e-wagen', 'Eins', 'Testwagen'), 9001);
+      m.baseNormUnit = { id: 'b-m', name: 'Testfahrzeug', type: 'm' };
+      m.materialAssignment = { id: 'a-' + m.id, material: { id: 'f-1', name: 'Testwagen 1' } };
+      return m;
+    }
+    var shifts = [], staffing = {}, parents = [];
+    // Dienst der Testperson von from bis to; others = weitere Personalpositionen derselben Einheit
+    function duty(unit, from, to, others) {
+      var own = unit === undefined ? null : pos(unit, from, to, TINA, 1000);
+      shifts.push({ id: 's-' + (own ? own.id : 'x' + (++seq)), startTime: from, endTime: to, standby: !own, employmentNumber: 1000,
+        employeeName: 'Test, Tina', info: '', normUnitsOfEvent: own ? [own] : [] });
+      if (!unit) return;
+      if (!staffing[unit]) {
+        staffing[unit] = [];
+        parents.push({ id: unit, name: 'Testeinheit', parentId: null, level: 0, baseNormUnit: { id: 'b-c', name: 'Testeinheit ' + unit, type: 'c' },
+          shiftAssignment: null, materialAssignment: null });
+      }
+      staffing[unit] = staffing[unit].concat([own], others || []);
+    }
+    duty('u-1', at('02', '07:00'), at('02', '19:00'), [pos('u-1', at('02', '07:00'), at('02', '19:00'), MAX, 2001),
+      pos('u-1', at('02', '07:00'), at('02', '19:00'), null), material('u-1', at('02', '07:00'), at('02', '19:00'))]);
+    duty('u-2', at('03', '19:00'), at('04', '07:00'), [pos('u-2', at('03', '19:00'), at('04', '01:00'), MAX, 2002),
+      pos('u-2', at('04', '01:00'), at('04', '07:00'), PAULA, 3001), pos('u-2', at('03', '13:00'), at('03', '19:00'), BERND, 4001)]);
+    duty('u-3', at('05', '08:00'), at('05', '16:00'), [pos('u-3', at('05', '08:00'), at('05', '12:30'), PAULA, 3001),
+      pos('u-3', at('05', '12:00'), at('05', '13:00'), PAULA, 3001)]);
+    duty(null, at('06', '08:00'), at('06', '16:00'));      // Personalposition ohne Eltern-Einheit
+    duty(undefined, at('07', '00:00'), at('07', '23:59')); // Dienst ohne Personalposition
+    duty('u-4', at('08', '06:00'), at('08', '12:00'), [pos('u-4', at('08', '06:00'), at('08', '18:00'), BERND, 4001)]);
+    duty('u-4', at('08', '12:00'), at('08', '18:00'));
+    duty('u-5', at('09', '07:00'), at('09', '19:00'), [pos('u-5', at('09', '07:00'), at('09', '19:00'), MAX, 2001),
+      pos('u-5', at('09', '07:00'), at('09', '19:00'), DORA, 5001)]);
+    if (more) duty('u-6', at('10', '07:00'), at('10', '19:00'), [pos('u-6', at('10', '07:00'), at('10', '13:00'), MAX, 2001)]);
+    return { shifts: shifts, parents: parents, staffing: staffing };
   },
 
   // Login-Portal https://portal.wrk.at/login/ (Bootstrap 4, serverseitig gerendert)

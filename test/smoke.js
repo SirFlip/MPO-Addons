@@ -7,13 +7,18 @@ const code = fs.readFileSync(__dirname + '/build-test.user.js', 'utf8');
 const pages = require('./fixtures/pages.js');
 
 const ALL = ['modules/badge.js', 'modules/session.js'];
-const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js']);
+const COLLEAGUES = ['modules/dienste-kollegen.js']; // startet überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
+const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js'], COLLEAGUES);
 const DUTIES = ['modules/dienste-statistik.js'];
 const POSITIONS = [{ name: 'Testposition A', hours: 24, count: 2 }, { name: 'Testposition B', hours: 0, count: 0 }, { name: 'Testposition C', hours: 12.5, count: 1 }];
 // Zeile B ist ausgeblendet, A, C und „Gesamt“ nicht, im Raster „Dienst“ nichts; die Klasse blendet per CSS aus
 const dutyCheck = (w) => { const t = pages.positionRows(w.document);
   return [t.rows.map((r) => (r.classList.contains('mpo-addons-ds-hide') ? 'x' : 'o')).join('') === 'oxo', !t.total.classList.contains('mpo-addons-ds-hide'),
     w.document.querySelectorAll('.mpo-addons-ds-hide').length === 1, /\.mpo-addons-ds-hide\s*\{\s*display:\s*none\s*!important/.test(w.document.head.textContent)]; };
+// D2: genau ein Bereich „Kolleg*innen“ direkt nach „Statistik“, zugeklappt, mit „Berechnen“ in der Titelleiste
+const colleagueCheck = (w) => { const all = w.document.querySelectorAll('#mpo-addons-ko, .mpo-addons-ko'), ko = all[0];
+  return [all.length === 1, !!ko && ko.parentNode.previousElementSibling === pages.statsWrap(w.document),
+    !!ko && ko.querySelector('.mpo-addons-ko-content').hidden, !!ko && ko.querySelector('.p-panel-header button.mpo-addons-ko-run').textContent === 'Berechnen']; };
 const cases = [
   { url: 'https://portal.wrk.at/login/', html: pages.landing(),
     expectScripts: ALL.concat(['modules/landing.js']),
@@ -42,14 +47,19 @@ const cases = [
     expectScripts: MPO_ALL,
     check: (w) => [w.document.querySelectorAll('.mpo-addons-ks-input').length === 1] },
   { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',
-    expectScripts: ALL },
+    expectScripts: ALL.concat(COLLEAGUES),
+    check: (w) => [!w.document.querySelector('.mpo-addons-ko')] },
   // D1: Statistik in MA-Dienste (RPT) und Meine Dienste (MPO), je eine Personalposition ohne Dienste
+  // D2: Bereich „Kolleg*innen“ auf denselben Seiten
   { url: 'https://portal.wrk.at/rpt/workingtime/employeeshifts', html: pages.rptDuties(POSITIONS),
-    expectScripts: ALL.concat(DUTIES),
-    check: dutyCheck },
+    expectScripts: ALL.concat(COLLEAGUES, DUTIES),
+    check: (w) => dutyCheck(w).concat(colleagueCheck(w)) },
   { url: 'https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', html: pages.mpoDuties(POSITIONS, true),
     expectScripts: MPO_ALL.concat(DUTIES),
-    check: dutyCheck },
+    check: (w) => dutyCheck(w).concat(colleagueCheck(w)) },
+  { url: 'https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', html: pages.mpoDuties(POSITIONS),
+    expectScripts: MPO_ALL.concat(DUTIES),
+    check: colleagueCheck },
   // Login bei Keycloak: @match greift dort nicht, und auch der Dispatcher darf nichts starten
   { url: 'https://id.wrk.at/realms/wrk/protocol/openid-connect/auth?client_id=loginportal-production', html: '<form id="kc-form-login"></form>',
     expectScripts: [],

@@ -4,7 +4,7 @@
 //
 // Das Portal lädt alle Kurse auf einmal, im DOM stehen aber nur die Zeilen der aktuellen Listenseite, und an die
 // Angular-Tabelle kommt ein Userscript nicht heran. Darum liest das Modul die Antwort der Portal-Suche mit
-// (fetch der Seite, nur lesend, kein eigener Request) und zeigt, solange im Suchfeld Text steht, die passenden
+// (MPO.readAlong, nur lesend, kein eigener Request) und zeigt, solange im Suchfeld Text steht, die passenden
 // Kurse aus allen Listenseiten als eigene Zeilen in derselben Tabelle. Die Zeilen des Portals und die Blätterleiste
 // sind in dieser Zeit ausgeblendet, damit auch Auswahl-Checkboxen, Sortierung und Spaltenfilter des Portals
 // ohne Wirkung. Ohne mitgelesene Daten (Sandbox ohne Zugriff auf die Seite) filtert es ersatzweise die gerade
@@ -22,7 +22,6 @@
   var loading = {};  // kind -> Anzahl laufender Portal-Suchen
   var query = {};    // kind -> letzte Eingabe; bleibt über die SPA-Navigation erhalten (Kursdetails und zurück)
   var view = null;   // das Suchfeld der gerade angezeigten Tabelle
-  var enabled = true;
   var timer = null;
 
   function kindBy(prop, text) {
@@ -36,33 +35,17 @@
   }
 
   // ---- Antwort der Portal-Suche mitlesen ---------------------------------------
-  // Angular ruft fetch erst beim Request auf, der Wrapper greift also auch, wenn er nach dem Start der App kommt.
-  var pw = (typeof unsafeWindow !== 'undefined' && unsafeWindow) || window;
-  var origFetch = pw.fetch, tap = null;
-
-  function tapped(input) {
-    var p = origFetch.apply(pw, arguments);
-    try {
-      var k = enabled ? kindBy('api', typeof input === 'string' ? input : String((input && input.url) || '')) : null;
-      if (k) {
-        loading[k] = (loading[k] || 0) + 1;
-        schedule();
-        p.then(function (r) { return r && r.ok ? r.clone().json() : null; }).then(function (list) {
-          loading[k]--;
-          if (Array.isArray(list)) data[k] = list;
-          schedule();
-        }, function () { loading[k]--; schedule(); });
-      }
-    } catch (err) { MPO.warn('Kurssuche: Antwort konnte nicht mitgelesen werden', err); }
-    return p;
-  }
-
-  if (typeof origFetch === 'function') {
-    try {
-      tap = typeof exportFunction === 'function' ? exportFunction(tapped, pw) : tapped; // Firefox: Funktion an die Seite übergeben
-      pw.fetch = tap;
-    } catch (err) { tap = null; MPO.warn('Kurssuche: fetch der Seite nicht erreichbar, es wird nur die sichtbare Listenseite gefiltert', err); }
-  }
+  var stopReading = MPO.readAlong(function (url) {
+    var k = kindBy('api', url);
+    if (!k) return null;
+    loading[k] = (loading[k] || 0) + 1;
+    schedule();
+    return function (list) {
+      loading[k]--;
+      if (Array.isArray(list)) data[k] = list;
+      schedule();
+    };
+  });
 
   // ---- Vergleich ---------------------------------------------------------------
   // Kleinbuchstaben, Umlaute und Akzente auf den Grundbuchstaben, Leerraum zusammengezogen.
@@ -275,11 +258,7 @@
   }
 
   MPO.settings.get('courses_search').then(function (on) {
-    if (!on) {
-      enabled = false;
-      try { if (tap && pw.fetch === tap) pw.fetch = origFetch; } catch (err) { /* Wrapper bleibt wirkungslos stehen */ }
-      return;
-    }
+    if (!on) { stopReading(); return; }
     MPO.observe('app-courseview p-table', attach);
   });
 })();

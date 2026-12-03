@@ -49,5 +49,10 @@
   // D1 Statistik – modules/dienste-statistik.js
   { key: 'duties_stats_hide_empty', type: 'checkbox', def: true, group: 'Dienste',
     label: 'Statistik: Personalpositionen ohne Dienste ausblenden',
-    hint: 'Gilt für „MA-Dienste“ und „Meine Dienste“: Zeilen mit Anzahl 0 verschwinden aus der Tabelle „Personalposition“, etwa wenn ein Filter gesetzt ist.' }
+    hint: 'Gilt für „MA-Dienste“ und „Meine Dienste“: Zeilen mit Anzahl 0 verschwinden aus der Tabelle „Personalposition“, etwa wenn ein Filter gesetzt ist.' },
+
+  // D2 Kolleg*innen – modules/dienste-kollegen.js
+  { key: 'duties_colleagues', type: 'checkbox', def: true, group: 'Dienste',
+    label: 'Bereich „Kolleg*innen“ in MA-Dienste und Meine Dienste',
+    hint: 'Zeigt auf Knopfdruck, mit wem man wie oft und wie lange in derselben Einheit eingeteilt war. Erst „Berechnen“ fragt die Besetzungen ab.' }
 ].forEach(MPO.settings.define);
