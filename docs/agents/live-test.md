@@ -9,8 +9,9 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
 
 1. Bauen (`python3 build.py`) und `dist/` ausliefern, im Hintergrund:
    `cd dist && python -m http.server 8765 --bind 127.0.0.1`
-2. Braucht die Seite eine Auswahl, die Daten anderer Personen zeigt (MA-Dienste im RPT: Mitarbeiter*in), bittet man
-   den Nutzer vorab, sie im Tab selbst zu treffen. Der Agent ruft von sich aus niemanden auf.
+2. Braucht die Seite eine Auswahl einer Person (MA-Dienste im RPT: Mitarbeiter*in), wählt der Agent die angemeldete
+   Person selbst: Der Nutzer hat sich als Testperson freigegeben (Name aus `GET /rpt/api/me`). Andere Personen ruft
+   der Agent von sich aus nicht auf; braucht ein Test jemand anderen, trifft der Nutzer die Auswahl im Tab.
 3. Im Portal-Tab im `localStorage` setzen: `mpo-addons:session_extend` und `mpo-addons:core_badge`, beide auf
    `false`. Die eingefügte Kopie hat keinen GM-Speicher und nimmt `localStorage`; ohne die zwei Schlüssel prüft und
    ändert sie die Sitzung (A1) ein zweites Mal neben dem installierten Script und setzt ein zweites Abzeichen.
