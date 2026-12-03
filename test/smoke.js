@@ -7,8 +7,8 @@ const code = fs.readFileSync(__dirname + '/build-test.user.js', 'utf8');
 const pages = require('./fixtures/pages.js');
 
 const ALL = ['modules/badge.js', 'modules/session.js'];
-const COLLEAGUES = ['modules/dienste-kollegen.js', 'modules/events-heute.js']; // starten überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
-const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js'], COLLEAGUES);
+const READ_ALONG_EVERYWHERE = ['modules/dienste-kollegen.js', 'modules/events-heute.js']; // starten überall in MPO und RPT, damit das Mitlesen vor der Navigation läuft
+const MPO_ALL = ALL.concat(['modules/mpo-menu.js', 'modules/niu-kurslink.js', 'modules/kurs-suche.js', 'modules/kurs-zeilen.js'], READ_ALONG_EVERYWHERE);
 const DUTIES = ['modules/dienste-statistik.js', 'modules/dienste-scroll.js'];
 const POSITIONS = [{ name: 'Testposition A', hours: 24, count: 2 }, { name: 'Testposition B', hours: 0, count: 0 }, { name: 'Testposition C', hours: 12.5, count: 1 }];
 // Zeile B ist ausgeblendet, A, C und „Gesamt“ nicht, im Raster „Dienst“ nichts; die Klasse blendet per CSS aus
@@ -51,12 +51,12 @@ const cases = [
     expectScripts: MPO_ALL,
     check: (w) => [w.document.querySelectorAll('.mpo-addons-ks-input').length === 1] },
   { url: 'https://portal.wrk.at/rpt/', html: '<div id="app"></div>',
-    expectScripts: ALL.concat(COLLEAGUES),
+    expectScripts: ALL.concat(READ_ALONG_EVERYWHERE),
     check: (w) => [!w.document.querySelector('.mpo-addons-ko')] },
   // D1: Statistik in MA-Dienste (RPT) und Meine Dienste (MPO), je eine Personalposition ohne Dienste
   // D2: Bereich „Kolleg*innen“ auf denselben Seiten
   { url: 'https://portal.wrk.at/rpt/workingtime/employeeshifts', html: pages.rptDuties(POSITIONS),
-    expectScripts: ALL.concat(COLLEAGUES, DUTIES),
+    expectScripts: ALL.concat(READ_ALONG_EVERYWHERE, DUTIES),
     check: (w) => dutyCheck(w).concat(colleagueCheck(w)) },
   { url: 'https://portal.wrk.at/mpo/rpt/mpoemployeeshifts', html: pages.mpoDuties(POSITIONS, true),
     expectScripts: MPO_ALL.concat(DUTIES),
@@ -67,7 +67,7 @@ const cases = [
   // E1: genau ein Knopf „Heute“ direkt vor dem Zurück-Knopf der Tagesauswahl, gesperrt, solange die Subtage fehlen;
   // das zweite Auswahlfeld („Fixiert“) bekommt keinen
   { url: 'https://portal.wrk.at/rpt/planning/event/detail/00000000-0000-4000-8000-000000000001?dayId=x&tab=planner', html: pages.rptEvent('Tag 3 - Do 03.12.2026'),
-    expectScripts: ALL.concat(COLLEAGUES),
+    expectScripts: ALL.concat(READ_ALONG_EVERYWHERE),
     check: todayCheck },
   { url: 'https://portal.wrk.at/mpo/rpt/mpoevent/00000000-0000-4000-8000-000000000001?day=x', html: pages.mpoEvent('Tag 3 - Do 03.12.2026'),
     expectScripts: MPO_ALL,

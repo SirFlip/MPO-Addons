@@ -66,6 +66,7 @@ module.exports = async function (h) {
       lab.setAttribute('aria-expanded', 'true');
     });
     st.label = () => lab.textContent;
+    st.sel = sel;
     return st;
   }
   const wrap = () => w.document.querySelector('.mpo-addons-today');
@@ -91,7 +92,7 @@ module.exports = async function (h) {
   await wait(100);
   t('heute: Klick klappt die Auswahl unsichtbar auf', fp.opens === 1 && busy());
   await wait(900);
-  t('heute: springt auf den heutigen Subtag (Tag 3)', fp.picks.join() === '3' && /^Tag 3 /.test(fp.label()) && !busy() && !w.document.getElementById('pn-e1-list'));
+  t('heute: springt auf den heutigen Subtag („Tag 3“)', fp.picks.join() === '3' && /^Tag 3 /.test(fp.label()) && !busy() && !w.document.getElementById('pn-e1-list'));
   t('heute: danach gesperrt mit Tooltip', state() === 'here/gesperrt|Heute ist bereits ausgewählt');
   btn().click();
   await wait(600);
@@ -121,10 +122,10 @@ module.exports = async function (h) {
   fakePicker(w, ev7);
   xhrGet('/rpt/api/event/' + EV);
   await wait(50);
-  t('heute: Subtag ab 07:00, um 03:00 gilt der des Vortags (Tag 2)', state() === 'here/gesperrt|Heute ist bereits ausgewählt');
+  t('heute: Subtag ab 07:00, um 03:00 gilt der des Vortags (Subtag „Tag 2“)', state() === 'here/gesperrt|Heute ist bereits ausgewählt');
   clock.now = new Date(2026, 11, 3, 7, 0).getTime();
   tick();
-  t('heute: ab 07:00 ist Tag 3 heute', state() === 'go/aktiv|Zum heutigen Subtag springen');
+  t('heute: ab 07:00 ist Subtag „Tag 3“ heute', state() === 'go/aktiv|Zum heutigen Subtag springen');
 
   // ---- MPO: Subtage über fetch mitgelesen ---------------------------------------------------------------------
   clock.now = new Date(2026, 11, 3, 10, 0).getTime();
@@ -135,7 +136,7 @@ module.exports = async function (h) {
   t('heute: MPO, mitgelesen über fetch: aktiv', state() === 'go/aktiv|Zum heutigen Subtag springen');
   btn().click();
   await wait(1000);
-  t('heute: MPO, springt auf Tag 3 und klickt danach nicht mehr ins Auswahlfeld', fp.picks.join() === '3' && fp.afterPick === 0 &&
+  t('heute: MPO, springt auf Subtag „Tag 3“ und klickt danach nicht mehr ins Auswahlfeld', fp.picks.join() === '3' && fp.afterPick === 0 &&
     state() === 'here/gesperrt|Heute ist bereits ausgewählt' && !busy() && !w.document.getElementById('pn-e1-list'));
 
   // ---- Rückweg: keine mitgelesene Antwort, die Liste im Auswahlfeld wird einmal gelesen ------------------------
@@ -148,7 +149,27 @@ module.exports = async function (h) {
   t('heute: Rückweg über das Kalenderdatum: aktiv', state() === 'go/aktiv|Zum heutigen Subtag springen');
   btn().click();
   await wait(1000);
-  t('heute: Rückweg, springt auf Tag 3', fp.picks.join() === '3' && state() === 'here/gesperrt|Heute ist bereits ausgewählt');
+  t('heute: Rückweg, springt auf Subtag „Tag 3“', fp.picks.join() === '3' && state() === 'here/gesperrt|Heute ist bereits ausgewählt');
+
+  // ---- Antwort ohne erkennbare Subtage: unbekannt, nicht „gehört nicht zum Event“ -----------------------------
+  w = load(RPT_URL, pages.rptEvent(dayText(1, new Date(2026, 11, 1).getTime())), null, setup({ ['/rpt/api/event/' + EV]: { id: EV, days: [] } }));
+  fp = fakePicker(w, ev);
+  await wait(50);
+  xhrGet('/rpt/api/event/' + EV);
+  await wait(50);
+  t('heute: leere Subtage gelten als unbekannt', state() === 'unknown/gesperrt|Subtage werden geladen');
+
+  // ---- Rückweg, während jemand die Liste selbst offen hat: nicht dazwischenfunken, später lesen --------------
+  w = load(RPT_URL, pages.rptEvent(dayText(1, new Date(2026, 11, 1).getTime())), null, setup({}));
+  fp = fakePicker(w, ev);
+  await wait(1000);
+  fp.sel.click(); // von Hand aufgeklappt
+  await wait(1700);
+  t('heute: von Hand offene Liste bleibt offen und sichtbar', fp.opens === 1 && !!w.document.getElementById('pn-e1-list') && !busy() &&
+    state().indexOf('unknown/') === 0);
+  fp.sel.click(); // von Hand zugeklappt
+  await wait(3000);
+  t('heute: danach liest der Rückweg die Liste', fp.opens === 2 && !w.document.getElementById('pn-e1-list') && state() === 'go/aktiv|Zum heutigen Subtag springen');
 
   // ---- Andere Seiten und Einstellung --------------------------------------------------------------------------
   w = load('https://portal.wrk.at/rpt/planning/event/list', pages.rptEvent('Tag 1 - Di 01.12.2026'), null, setup({}));

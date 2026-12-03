@@ -372,7 +372,9 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
   `id`, `position`, `startTime`, `endTime` (ISO mit Zone). Das Modul läuft darum auf allen Seiten von MPO und RPT.
   Rückweg, wenn die Antwort fehlt (Seite direkt geladen, Portal schneller): 2 s nach dem Erscheinen der Tagesauswahl
   klappt das Modul das Auswahlfeld einmal unsichtbar auf und liest die Subtage aus den Einträgen; dann gilt das
-  Kalenderdatum als Näherung (Subtag von 00:00 bis 24:00). Keine eigene Abfrage. Subtage nur im Arbeitsspeicher.
+  Kalenderdatum als Näherung (Subtag von 00:00 bis 24:00). Das geschieht einmal je Event; hat jemand die Liste
+  gerade selbst offen, wartet das Modul. Erkennt es keine Subtage (Antwort oder Liste), bleibt der Zustand
+  „unbekannt“. Keine eigene Abfrage. Subtage nur im Arbeitsspeicher.
 - Sprung: Das Modul bedient das Auswahlfeld des Portals wie von Hand (aufklappen, nach der Einblend-Animation den
   Eintrag `Tag N` anklicken). Nebenwirkung: Das Portal lädt den Subtag neu, wie bei eigener Auswahl. Während das
   Modul klickt, bleibt die Liste unsichtbar (Klasse `mpo-addons-today-busy` am `html`), bis das Portal sie entfernt
@@ -387,8 +389,8 @@ Spec: Issue #2, umgesetzt in den Tickets #3 bis #7.
     springt zurück auf den heutigen Subtag (`dayId` zieht mit), Liste dabei nie sichtbar.
   - RPT per Navigation in der App erreicht: Subtage mitgelesen (`XMLHttpRequest`), Liste nicht aufgeklappt.
   - RPT alle acht Tabs der Event-Seite: genau ein Knopf oben rechts.
-  - MPO direkt geladen und per Navigation in der App: Rückweg bzw. Mitlesen über `fetch`, Sprung von Tag 65 auf
-    Tag 64, Liste danach zu und nie sichtbar.
+  - MPO direkt geladen und per Navigation in der App: Rückweg bzw. Mitlesen über `fetch`, Sprung vom Subtag
+    „Tag 65“ auf „Tag 64“, Liste danach zu und nie sichtbar.
   - Gesperrter Knopf: Unter der Maus liegt der Rahmen mit dem Tooltip (Treffertest), Deckkraft 0,6 wie gesperrte
     PrimeNG-Knöpfe, Höhe und Farbe wie die Pfeilknöpfe (RPT und MPO).
   Nicht live gesehen: Zustand „gehört nicht zum Event“ (kein passendes Event zur Hand; im Verhaltenstest geprüft),
@@ -519,5 +521,7 @@ prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am P
   beim Live-Test nicht), Lauf als installiertes Userscript, ein Event, zu dem heute nicht gehört, und eines mit
   Subtagen, die nicht um Mitternacht beginnen. Hängt an PrimeNG (`p-select-label`, `aria-controls`,
   `[role=option]`, `.p-select-overlay`, `pi-chevron-left/right`) und am Text „Tag N“ im Auswahlfeld.
+- E1: Rückweg und Sprung bedienen das Auswahlfeld wie K3; die Abläufe (unsichtbar aufklappen, Eintrag nach der
+  Animation anklicken, Fokus zurück) stehen in beiden Modulen. Gemeinsame Hilfe im Kern wäre sauberer.
 - E1: Soll die zweite Tagesauswahl im Feld „Tage“ (Tab „Übersicht“ im RPT) auch einen Knopf bekommen? Derzeit nicht
   (Spec nennt nur oben rechts).

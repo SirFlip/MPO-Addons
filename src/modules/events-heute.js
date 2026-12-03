@@ -40,7 +40,8 @@
   };
 
   var daysByEvent = {}; // eventId -> [{ position, start, end }] (ms), nur im Arbeitsspeicher
-  var pickers = [];     // eingefügte Knöpfe, die auf neue Subtage warten
+  var listTried = {};   // eventId -> true: Rückweg über die Liste ist eingeplant oder gelaufen
+  var buttons = [];     // eingefügte Knöpfe, die auf neue Subtage warten
 
   function eventId() {
     var m = PAGE_RE.exec(location.pathname);
@@ -57,10 +58,11 @@
     return out;
   }
 
+  // Ein leeres Ergebnis (Format geändert, nichts erkannt) gilt als unbekannt, nicht als „heute nicht im Event“.
   function learn(id, days) {
-    if (!id || !days) return;
+    if (!id || !days || !days.length) return;
     daysByEvent[id.toLowerCase()] = days;
-    pickers.slice().forEach(function (p) { p.update(); });
+    buttons.slice().forEach(function (b) { b.update(); });
   }
 
   // Text eines Eintrags oder des Auswahlfelds: „Tag 64 - Do 03.12.2026“ (im RPT bei einstelligen Tagen „Tag 1  - …“).
@@ -92,11 +94,12 @@
   }
 
   // Auswahlfeld unsichtbar aufklappen, cb(options) nach der Animation; danach zuklappen, sofern cb nicht selbst
-  // einen Eintrag angeklickt hat (Rückgabe true). Nach dem Eintrag meldet MPO noch kurz aria-expanded="true": ein
+  // einen Eintrag angeklickt hat (Rückgabe von cb: true). Rückgabe false: nicht gestartet. Nach dem Eintrag meldet MPO noch kurz aria-expanded="true": ein
   // Klick zum Zuklappen würde die Liste dann wieder öffnen (live 2026-12-03).
   function withOptions(sel, cb) {
     var lab = labelOf(sel), root = document.documentElement;
-    if (!lab || root.classList.contains(BUSY)) return;
+    // Hat jemand die Liste selbst offen, nicht dazwischenfunken.
+    if (!lab || root.classList.contains(BUSY) || lab.getAttribute('aria-expanded') === 'true') return false;
     var focused = document.activeElement, tries = 0, overlay = null;
     function expanded() { return lab.getAttribute('aria-expanded') === 'true'; }
     // Das Overlay hängt im RPT nicht im p-select (in MPO schon): beim Aufklappen merken, dann auf sein Ende warten.
@@ -133,6 +136,7 @@
     lab.focus({ preventScroll: true }); // sonst scrollt der Browser beim Aufklappen zur Auswahl
     if (!expanded()) sel.click();
     wait();
+    return true;
   }
 
   function attach(sel) {
@@ -147,7 +151,7 @@
       [MPO.el('span', { 'class': 'p-button-label', text: 'Heute' })]);
     // Tooltip am Rahmen: ein gesperrter Knopf bekommt selbst keine Mausereignisse.
     var wrap = MPO.el('span', { 'class': CLS }, [btn]);
-    var target = null, timer = null, listRead = false;
+    var target = null, timer = null;
 
     function update() {
       if (!document.documentElement.contains(sel)) { stop(); return; }
@@ -160,26 +164,27 @@
       wrap.setAttribute('data-mpo-addons-state', state);
       wrap.title = TIPS[state];
       btn.title = TIPS[state];
-      if (state === 'unknown' && days === undefined && !listRead) readListLater();
+      if (state === 'unknown' && !days && id && !listTried[id]) readListLater(id);
     }
-    function readListLater() {
-      listRead = true;
+    // Einmal je Event; ist die Liste gerade offen (jemand wählt selbst), später noch einmal versuchen.
+    function readListLater(id) {
+      listTried[id] = true;
       setTimeout(function () {
-        var id = eventId();
-        if (!id || daysByEvent[id] || !document.documentElement.contains(sel)) return;
-        withOptions(sel, function (opts) {
+        if (eventId() !== id || daysByEvent[id] || !document.documentElement.contains(sel)) { delete listTried[id]; return; }
+        var started = withOptions(sel, function (opts) {
           var days = [];
           Array.prototype.forEach.call(opts, function (o) { var d = dayFromText(o.textContent); if (d) days.push(d); });
           if (!daysByEvent[id]) learn(id, days);
         });
+        if (started === false) readListLater(id);
       }, LIST_WAIT);
     }
     function stop() {
       if (timer) clearInterval(timer);
       timer = null;
       mo.disconnect();
-      var i = pickers.indexOf(me);
-      if (i >= 0) pickers.splice(i, 1);
+      var i = buttons.indexOf(me);
+      if (i >= 0) buttons.splice(i, 1);
     }
 
     btn.addEventListener('click', function () {
@@ -198,7 +203,7 @@
     var me = { update: update };
     var mo = new MutationObserver(function () { update(); });
     mo.observe(sel, { childList: true, subtree: true, characterData: true });
-    pickers.push(me);
+    buttons.push(me);
     timer = setInterval(update, MINUTE);
     left.parentNode.insertBefore(wrap, left);
     update();
