@@ -90,3 +90,20 @@ auf iOS ohne Transpiler laufen. Neuere Syntax ist möglich, wenn alle Ziel-Manag
 - Lokal committen, erst nach abgeschlossenen Features pushen; Releases nur auf Ansage.
 - IDs und Klassen im DOM immer mit `mpo-addons-` bzw. `mpo-` beginnen, damit nichts mit dem Portal kollidiert.
 - Das Portal wird nur gelesen, außer wo eine Funktion ausdrücklich schreibt (derzeit nur A1: PATCH auf `/login/api/session`).
+
+## Agent skills
+
+### Issue tracker
+
+Issues und Specs liegen als GitHub Issues in SirFlip/MPO-Addons (`gh`-CLI). Das Repo ist öffentlich: keine
+persönlichen Daten in Issues. Siehe `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Die fünf Standard-Labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`).
+Siehe `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` und `docs/adr/` im Repo-Wurzelverzeichnis, entstehen erst bei Bedarf.
+Siehe `docs/agents/domain.md`.
