@@ -236,9 +236,10 @@ häufigsten sechs mit „Weitere“, Sortierung umschalten und Spalte „Einheit
 
 ## 3. Gemeinsamer Code
 
-Siehe CLAUDE.md, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `store`, `settings`.
+Siehe `docs/architecture.md`, Abschnitt „Das MPO-Objekt“: `el`, `observe`, `waitFor`, `route`, `api`, `readAlong`,
+`store`, `settings`.
 
-Dazu `MPO.readAlong(reader)` (`core/readalong.js`), die eine Stelle fürs Mitlesen: Es umhüllt `fetch` und
+`MPO.readAlong(reader)` (`core/readalong.js`) ist die eine Stelle fürs Mitlesen: Es umhüllt `fetch` und
 `XMLHttpRequest` der Seite (`unsafeWindow`, in Firefox per `exportFunction`), ruft `reader(url, method)` bei jeder
 Abfrage der Seite und gibt die Antwort genau einmal als JSON-Kopie an die Funktion, die der reader zurückgibt
 (`null` bei Fehler, Abbruch oder ohne JSON); die Rückgabe von `readAlong` beendet das Mitlesen. Die Hüllen stehen nur, solange ein Modul mitliest
@@ -296,7 +297,10 @@ beantwortet, Abfragen aufzeichnet und für MA-Dienste `XMLHttpRequest` der Seite
 Kursliste: `pages.courseList`, `pages.courseRows`, `pages.courses`; für die Dienste: `pages.rptDuties`,
 `pages.mpoDuties` (mit den Bereichen „Filter“ und „Statistik“ und dem Knopf „Daten neu laden“), `pages.dutyStats`,
 `pages.dutyStatsRender` (ersetzt die Zeilen, wie Angular es beim Filtern tut), `pages.statsWrap` und `pages.duties`
-(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2). Ablauf in CLAUDE.md.
+(erfundene Dienste, Eltern-Einheiten und Besetzungen für D2). Ablauf in CLAUDE.md. Beide Testläufe enden rot statt
+zu hängen, wenn eine Prüfung wirft oder der Ablauf stehen bleibt. `npm run lint` (ESLint, `test/eslint.config.js`)
+prüft `src/` auf ES5-Syntax und HTML aus Zeichenketten. Für den Live-Test am Portal: `test/live/helpers.js`
+(`__mpoLive`, nur Struktur als Ausgabe), Ablauf in `docs/agents/live-test.md`.
 
 ## 8. Offen
 

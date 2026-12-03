@@ -36,9 +36,14 @@ function sessionFetch(current) {
   return f;
 }
 
+// Wirft eine Prüfung oder bleibt der Ablauf hängen, endet der Lauf rot und nennt die letzte Prüfung, statt zu warten.
+let last = '(Start)';
+const abort = (why) => { console.log('FAIL ' + why + ' nach „' + last + '“'); process.exit(1); };
+setTimeout(() => abort('Zeitüberschreitung (120 s)'), 120000).unref();
+
 (async () => {
   let ok = true;
-  const t = (name, cond) => { console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) ok = false; };
+  const t = (name, cond) => { last = name; console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) ok = false; };
   const windows = [];
 
   // ---- Storage ---------------------------------------------------------------
@@ -788,4 +793,4 @@ function sessionFetch(current) {
 
   windows.forEach((x) => x.close());
   process.exit(ok ? 0 : 1);
-})();
+})().catch((err) => abort('Abbruch: ' + ((err && err.stack) || err)));

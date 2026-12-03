@@ -47,6 +47,10 @@ When set to `yes`, PRs run through the same labels and states as issues, using t
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
+## Slicing tickets
+
+**Guard ships with the first query.** A rule that limits which portal data the script may request (rows the portal locks, "only on click", request limits) is an acceptance criterion of the first ticket whose slice sends that request. A slice that queries without its guard can be neither live-tested freely nor released on its own.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a GitHub issue.

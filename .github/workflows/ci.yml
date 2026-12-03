@@ -23,6 +23,8 @@ jobs:
       - name: Test-Build
         run: python3 build.py --test
       - name: Test-Abhängigkeiten
-        run: cd test && npm i --no-audit --no-fund jsdom@24
+        run: cd test && npm i --no-audit --no-fund
+      - name: Lint (ES5, kein HTML aus Zeichenketten)
+        run: cd test && npm run lint
       - name: Tests
         run: cd test && node smoke.js && node behaviour.js

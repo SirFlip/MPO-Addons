@@ -67,6 +67,7 @@ const cases = [
 ];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+setTimeout(() => { console.log('FAIL Zeitüberschreitung (60 s)'); process.exit(1); }, 60000).unref();
 
 (async () => {
   let ok = true;
@@ -89,8 +90,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const started = scope ? Object.keys(scope('__started')).sort() : [];
     const expected = c.expectScripts.slice().sort();
     const globals = (c.expectGlobals || []).filter((g) => scope && scope('typeof ' + g) === 'undefined');
-    const checks = c.check ? (await c.check(w)) : [];
     const failed = [];
+    let checks = [];
+    try { checks = c.check ? (await c.check(w)) : []; } catch (e) { failed.push('check wirft: ' + e.message); }
     if (JSON.stringify(started) !== JSON.stringify(expected)) failed.push('Module: ' + JSON.stringify(started) + ' erwartet ' + JSON.stringify(expected));
     if (globals.length) failed.push('Globals fehlen: ' + globals.join(', '));
     checks.forEach((v, i) => { if (!v) failed.push('check[' + i + ']'); });
@@ -102,4 +104,4 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     w.close();
   }
   process.exit(ok ? 0 : 1);
-})();
+})().catch((err) => { console.log('FAIL Abbruch: ' + ((err && err.stack) || err)); process.exit(1); });

@@ -3,9 +3,13 @@
   "private": true,
   "description": "Tests für das gebaute Userscript (jsdom)",
   "scripts": {
+    "lint": "cd .. && node test/node_modules/eslint/bin/eslint.js -c test/eslint.config.js src",
     "test": "node smoke.js && node behaviour.js"
   },
   "dependencies": {
     "jsdom": "^24.1.3"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5"
   }
 }
