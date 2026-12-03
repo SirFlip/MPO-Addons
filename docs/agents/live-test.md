@@ -53,6 +53,8 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
   | `__mpoLive.panels()` | Titel der Portal-Bereiche, Zahl und Platz des eigenen |
   | `__mpoLive.ko()` | Zustand des Bereichs „Kolleg*innen“, je Zeile nur Farbe und Zahlen |
   | `__mpoLive.koCheck()` | Tabelle von „Kolleg*innen“: Sortierung, „Weitere“ offen/zu, je Zeile Farbe, Dienste, Stunden, Anzahlen der Einheiten und ob sie „Dienste“ ergeben (`=`, sonst `!`) |
+  | `__mpoLive.koChart()` | Kreis bzw. Balken von „Kolleg*innen“: Ansicht und Umschalter, Lage und Größe von Tabelle und Ring, Stücke mit Farbnummern, Abweichung der Winkel von den Tabellenwerten, Mitte, Deckkraft und Hervortreten je Stück, Balkenbreiten, Hervorgehobenes |
+  | `__mpoLive.koPoint(platz)` | Fensterkoordinaten der Mitte eines Kreisstücks (`'1'` … `'6'`, `'rest'`), für eine echte Mausbewegung |
   | `__mpoLive.requests(/muster/, seit)` | Abfragen der Seite: Anzahl, verschiedene, höchste Gleichzeitigkeit (über Resource Timing; `prepare()` hebt den Puffer von 250 Einträgen an, nach einem Neuladen also wieder `prepare()`) |
   | `__mpoLive.blur()` | macht Namen und Tabellen für ein Bildschirmfoto unkenntlich |
   | `__mpoLive.shape(sel, tiefe)` | Gerüst eines Elements: Tags, eigene Klassen, Texte maskiert mit Länge, `_` für Leerzeichen am Rand |
@@ -71,7 +73,16 @@ mit Grund als ungeprüft in `FUNKTIONEN.md` steht, und wenn aufgeräumt ist.
 - Ansichten des Portals, die von der Fensterbreite abhängen (Meine Dienste schaltet bei `window.innerWidth <= 990`
   um), in einem wirklich schmalen Fenster prüfen. Lässt sich das Fenster nicht verkleinern: `innerWidth` in der
   Seite überschreiben und danach per Menüklick weg- und zurücknavigieren (die Ansicht wird nur beim Aufbau gewählt).
-  Das ist eine Näherung und wird als solche vermerkt.
+  Das ist eine Näherung und wird als solche vermerkt. `resize_window` blieb in #7 wirkungslos (Fenster weiter 1920
+  breit). Für das eigene Layout (etwa ob der Ring unter die Tabelle rutscht) genügt es, den eigenen Rahmen schmal zu
+  setzen, z. B. `document.querySelector('.mpo-addons-ko-wrap').style.width = '360px'`, und danach zurückzusetzen;
+  CSS-Regeln mit `@media` greifen dabei nicht.
+- Die dunkle Darstellung schaltet der Nutzer in den Einstellungen des Portals ein (Zahnrad oben rechts, in MPO und im
+  RPT); sie wird gespeichert, darum fragt der Agent ihn danach, statt sie selbst umzuschalten. Nur die Klasse
+  `app-dark` am `html` zu setzen ist keine Näherung: Dabei werden Variablen des Portals ungültig (gesehen in #7).
+- Echte Mausbewegungen (`computer` mit `hover`): Koordinaten sind CSS-Pixel des Fensters, wie
+  `getBoundingClientRect` sie liefert (in #7 bei Gerätepixelverhältnis 1 genau getroffen); `koPoint()` rechnet sie
+  für Kreisstücke aus.
 
 ## Code des Portals lesen
 
@@ -89,6 +100,11 @@ Auszügen in Fixtures, Kommentaren oder Issues; dort steht nur, was er tut.
 
 ## Stolpersteine
 
+- **Tab zeichnet nicht.** Bildschirmfotos brechen nach 30 s ab („renderer may be frozen“, in #6 und #7), der Tab
+  läuft aber. Dann laufen auch CSS-Übergänge nicht: `getComputedStyle` liefert ihren Startwert, Hervorhebungen sehen
+  aus, als fehlten sie. Werte mit `transition: none` am Element messen (`koChart()` tut das). Für ein Bild den
+  Nutzer bitten, das Chrome-Fenster mit Claudes Tab nach vorn zu holen; geht es dann noch nicht, beurteilt der Nutzer
+  das Aussehen selbst im Tab.
 - **Ausgaben des Browser-Werkzeugs.** Zeichenketten mit `=`, `?`/`&` oder langen Zufallsfolgen werden geschwärzt
   („BLOCKED“), Ausgaben über etwa 1000 Zeichen abgeschnitten. Kurz ausgeben, Trennzeichen `:` und `|`, große
   Ergebnisse in `window.__x` ablegen und stückweise lesen. Die Abfrage läuft trotzdem: nicht blind wiederholen.

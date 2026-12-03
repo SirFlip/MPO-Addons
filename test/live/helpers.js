@@ -151,6 +151,60 @@
       return 'sortiert ' + sorted + ', Weitere ' + (flip ? flip.getAttribute('aria-expanded') : '-') + ': ' +
         all('.mpo-addons-ko-table tbody tr', ko).map(koRow).join(' ; ');
     },
+    // Kreis und Balken von „Kolleg*innen“ (D2 #7), nur Zahlen und Farbnummern: Ansicht und Umschalter, Stücke mit
+    // Farben, Abweichung der Winkel von den Werten der eingeklappten Tabelle (Grad), Text in der Mitte, Balkenbreiten,
+    // Lage und Größe von Tabelle und Ring, und was hervorgehoben ist. Deckkraft und Verschiebung werden mit
+    // abgeschalteten Übergängen gemessen: Zeichnet der Tab nicht (live-test.md, „Tab zeichnet nicht“), bleiben
+    // Übergänge sonst auf ihrem Startwert stehen.
+    koChart: function () {
+      var ko = document.querySelector('#mpo-addons-ko');
+      if (!ko || !ko.querySelector('.mpo-addons-ko-table')) return 'keine Tabelle';
+      var views = ko.querySelector('.mpo-addons-ko-views');
+      var pressed = views ? all('button', views).filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(text).join('') : '-';
+      var ring = ko.querySelector('.mpo-addons-ko-chart'), table = ko.querySelector('.mpo-addons-ko-table');
+      var box = function (e) { var r = e.getBoundingClientRect(); return 'x' + Math.round(r.x) + ' y' + Math.round(r.y) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); };
+      var colorOf = function (e) { return (/mpo-addons-ko-color-(\w+)/.exec(e.getAttribute('class')) || [])[1] || '?'; };
+      var hot = all('.mpo-addons-ko-hot', ko).map(function (e) { return e.tagName.toLowerCase() + ':' + e.getAttribute('data-mpo-addons-place'); });
+      var out = ['Ansicht ' + pressed + ' (Umschalter ' + (views && !views.hidden ? 'sichtbar' : 'verborgen') + ')', 'Tabelle ' + box(table)];
+      if (ring) {
+        var slices = all('.mpo-addons-ko-slice', ring);
+        // Werte der eingeklappten Tabelle in der aktuellen Sortierung: die ersten sechs und „Weitere“
+        var key = text(ko.querySelector('th[aria-sort=descending]')) === 'Stunden' ? 'hours' : 'duties';
+        var number = function (s) { return +s.replace(/\./g, '').replace(',', '.'); };
+        var values = all('.mpo-addons-ko-table tbody tr', ko).filter(function (tr) {
+          return tr.classList.contains('mpo-addons-ko-more') || !/color-rest/.test(tr.className);
+        }).map(function (tr) { return number(text(tr.querySelector('.mpo-addons-ko-' + key))); });
+        var total = values.reduce(function (a, b) { return a + b; }, 0);
+        var angle = function (p) { var n = p.getAttribute('d').match(/-?[\d.]+/g).map(Number); return (Math.atan2(n[0] - 100, 100 - n[1]) * 180 / Math.PI + 360) % 360; };
+        var starts = slices.map(angle);
+        var off = slices.length < 2 ? 0 : Math.max.apply(null, starts.map(function (s, i) {
+          return Math.abs((starts[(i + 1) % starts.length] - s + 360) % 360 - values[i] / total * 360);
+        }));
+        slices.forEach(function (s) { s.style.transition = 'none'; });
+        var looks = slices.map(function (s) { var cs = getComputedStyle(s); return cs.opacity + (cs.transform !== 'none' && !/0, 0\)$/.test(cs.transform) ? '+' : ''); });
+        slices.forEach(function (s) { s.style.transition = ''; });
+        var tableBox = table.getBoundingClientRect(), ringBox = ring.getBoundingClientRect();
+        out.push('Ring ' + box(ring) + (ringBox.y >= tableBox.bottom - 1 ? ' unter' : ' neben') + ' der Tabelle',
+          'Stücke ' + slices.length + ' (' + slices.map(colorOf).join(' ') + ') nach ' + key + ', Winkel ±' + off.toFixed(3),
+          'Mitte „' + all('text', ring).map(text).join(' / ') + '“',
+          'Deckkraft je Stück (+ hervorgetreten) ' + looks.join(' '));
+      }
+      var bars = all('.mpo-addons-ko-bar', ko);
+      if (bars.length) out.push('Balken ' + bars.length + ': ' + bars.map(function (b) { return b.style.width; }).join(' '));
+      out.push('hervorgehoben ' + (hot.join(' ') || '-'));
+      return out.join(' | ');
+    },
+    // Mitte eines Kreisstücks in Fensterkoordinaten (CSS-Pixel), für eine echte Mausbewegung mit dem Browser-Werkzeug
+    koPoint: function (place) {
+      var ring = document.querySelector('#mpo-addons-ko .mpo-addons-ko-chart');
+      var slice = ring && ring.querySelector('.mpo-addons-ko-slice[data-mpo-addons-place="' + place + '"]');
+      if (!slice) return 'kein Stück ' + place;
+      var n = slice.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+      var from = Math.atan2(n[0] - 100, 100 - n[1]), to = Math.atan2(n[7] - 100, 100 - n[8]);
+      if (to <= from) to += 2 * Math.PI;
+      var mid = slice.getAttribute('d').split('M').length > 2 ? 0 : (from + to) / 2, r = ring.getBoundingClientRect(), k = r.width / 200;
+      return Math.round(r.x + (100 + 72 * Math.sin(mid)) * k) + ',' + Math.round(r.y + (100 - 72 * Math.cos(mid)) * k);
+    },
 
     // ---- Code und große Antworten aus dem Tab holen (test/live/serve.py legt sie in test/live/portal-src/ ab) ----
     save: function (name, content) {
