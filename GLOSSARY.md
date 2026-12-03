@@ -154,6 +154,27 @@ Ein Dienst, in dem sich die eigene Einteilung mit der einer Kolleg*in zeitlich �
 **Gemeinsame Stunden**:
 Die Dauer der zeitlichen Überschneidung mit einer Kolleg*in, über alle gemeinsamen Dienste summiert.
 
+### Events
+
+**Event**:
+Eine geplante Veranstaltung oder ein Dienstplan im RPT, etwa „Rettungsdienst - Q4 - 2026“, der sich über einen Zeitraum aus Subtagen erstreckt.
+_Avoid_: Veranstaltung, Dienstplan (für das Event selbst)
+
+**Subtag**:
+Ein Tag eines Events mit eigener Zeitspanne und eigener Planung; das Portal zeigt ihn als „Tag 64“.
+_Avoid_: Eventtag, Tag (ohne Zusatz)
+
+**Event-Seite**:
+Die Seite, die ein einzelnes Event mit einem ausgewählten Subtag zeigt, im RPT und in MPO unter „Events“.
+
+**Tagesauswahl**:
+Die Bedienelemente oben rechts auf der Event-Seite, mit denen man den angezeigten Subtag wechselt: zurück, Auswahlfeld, vor.
+_Avoid_: Datumsauswahl, Tageswähler
+
+**Heutiger Subtag**:
+Der Subtag, in dessen Zeitspanne der jetzige Augenblick fällt.
+_Avoid_: heutiger Tag, Tag von heute
+
 ### Das Script
 
 **Funktion**:
