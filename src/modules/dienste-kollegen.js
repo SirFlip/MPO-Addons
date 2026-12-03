@@ -39,7 +39,7 @@
 //   Filterbereich neu auf (alle Felder leer), Meine Dienste behält die Filter beim Zeitraumwechsel.
 // - Dunkle Darstellung: das Portal setzt die Klasse app-dark am html; die Farben der Plätze sind darum fest und von
 //   mittlerer Helligkeit statt an das Thema gebunden.
-//   Nur mit app-dark am html werden manche Variablen des Portals ungültig: Der Ring nutzt darum keine (Lücken zwischen
+//   Nur mit app-dark am html (2026-12-03) werden manche Variablen des Portals ungültig: Der Ring nutzt darum keine (Lücken zwischen
 //   den Stücken gezeichnet, Schrift in der Textfarbe).
 (function () {
   var PATH_RE = /^\/(rpt\/workingtime\/employeeshifts|mpo\/rpt\/mpoemployeeshifts)(\/|$)/i;
@@ -445,6 +445,8 @@
     body.addEventListener('mouseover', follow);
     body.addEventListener('focusin', follow);
     body.addEventListener('mouseleave', function () { highlight(null); });
+    // Fokus verlässt den Inhalt (Tastatur): sonst bliebe die Hervorhebung stehen
+    body.addEventListener('focusout', function (ev) { if (!body.contains(ev.relatedTarget)) highlight(null); });
     var content = el('div', { class: 'mpo-addons-ko-content', id: ID + '-content', role: 'region' }, [body]);
     var panel = el('div', { class: 'p-panel p-component p-panel-toggleable mpo-addons-ko', id: ID }, [header, content]);
     return { wrap: el('div', { class: 'mpo-addons-ko-wrap' }, [panel]), title: title, progress: progress, run: run, views: views,
@@ -453,7 +455,7 @@
 
   // Nur die ersten sechs Plätze bekommen eine Farbe, damit Tabelle und Ring dieselbe Legende haben; der Rest
   // steckt in „Weitere“. Die Farbe hängt als Klasse an der Zeile (setzt --mpo-addons-ko-color), damit Quadrat und
-  // Diagramm sie von dort nehmen, ohne die Farbwerte im Script zu kennen.
+  // Balken sie von dort nehmen, ohne die Farbwerte im Script zu kennen; das Kreisstück trägt dieselbe Klasse selbst.
   function table(people) {
     var el = MPO.el;
     function cell(kind, value, numeric) {
@@ -461,10 +463,10 @@
     }
     function swatch() { return el('td', { class: 'mpo-addons-ko-swatch-cell' }, [el('span', { class: 'mpo-addons-ko-swatch', 'aria-hidden': 'true' })]); }
     // Balken: bemessen am größten Wert der aktuellen Sortierung (bei „Weitere“ ohne Balken, darum leer)
-    var bars = chart === 'bars', most = Math.max.apply(null, people.map(measure));
+    var bars = chart === 'bars', most = bars ? Math.max.apply(null, people.map(measure)) : 0;
     function bar(p) {
       if (!bars) return null;
-      var share = p ? Math.round(measure(p) / most * 1000) / 10 : 0;
+      var share = p && most > 0 ? Math.round(measure(p) / most * 1000) / 10 : 0;
       return el('td', { class: 'mpo-addons-ko-bar-cell', 'aria-hidden': 'true' },
         p ? [el('span', { class: 'mpo-addons-ko-bar', style: 'width:' + share + '%' })] : []);
     }
@@ -572,7 +574,7 @@
     if (rest.length) {
       var sum = summed(rest);
       slices.push({ place: 'rest', label: 'Weitere (' + rest.length + ')', duties: sum.duties, ms: sum.ms,
-        value: sortKey === 'hours' ? sum.ms : sum.duties });
+        value: measure(sum) });
     }
     var total = slices.reduce(function (n, s) { return n + s.value; }, 0), angle = 0;
     centers = {};

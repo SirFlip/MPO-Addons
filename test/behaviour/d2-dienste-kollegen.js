@@ -880,6 +880,11 @@ module.exports = async function (h) {
   ko().querySelector('.mpo-addons-ko-body').dispatchEvent(new w.MouseEvent('mouseleave'));
   t('abstimmung: Verlassen hebt nichts mehr hervor', hot() === '' && koCenter() === '9 / Kolleg*innen' && !koChart().classList.contains('mpo-addons-ko-hovering'));
   click(koMoreRow().querySelector('button'));
+  // Tastatur: Fokus auf „Weitere“ hebt das graue Stück hervor, Fokus aus dem Bereich heraus hebt es wieder auf
+  koMoreRow().querySelector('button').dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  t('abstimmung: Fokus auf „Weitere“ hebt das graue Stück hervor', /path:rest/.test(hot()));
+  koMoreRow().querySelector('button').dispatchEvent(new w.FocusEvent('focusout', { bubbles: true, relatedTarget: koRun() }));
+  t('abstimmung: Fokus verlässt den Inhalt, nichts bleibt hervorgehoben', hot() === '' && koCenter() === '9 / Kolleg*innen');
 
   sortBy('Stunden');
   await wait(20);
