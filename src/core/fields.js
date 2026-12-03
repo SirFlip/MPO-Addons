@@ -24,6 +24,9 @@
   // K1 NIU-Kurslink – modules/niu-kurslink.js
   { key: 'niu_link', type: 'checkbox', def: true, group: 'Kurse',
     label: 'Button „Im NIU öffnen“ in den Kursdetails' },
+  // K4 NIU-Symbol in der Kursliste – modules/niu-kurslink.js
+  { key: 'niu_list_link', type: 'checkbox', def: true, group: 'Kurse',
+    label: 'NIU-Symbol hinter der Kursnummer in der Kursliste' },
   { key: 'niu_base', type: 'select', def: 'https://niu.wrk.at', group: 'Kurse',
     label: 'NIU-Adresse für den Link',
     options: [

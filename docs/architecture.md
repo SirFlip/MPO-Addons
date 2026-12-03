@@ -63,7 +63,8 @@ Speicher und bekommt `load`, `store`, `wait`, `okJson`, `pages`, `t`, `fakeSelec
 
 Muster:
 
-- `modules/niu-kurslink.js`: SPA-Seite mit `route` + `observe`.
+- `modules/niu-kurslink.js`: SPA-Seite mit `route` + `observe`; dazu ein Symbol je Zeile einer Portal-Tabelle, das
+  einem Text folgt, den Angular in der Zeile austauscht.
 - `modules/session.js`: API-Aufruf mit Drosselung.
 - `modules/mpo-menu.js`: in ein Angular-Menü einhängen.
 - `modules/landing.js`: serverseitige Seite, einmaliges Einfügen.

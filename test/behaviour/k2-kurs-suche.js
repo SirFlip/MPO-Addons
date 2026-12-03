@@ -45,7 +45,7 @@ module.exports = async function (h) {
   t('kurs-suche: Zellen aus den Kursdaten', cellText(row, 1) === '26390001' && cellText(row, 2) === '02.12.2026 18:30' && cellText(row, 3) === '02.12.2026 20:00' &&
     cellText(row, 4) === 'SanArena, ABZ' && cellText(row, 5) === 'SAN' && cellText(row, 6) === 'Offen (3/20)' &&
     cellText(row, 7) === '§50 Wahlthema (2h) §47 Fachliche Fortbildung' && cellText(row, 8) === 'EA-SAN' && cellText(row, 9) === '2 h');
-  t('kurs-suche: Links in die Kursdetails', [...ksHeads()[0].querySelectorAll('a'), ...row.querySelectorAll('a')].every((x) => x.getAttribute('href') === '/mpo/training/coursedetails?id=26390001'));
+  t('kurs-suche: Links in die Kursdetails', [...ksHeads()[0].querySelectorAll('a'), ...row.querySelectorAll('a:not(.mpo-addons-niu-list-link)')].every((x) => x.getAttribute('href') === '/mpo/training/coursedetails?id=26390001'));
 
   await type('gerätekunde');
   t('kurs-suche: Untertitel des Anrechnungskurses durchsucht und angezeigt', ksTitles().join('|') === 'SAN-Fortbildung/Übung' &&

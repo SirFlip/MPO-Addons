@@ -33,6 +33,30 @@
   background: var(--p-button-primary-hover-background, #2563eb) !important;
 }
 
+/* K4: NIU-Symbol hinter der Kursnummer in der Kursliste, kleines Quadrat. Farbe aus demselben Grund wie bei K1
+   per !important. */
+.mpo-addons-niu-list-link,
+.mpo-addons-niu-list-link:link,
+.mpo-addons-niu-list-link:visited,
+.mpo-addons-niu-list-link:hover,
+.mpo-addons-niu-list-link:focus,
+.mpo-addons-niu-list-link:active {
+  color: var(--p-button-primary-color, #fff) !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem !important;
+  height: 1.5rem !important;
+  padding: 0 !important;
+  margin-left: .4rem;
+  vertical-align: middle;
+}
+.mpo-addons-niu-list-link .pi { font-size: .75rem; }
+.mpo-addons-niu-list-link:hover {
+  background: var(--p-button-primary-hover-background, #2563eb) !important;
+}
+
 /* K2: Suchfeld über der Kursliste. Solange gesucht wird (Attribut an app-courseview), sind die Zeilen des
    Portals und die Blätterleiste ausgeblendet, stattdessen steht unser eigener tbody in derselben Tabelle. */
 .mpo-addons-ks-bar {

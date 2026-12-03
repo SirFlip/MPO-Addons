@@ -46,7 +46,9 @@ const cases = [
     expectScripts: MPO_ALL,
     check: (w) => [w.document.querySelectorAll('app-courseview .mpo-addons-ks-bar input.mpo-addons-ks-input').length === 1,
       !w.document.querySelector('app-courseview').hasAttribute('data-mpo-addons-ks'),
-      /app-courseview\[data-mpo-addons-ks="on"\] p-paginator/.test(w.document.head.textContent)] },
+      /app-courseview\[data-mpo-addons-ks="on"\] p-paginator/.test(w.document.head.textContent),
+      // K4: Portal-Regel "a:visited { color: blau }" darf das NIU-Symbol nicht umfärben
+      /\.mpo-addons-niu-list-link:visited[^{]*\{[^}]*color:[^}]*!important/.test(w.document.head.textContent)] },
   { url: 'https://portal.wrk.at/mpo/training/mycourses', html: pages.mpo(pages.courseList(['Alle', 'Absolvierte Kurse', 'Wunschmeldungen'], 0)),
     expectScripts: MPO_ALL,
     check: (w) => [w.document.querySelectorAll('.mpo-addons-ks-input').length === 1] },

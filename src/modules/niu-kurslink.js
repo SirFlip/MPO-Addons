@@ -1,10 +1,14 @@
-// Modul K1: Link vom MPO-Kurs ins NIU.
-// Auf /mpo/training/coursedetails?id=<Kursnummer> wird neben dem Feld „Nummer“ ein Button
-// „Im NIU öffnen“ eingefügt, der https://niu.wrk.at/Kripo/Kufer/CourseDetail.aspx?CourseID=<Kursnummer> öffnet.
-// Die Kursnummer ist in MPO und NIU dieselbe. Einstellungen niu_link und niu_base sind in core/fields.js definiert.
+// Module K1 und K4: Links vom MPO-Kurs ins NIU. Die Kursnummer ist in MPO und NIU dieselbe, Ziel ist
+// <NIU>/Kripo/Kufer/CourseDetail.aspx?CourseID=<Kursnummer>. Einstellungen niu_link, niu_list_link und niu_base
+// sind in core/fields.js definiert.
+// K1: Auf /mpo/training/coursedetails?id=<Kursnummer> steht neben dem Feld „Nummer“ ein Button „Im NIU öffnen“.
+// K4: In der Kursliste („Kurse suchen“, „Meine Kurse“) steht hinter jeder Kursnummer ein kleines Symbol mit demselben
+//     Ziel, in den Zeilen des Portals wie in denen der Live-Suche (K2, gleicher Aufbau td > span.responsiveContent > a).
 (function () {
   var BTN_ID = 'mpo-addons-niu-course-link';
+  var LIST_CLASS = 'mpo-addons-niu-list-link';
   var PATH_RE = /^\/mpo\/training\/coursedetails/i;
+  var LIST_RE = /^\/mpo\/training\/(courses|mycourses)\/?$/i;
 
   function courseId(nummerValue) {
     var fromUrl = new URLSearchParams(location.search).get('id');
@@ -19,8 +23,8 @@
   }
 
   MPO.settings.getAll().then(function (s) {
-    if (!s.niu_link) return;
     var base = s.niu_base || 'https://niu.wrk.at';
+    function niuUrl(id) { return base + '/Kripo/Kufer/CourseDetail.aspx?CourseID=' + id; }
 
     function insert(strong) {
       if (strong.textContent.trim() !== 'Nummer' || !PATH_RE.test(location.pathname)) return;
@@ -29,7 +33,7 @@
       if (!valueCell) return;
       var id = courseId(valueCell.textContent);
       if (!id) return;
-      var href = base + '/Kripo/Kufer/CourseDetail.aspx?CourseID=' + id;
+      var href = niuUrl(id);
       var existing = document.getElementById(BTN_ID);
       if (existing && existing.parentNode === valueCell) { existing.href = href; return; }
       remove();
@@ -42,6 +46,35 @@
       ]));
     }
 
+    // K4: Symbol hinter der Kursnummer. Angular kann beim Blättern die Zeile behalten und nur den Text der Nummer
+    // tauschen: Darum zieht ein Beobachter je Nummer das Ziel nach.
+    function listLink(nrLink) {
+      var cell = nrLink.parentNode;
+      var title = cell.parentNode && cell.parentNode.querySelector('.p-column-title');
+      if (!title || title.textContent.trim() !== 'Nr' || !LIST_RE.test(location.pathname)) return;
+      var icon = null;
+      function sync() {
+        var id = nrLink.textContent.trim();
+        if (!/^\d+$/.test(id)) { if (icon && icon.parentNode) icon.parentNode.removeChild(icon); return; }
+        if (!icon) {
+          icon = MPO.el('a', {
+            class: LIST_CLASS + ' p-button p-component p-button-sm p-button-icon-only', target: '_blank', rel: 'noopener',
+            // ein Klick soll nur den neuen Tab öffnen, nichts in der Zeile des Portals auslösen
+            onclick: function (ev) { ev.stopPropagation(); }
+          }, [MPO.el('span', { class: 'p-button-icon pi pi-external-link' })]);
+        }
+        icon.href = niuUrl(id);
+        icon.title = 'Kurs ' + id + ' im NIU öffnen';
+        icon.setAttribute('aria-label', icon.title);
+        if (icon.parentNode !== cell || icon.previousSibling !== nrLink) cell.insertBefore(icon, nrLink.nextSibling);
+      }
+      sync();
+      new MutationObserver(sync).observe(nrLink, { childList: true, characterData: true, subtree: true });
+    }
+
+    if (s.niu_list_link) MPO.observe('app-courseview td > span.responsiveContent > a:not(.' + LIST_CLASS + ')', listLink);
+
+    if (!s.niu_link) return;
     var stop = null;
     MPO.route(function () {
       if (PATH_RE.test(location.pathname)) {

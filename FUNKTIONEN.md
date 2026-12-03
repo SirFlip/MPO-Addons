@@ -12,7 +12,7 @@ Stand: Version 0.5.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 | MPO, alle Seiten | `/mpo/*` | A3 Menüeintrag „MPO-Addons“ im Profilmenü; D2 und E1 lesen hier schon mit (keine Oberfläche) |
 | RPT, alle Seiten | `/rpt/*` | D2 und E1 lesen hier schon mit (keine Oberfläche) |
 | MPO Kursdetails | `/mpo/training/coursedetails?id=…` | K1 Button „Im NIU öffnen“ |
-| MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite |
+| MPO Kurse suchen, Meine Kurse | `/mpo/training/courses`, `/mpo/training/mycourses` | K2 Live-Suche in der Kursliste, K3 Zeilen pro Seite, K4 NIU-Symbol in der Kursliste |
 | RPT MA-Dienste, MPO Meine Dienste | `/rpt/workingtime/employeeshifts`, `/mpo/rpt/mpoemployeeshifts` | D1 Statistik: Personalpositionen ohne Dienste ausblenden, D2 Bereich „Kolleg*innen“, D3 ganze Seite scrollt |
 | Event-Seite in RPT und MPO | `/rpt/planning/event/detail/{id}`, `/mpo/rpt/mpoevent/{id}` | E1 Knopf „Heute“ in der Tagesauswahl |
 
@@ -120,6 +120,20 @@ Stand: Version 0.5.0 (2026-12-03). IDs: **A** = allgemein (alle Portal-Seiten od
 - Zustand: fertig, getestet (behaviour mit dem Nachbau der Auswahl aus `test/harness.js`), live geprüft am 2026-11-30
   (10 → 20 ohne Sprung). Nach dem Umbau auf `MPO.selectOption` live geprüft am 2026-12-03 auf Meine Kurse (20 → 50,
   Liste nie sichtbar, Seite bleibt stehen).
+
+### K4 NIU-Symbol in der Kursliste – `modules/niu-kurslink.js`
+
+- Auf „Kurse suchen“ und „Meine Kurse“ (alle Tabs) steht in der Spalte „Nr“ direkt hinter der Kursnummer ein kleines
+  blaues Quadrat mit dem Symbol aus K1 (`pi pi-external-link`), ohne Text. Es ist ein Link auf dasselbe Ziel wie K1
+  und öffnet den Kurs im neuen Tab im NIU; der Hinweis beim Darüberfahren lautet „Kurs <Nummer> im NIU öffnen“.
+- Gilt für die Zeilen des Portals und für die Treffer der Live-Suche (K2), beide mit dem Aufbau
+  `td > span.responsiveContent > a` und `.p-column-title` „Nr“. Die Titelzeile (`td.rowHeader`) bleibt ohne Symbol.
+- Nur rein numerische Kursnummern: Anrechnungskurse (Nummer beginnt mit „A“) gibt es im NIU nicht und bekommen kein Symbol.
+- Ein Klick auf das Symbol wird nicht an die Zeile weitergereicht. Tauscht Angular beim Blättern nur den Text der
+  Nummer, zieht das Symbol sein Ziel nach; nach neuem Rendern ist es je Kurs genau einmal da.
+- Farbe und Größe in `css/base.css` per `!important`, aus demselben Grund wie bei K1.
+- Einstellung: `niu_list_link` (Checkbox, Standard an). `niu_base` gilt wie bei K1.
+- Zustand: fertig, getestet (smoke, behaviour). Live-Test steht aus.
 
 ### D1 Statistik: Personalpositionen ohne Dienste ausblenden – `modules/dienste-statistik.js`
 
@@ -455,7 +469,8 @@ Bekannt, noch nicht genutzt (MPO, alle JSON unter `/mpo/api/servicegateway/`): `
 | `session_extend` | Checkbox | an | A1 |
 | `session_target` | Auswahl (Sekunden) | 43200 | A1 |
 | `niu_link` | Checkbox | an | K1 |
-| `niu_base` | Auswahl | `https://niu.wrk.at` | K1 |
+| `niu_list_link` | Checkbox | an | K4 |
+| `niu_base` | Auswahl | `https://niu.wrk.at` | K1, K4 |
 | `courses_search` | Checkbox | an | K2 |
 | `courses_rows` | Auswahl (0 = Portal-Standard, 20, 50, 100) | 20 | K3 |
 | `duties_stats_hide_empty` | Checkbox | an | D1 |
